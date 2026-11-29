@@ -243,7 +243,7 @@ enum GameVariantSetting: String, CaseIterable, Identifiable {
 /// `UserDefaults` keys for the persisted settings.
 /// App appearance (#191): follow the iOS setting (default) or force light / dark.
 /// Applied app-wide by `TavliApp` as the windows' `overrideUserInterfaceStyle`, so
-/// sheets, alerts and Game Center's own controllers follow it too.
+/// sheets, alerts and system controllers follow it too.
 enum AppearanceSetting: String, CaseIterable, Identifiable {
     case system, light, dark
 

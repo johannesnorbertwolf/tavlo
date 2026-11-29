@@ -41,7 +41,7 @@ struct TavliApp: App {
 
 /// Applies the Appearance setting (#191: System / Light / Dark, default System) as
 /// every window's `overrideUserInterfaceStyle`. A window-level override (rather than
-/// `.preferredColorScheme`) also reaches sheets, alerts and Game Center's own view
+/// `.preferredColorScheme`) also reaches sheets, alerts and system view
 /// controllers, and returns cleanly to the system style on `.system`.
 private struct AppearanceOverride: ViewModifier {
     @AppStorage(SettingsKey.appearance) private var appearance: AppearanceSetting = .system

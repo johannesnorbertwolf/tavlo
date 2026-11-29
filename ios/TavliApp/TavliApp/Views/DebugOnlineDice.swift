@@ -3,7 +3,7 @@ import SwiftUI
 import TavliEngine
 
 /// DEBUG-only shortcut into an online game with the shared weighted dice (#272), for
-/// checking the tag and the card without Game Center or a second device. Launch with
+/// checking the tag and the card without the server or a second device. Launch with
 /// `-debugOnlineDice`: a full-screen online `GameView` over an in-memory one-device match
 /// (you = White, on turn, opponent "Alex"). `-debugOnlineDiceLevel N` sets the dice
 /// first (−4…4 from your side: positive favours you), `-debugOnlineDiceCard` opens the
