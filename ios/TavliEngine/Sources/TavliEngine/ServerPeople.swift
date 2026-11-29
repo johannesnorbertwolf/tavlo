@@ -1,68 +1,23 @@
 import Foundation
 import Combine
 
-// People, presence, one-tap challenges, handles (#301), app-independent so `swift test`
-// covers it. The app's `ServerOnlineCoordinator` owns one `ServerPeople` + one
+// People, presence, one-tap challenges (#301), search by name (#303), app-independent so
+// `swift test` covers it. The app's `ServerOnlineCoordinator` owns one `ServerPeople` + one
 // `ServerPresenceConnection` per signed-in account; the views render them. Server behaviour:
-// `server/REFERENCE.md` "People, presence, challenges" + "Handles and search".
+// `server/REFERENCE.md` "People, presence, challenges" + "Names and search".
 
-// MARK: - Handles
+// MARK: - Search
 
-/// The server's handle rule (3–20 of A–Z a–z 0–9 _, unique ignoring case, reserved words),
-/// a suggestion from a display name, and search-query clean-up.
-public enum HandleRule {
-    public static let minLength = 3
-    public static let maxLength = 20
-    /// = the server's `RESERVED_HANDLES` (plus anything starting with "tavtav").
-    public static let reserved: Set<String> = [
-        "admin", "administrator", "anonymous", "api", "apple", "computer", "everyone", "google", "help",
-        "me", "mod", "moderator", "nobody", "null", "official", "owner", "player", "root", "server",
-        "staff", "support", "system", "tavli", "tavlo", "team", "undefined", "you",
-    ]
-
-    public enum Problem: Equatable, Sendable { case invalid, reserved }
-
-    private static func isHandleCharacter(_ c: Character) -> Bool {
-        c.isASCII && (c.isLetter || c.isNumber || c == "_")
-    }
-
-    /// Why `handle` can't be anyone's (nil = fine as far as the rule goes; it may be taken).
-    public static func problem(_ handle: String) -> Problem? {
-        guard (minLength...maxLength).contains(handle.count), handle.allSatisfy(isHandleCharacter) else { return .invalid }
-        let key = handle.lowercased()
-        if reserved.contains(key) || key.hasPrefix("tavtav") { return .reserved }
-        return nil
-    }
-
-    /// A handle from a display name: transliterated to Latin (Greek / Persian names give
-    /// something readable), accents dropped, spaces / dashes / dots → `_`, the rest dropped,
-    /// at most 20; nil when too little is left or it would be reserved.
-    public static func suggest(from displayName: String) -> String? {
-        let latin = displayName.applyingTransform(.toLatin, reverse: false) ?? displayName
-        let plain = latin.applyingTransform(.stripDiacritics, reverse: false) ?? latin
-        var out = ""
-        var lastUnderscore = false
-        for c in plain {
-            if c.isWhitespace || c == "-" || c == "." || c == "_" {
-                if !out.isEmpty && !lastUnderscore { out.append("_"); lastUnderscore = true }
-            } else if isHandleCharacter(c) {
-                out.append(c)
-                lastUnderscore = false
-            }
-        }
-        while out.hasSuffix("_") { out.removeLast() }
-        out = String(out.prefix(maxLength))
-        while out.hasSuffix("_") { out.removeLast() }
-        return problem(out) == nil ? out : nil
-    }
-
-    /// A search box's text as the server wants it (leading `@` dropped, lower case); nil
-    /// while it can't be searched (fewer than 3 characters, or not handle characters).
-    public static func searchQuery(_ raw: String) -> String? {
-        var q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if q.hasPrefix("@") { q.removeFirst() }
-        guard (ServerAPI.searchMinChars...maxLength).contains(q.count), q.allSatisfy(isHandleCharacter) else { return nil }
-        return q.lowercased()
+public extension NameRule {
+    /// A search box's text as the server wants it (trimmed, spaces collapsed, a leading `@`
+    /// dropped); nil while it can't be searched (fewer than `ServerAPI.searchMinChars`
+    /// characters of a name, or longer than a name).
+    static func searchQuery(_ raw: String) -> String? {
+        var q = normalize(raw)
+        if q.hasPrefix("@") { q = normalize(String(q.dropFirst())) }
+        let length = key(q).unicodeScalars.count
+        guard (ServerAPI.searchMinChars...maxLength).contains(length) else { return nil }
+        return q
     }
 }
 
@@ -266,8 +221,8 @@ public final class ServerPresenceConnection {
 
 // MARK: - People
 
-/// The account's people (played with or added by handle): presence, pin / remove / block,
-/// search by handle, one-tap challenges (sending + waiting, incoming cards, accept /
+/// The account’s people (played with or added from search): presence, pin / remove / block,
+/// search by name (#303), one-tap challenges (sending + waiting, incoming cards, accept /
 /// decline), live updates from the presence socket.
 @MainActor
 public final class ServerPeople: ObservableObject {
@@ -346,7 +301,7 @@ public final class ServerPeople: ObservableObject {
 
     // MARK: Pin, remove, block
 
-    /// ⭐ (optimistic). Pinning someone found by handle adds them to the list (reloaded).
+    /// ⭐ (optimistic). Pinning someone found by search adds them to the list (reloaded).
     public func setPinned(_ pinned: Bool, playerID: String) async {
         let before = people
         if let i = people.firstIndex(where: { $0.playerID == playerID }) {
@@ -404,11 +359,11 @@ public final class ServerPeople: ObservableObject {
 
     // MARK: Search
 
-    /// Prefix search on handles (nothing is sent for < 3 characters; a later query wins).
+    /// Search by name (#303; nothing is sent for fewer than 2 characters; a later query wins).
     public func search(_ raw: String) async {
         searchGeneration += 1
         let gen = searchGeneration
-        guard let q = HandleRule.searchQuery(raw) else {
+        guard let q = NameRule.searchQuery(raw) else {
             searchResults = []
             isSearching = false
             return

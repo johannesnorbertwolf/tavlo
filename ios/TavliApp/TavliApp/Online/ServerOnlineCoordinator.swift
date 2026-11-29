@@ -286,8 +286,8 @@ enum ServerOnlineCopy {
         if let e = error as? ServerMatchError, let code = e.code { return message(code: code) }
         if case .server(let code?, _)? = error as? AuthError { return message(code: code) }
         if case .notSignedIn? = error as? AuthError { return String(localized: "Please sign in to your online account again.") }
-        if case .invalidHandle? = error as? AuthError {
-            return String(localized: "Handles are 3–20 letters, digits or _ (no spaces).")
+        if case .invalidName? = error as? AuthError {
+            return String(localized: "3–20 letters, digits, spaces or _ - .")
         }
         return String(localized: "Couldn’t reach the server. Check your connection and try again.")
     }
@@ -297,7 +297,8 @@ enum ServerOnlineCopy {
         case .notFound: return String(localized: "That player or game wasn’t found.")
         case .matchEnded: return String(localized: "This game is over.")
         case .inviteUnavailable: return String(localized: "This invite isn’t open any more. Ask your friend for a new one.")
-        case .handleTaken: return String(localized: "Someone else has that handle. Try another one.")
+        case .nameTaken: return String(localized: "Someone else has that name. Try another one.")
+        case .nameRequired: return String(localized: "Choose your name before playing online.")
         case .forbidden: return String(localized: "You can’t do that in this game.")
         case .upgradeRequired: return String(localized: "Please update the app to play online.")
         case .rateLimited: return String(localized: "Too many requests. Please wait a minute.")

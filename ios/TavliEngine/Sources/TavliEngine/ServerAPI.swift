@@ -76,8 +76,10 @@ public enum ServerAPI {
         case notYourTurn = "not_your_turn"
         case matchEnded = "match_ended"
         case inviteUnavailable = "invite_unavailable"
-        /// #301: someone else has that handle.
-        case handleTaken = "handle_taken"
+        /// #303: someone else has that name (ignoring case and accents).
+        case nameTaken = "name_taken"
+        /// #303: choose a name before playing online.
+        case nameRequired = "name_required"
         case payloadTooLarge = "payload_too_large"
         case upgradeRequired = "upgrade_required"
         case rateLimited = "rate_limited"
@@ -91,28 +93,25 @@ public enum ServerAPI {
     public struct Account: Codable, Equatable, Sendable {
         /// The player id used in matches and in the payload's `colorByPlayerID`.
         public var id: String
+        /// The player's name (#303: until `nameChosen`, only a suggestion).
         public var displayName: String
         /// "apple" / "google".
         public var providers: [String]
         public var createdAt: Int64
         /// #301: "Show when I'm online" is off.
         public var hidePresence: Bool?
-        /// #301: the handle others find this account by.
-        public var handle: String?
-        /// #301: the (generated) handle may still be changed, once.
-        public var handleChangeable: Bool?
+        /// #303: the player chose `displayName`; false = ask for a name before online play.
+        public var nameChosen: Bool?
         /// #301: `ChallengePolicy` raw value ("everyone" / "people").
         public var whoCanChallenge: String?
         public init(id: String, displayName: String, providers: [String], createdAt: Int64,
-                    hidePresence: Bool? = nil, handle: String? = nil, handleChangeable: Bool? = nil,
-                    whoCanChallenge: String? = nil) {
+                    hidePresence: Bool? = nil, nameChosen: Bool? = nil, whoCanChallenge: String? = nil) {
             self.id = id
             self.displayName = displayName
             self.providers = providers
             self.createdAt = createdAt
             self.hidePresence = hidePresence
-            self.handle = handle
-            self.handleChangeable = handleChangeable
+            self.nameChosen = nameChosen
             self.whoCanChallenge = whoCanChallenge
         }
 
@@ -174,27 +173,30 @@ public enum ServerAPI {
         }
     }
 
-    /// `PATCH /v1/account`: any of the fields (nil = unchanged; #301 added all but the name).
+    /// `PATCH /v1/account`: any of the fields (nil = unchanged; #301 added the last two).
+    /// #303: `displayName` chooses or changes the name (`NameRule`; taken → 409 `name_taken`).
     public struct UpdateAccountRequest: Codable, Equatable, Sendable {
         public var displayName: String?
         public var hidePresence: Bool?
-        public var handle: String?
         public var whoCanChallenge: String?
-        public init(displayName: String? = nil, hidePresence: Bool? = nil, handle: String? = nil,
-                    whoCanChallenge: String? = nil) {
+        public init(displayName: String? = nil, hidePresence: Bool? = nil, whoCanChallenge: String? = nil) {
             self.displayName = displayName
             self.hidePresence = hidePresence
-            self.handle = handle
             self.whoCanChallenge = whoCanChallenge
         }
     }
 
-    /// `GET /v1/handles/{handle}` (#301).
-    public struct HandleAvailability: Codable, Equatable, Sendable {
-        public var handle: String
+    /// `GET /v1/names/{name}` (#303): could this account take the name? `name` = normalized.
+    public struct NameAvailability: Codable, Equatable, Sendable {
+        public var name: String
         public var available: Bool
         /// "taken" / "reserved" / "invalid" / "yours".
         public var reason: String?
+        public init(name: String, available: Bool, reason: String? = nil) {
+            self.name = name
+            self.available = available
+            self.reason = reason
+        }
     }
 
     /// `POST /v1/auth/dev` — **development servers only** (`wrangler dev`; 404 elsewhere):
@@ -604,12 +606,12 @@ public enum ServerAPI {
         }
     }
 
-    // ── People, presence, challenges, handles (#301) ────────────────────────────
+    // ── People, presence, challenges (#301), search by name (#303) ──────────────
 
     /// The APNs category of an incoming challenge (Accept / Decline action buttons).
     public static let challengeCategory = "CHALLENGE"
-    /// Search needs this many characters of a handle.
-    public static let searchMinChars = 3
+    /// Search needs this many characters of a name (#303).
+    public static let searchMinChars = 2
     /// "Online now" = a keepalive within this many seconds (server `PRESENCE_ONLINE_MS`).
     public static let presenceOnlineSeconds: TimeInterval = 120
 
@@ -641,18 +643,16 @@ public enum ServerAPI {
     /// Someone you've played with or added (`GET /v1/people`).
     public struct Person: Codable, Equatable, Sendable {
         public var playerID: String
-        public var handle: String
         public var displayName: String
         public var pinned: Bool
-        /// nil = added by handle, never played.
+        /// nil = added from search, never played.
         public var lastPlayedAt: Int64?
         /// nil when they hide it or may not be seen (only people you've played or both added).
         public var presence: Presence?
         public var challenge: PersonChallenge?
-        public init(playerID: String, handle: String, displayName: String, pinned: Bool = false,
+        public init(playerID: String, displayName: String, pinned: Bool = false,
                     lastPlayedAt: Int64?, presence: Presence? = nil, challenge: PersonChallenge? = nil) {
             self.playerID = playerID
-            self.handle = handle
             self.displayName = displayName
             self.pinned = pinned
             self.lastPlayedAt = lastPlayedAt
@@ -664,11 +664,9 @@ public enum ServerAPI {
     /// A player as strangers see them.
     public struct PlayerCard: Codable, Equatable, Sendable {
         public var playerID: String
-        public var handle: String
         public var displayName: String
-        public init(playerID: String, handle: String, displayName: String) {
+        public init(playerID: String, displayName: String) {
             self.playerID = playerID
-            self.handle = handle
             self.displayName = displayName
         }
     }
@@ -691,13 +689,11 @@ public enum ServerAPI {
     /// One search result (`GET /v1/players?q=`).
     public struct PlayerResult: Codable, Equatable, Sendable {
         public var playerID: String
-        public var handle: String
         public var displayName: String
         public var isPerson: Bool
         public var canChallenge: Bool
-        public init(playerID: String, handle: String, displayName: String, isPerson: Bool, canChallenge: Bool) {
+        public init(playerID: String, displayName: String, isPerson: Bool, canChallenge: Bool) {
             self.playerID = playerID
-            self.handle = handle
             self.displayName = displayName
             self.isPerson = isPerson
             self.canChallenge = canChallenge

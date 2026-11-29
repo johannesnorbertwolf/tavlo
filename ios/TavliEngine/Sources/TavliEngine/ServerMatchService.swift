@@ -280,14 +280,14 @@ public final class ServerMatchService: OnlineServerDiceService {
         let _: Empty? = try await call("DELETE", "/v1/push-tokens/\(token)", body: Optional<Int>.none)
     }
 
-    // MARK: People, presence, challenges, handles (#301)
+    // MARK: People, presence, challenges (#301), search by name (#303)
 
     /// `GET /v1/people`.
     public func listPeople() async throws -> ServerAPI.PeopleResponse {
         try await call("GET", "/v1/people", body: Optional<Int>.none)
     }
 
-    /// `PATCH /v1/people/{id}` (⭐; pinning someone found by handle adds them).
+    /// `PATCH /v1/people/{id}` (⭐; pinning someone found by search adds them).
     public func setPinned(_ pinned: Bool, playerID: String) async throws {
         let _: Empty? = try await call("PATCH", peoplePath(playerID), body: ServerAPI.UpdatePersonRequest(pinned: pinned))
     }
@@ -303,17 +303,11 @@ public final class ServerMatchService: OnlineServerDiceService {
                                        body: Optional<Int>.none)
     }
 
-    /// `GET /v1/players?q=` (≥ 3 characters of a handle).
+    /// `GET /v1/players?q=` (#303: ≥ 2 characters of a name, any script).
     public func searchPlayers(_ query: String) async throws -> [ServerAPI.PlayerResult] {
-        let q = query.addingPercentEncoding(withAllowedCharacters: Self.idCharacters) ?? query
+        let q = query.addingPercentEncoding(withAllowedCharacters: Self.queryCharacters) ?? query
         let answer: ServerAPI.PlayerSearchResponse = try await call("GET", "/v1/players?q=\(q)", body: Optional<Int>.none)
         return answer.players
-    }
-
-    /// `GET /v1/handles/{handle}`.
-    public func checkHandle(_ handle: String) async throws -> ServerAPI.HandleAvailability {
-        let h = handle.addingPercentEncoding(withAllowedCharacters: Self.idCharacters) ?? handle
-        return try await call("GET", "/v1/handles/\(h)", body: Optional<Int>.none)
     }
 
     /// `POST /v1/matches/{id}/cancel`: the challenger takes a pending challenge back.
@@ -337,8 +331,10 @@ public final class ServerMatchService: OnlineServerDiceService {
         "/v1/people/" + (playerID.addingPercentEncoding(withAllowedCharacters: Self.idCharacters) ?? playerID)
     }
 
-    /// Ids, handles and queries go into paths as is; anything else is percent-encoded.
+    /// Ids go into paths as is; anything else is percent-encoded.
     private static let idCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+    /// A query value: ASCII letters, digits, `-_.` as is, everything else (spaces, Greek, Persian) percent-encoded.
+    static let queryCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.")
 
     private func invitePath(_ code: String, _ action: String? = nil) -> String {
         let c = code.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? code

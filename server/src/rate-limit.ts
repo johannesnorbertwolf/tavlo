@@ -13,7 +13,7 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60;
 export type RateLimitKey =
   | { kind: "ip"; ip: string }
   | { kind: "account"; accountID: string }
-  /** #301: player search by handle, SEARCH_LIMITER 30/min per account. */
+  /** #301 (#303: by name): player search, SEARCH_LIMITER 30/min per account. */
   | { kind: "search"; accountID: string };
 
 export function clientIP(req: Request): string {

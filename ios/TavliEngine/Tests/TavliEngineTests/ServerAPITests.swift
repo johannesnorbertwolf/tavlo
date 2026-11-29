@@ -54,18 +54,18 @@ final class ServerAPITests: XCTestCase {
         "people.json": { try $0.decode(ServerAPI.PeopleResponse.self, "people.json") },
         "update-person-request.json": { try $0.decode(ServerAPI.UpdatePersonRequest.self, "update-person-request.json") },
         "player-search.json": { try $0.decode(ServerAPI.PlayerSearchResponse.self, "player-search.json") },
-        "handle-availability.json": { try $0.decode(ServerAPI.HandleAvailability.self, "handle-availability.json") },
+        "name-availability.json": { try $0.decode(ServerAPI.NameAvailability.self, "name-availability.json") },   // #303
         "presence-messages.json": { try $0.decode([ServerAPI.PresenceMessage].self, "presence-messages.json") },
         "push-payload-challenge.json": { try $0.decode(ServerAPI.PushPayload.self, "push-payload-challenge.json") },
     ]
 
     func testPeoplePresenceAndChallengeFixtures() throws {
         let people = try decode(ServerAPI.PeopleResponse.self, "people.json")
-        XCTAssertEqual(people.people.map(\.handle), ["vasilis", "Sam_T", "alex"])
+        XCTAssertEqual(people.people.map(\.displayName), ["Βασίλης", "Sam", "Alex"])
         XCTAssertEqual(people.people[0].presence, ServerAPI.Presence(online: true, lastSeenAt: 1795000100000))
         XCTAssertNil(people.people[2].lastPlayedAt)
         XCTAssertEqual(people.people[1].challenge?.direction, .incoming)
-        XCTAssertEqual(people.blocked?.first?.handle, "bob_b")
+        XCTAssertEqual(people.blocked?.first?.displayName, "Bob")
         let messages = try decode([ServerAPI.PresenceMessage].self, "presence-messages.json")
         XCTAssertEqual(messages[0], .hello(serverTime: 1795000062000))
         XCTAssertEqual(messages[2], .presence(playerID: "acc_bob000002", presence: .init(online: false, lastSeenAt: nil)))
@@ -79,8 +79,9 @@ final class ServerAPITests: XCTestCase {
         XCTAssertEqual(push.aps.alert.titleLocKey, "PUSH_CHALLENGE_RECEIVED")
         XCTAssertEqual(push.aps.alert.titleLocArgs, ["Sam"])
         let account = try decode(ServerAPI.AuthSession.self, "auth-session.json").account
-        XCTAssertEqual(account.handle, "Alice_K")
-        XCTAssertEqual(account.handleChangeable, true)
+        XCTAssertEqual(account.nameChosen, true)
+        let availability = try decode(ServerAPI.NameAvailability.self, "name-availability.json")
+        XCTAssertEqual(availability, ServerAPI.NameAvailability(name: "Βασίλης", available: false, reason: "taken"))
         XCTAssertEqual(account.challengePolicy, .everyone)
         let list = try decode(ServerAPI.MatchList.self, "match-list.json")
         XCTAssertEqual(list.matches.last?.challenge?.status, .pending)

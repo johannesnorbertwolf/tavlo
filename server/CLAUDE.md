@@ -7,7 +7,7 @@ one **Durable Object per match** (SQLite storage) + **D1**, on the Free plan.
 
 Tickets: #284 foundation (scaffold, contract, ops) · #285 accounts · #286 matches + server
 dice + WebSocket · #287 invites/auto-match/lobby/push · #301 people, presence, challenges,
-handles, search, blocks · #288 remove Game Center.
+search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Center.
 
 ## Files
 
@@ -21,14 +21,14 @@ handles, search, blocks · #288 remove Game Center.
 | `src/matches.ts` · `src/dice.ts` · `src/payload.ts` | #286 match handlers + lobby list + socket hand-off + deletion hook (#287: pushes, lobby removal, auto-match handler) · server dice (crypto + hybrid bend port) · reads the plies' dice from a payload |
 | `src/invites.ts` · `src/match-queue.ts` | #287 invite codes (create/preview/accept/decline/revoke, cron expiry; the accept is one conditional D1 UPDATE) · `MatchQueue` DO, one auto-match queue per variant + length (serialised with `blockConcurrencyWhile`) |
 | `src/push.ts` · `src/web.ts` | #287 device tokens + APNs sender (ES256 provider JWT, `loc-key` payloads, skipped without the `APNS_*` key) · AASA + `/join/{code}` fallback page (en/de/nl/el) |
-| `src/people.ts` · `src/presence-hub.ts` | #301 people list (from `match_index.played` + ⭐ adds), pin / remove / block, search by handle, "who can challenge me", challenge lifecycle (conditional D1 UPDATEs, cron + lazy 24 h expiry, live events), presence socket hand-off, deletion hook · `PresenceHub` DO (one, `getByName("global")`): hibernatable foreground sockets, online = keepalive < 2 min (`getWebSocketAutoResponseTimestamp`), watch lists, live presence + challenge events |
-| `src/handles.ts` | #301 handles: rule (3–20 `[A-Za-z0-9_]`, reserved words), suggestion, generated on first load, one change, unique ignoring case (`handle_key` UNIQUE), `GET /v1/handles/{h}` |
-| `src/accounts.ts` · `src/sessions.ts` | #285 account handlers + display-name rule (#301: handle, `hidePresence`, `whoCanChallenge` on the account) · our access/refresh tokens |
+| `src/people.ts` · `src/presence-hub.ts` | #301 people list (from `match_index.played` + ⭐ adds), pin / remove / block, search by name (#303: contains, ignoring case + accents), "who can challenge me", challenge lifecycle (conditional D1 UPDATEs, cron + lazy 24 h expiry, live events), presence socket hand-off, deletion hook · `PresenceHub` DO (one, `getByName("global")`): hibernatable foreground sockets, online = keepalive < 2 min (`getWebSocketAutoResponseTimestamp`), watch lists, live presence + challenge events |
+| `src/names.ts` | #303 the one self-chosen name: rule (3–20 letters of any script, digits, space, `_ - .`; reserved words), key ignoring case + accents (`name_key` UNIQUE, NULL = not chosen), choose / change any time (409 `name_taken`), `playingNames` gate (403 `name_required`), `GET /v1/names/{name}` |
+| `src/accounts.ts` · `src/sessions.ts` | #285 account handlers + the provider-name clean-up (#301: `hidePresence`, `whoCanChallenge`; #303: `nameChosen`, a name change reaches running matches) · our access/refresh tokens |
 | `src/identity.ts` · `src/jwt.ts` | Apple/Google token verification (JWKS cache, nonce) · WebCrypto JWT helpers |
 | `src/apple-revoke.ts` · `src/account-hooks.ts` | Apple token exchange/revocation (only with `APPLE_*` secrets) · deletion hooks (#286 matches + "opponent left" pushes; #301 people/challenges/presence; #287 push tokens) |
 | `src/http.ts` · `src/log.ts` · `src/rate-limit.ts` | Error format/JSON helpers · JSON-line logger · per-IP/per-account limiter |
 | `src/usage.ts` | Free-plan usage check (GraphQL Analytics) + once-a-day webhook alert |
-| `migrations/` | D1 migrations (`0001_initial.sql`: accounts, identities, match_index, ops_alerts; `0002_sessions.sql`; `0003_invites_push.sql`: invites, push_tokens; `0004_people.sql`: `match_index.played`, account handle/privacy columns, contact_prefs, challenges, blocks) |
+| `migrations/` | D1 migrations (`0001_initial.sql`: accounts, identities, match_index, ops_alerts; `0002_sessions.sql`; `0003_invites_push.sql`: invites, push_tokens; `0004_people.sql`: `match_index.played`, account privacy columns, contact_prefs, challenges, blocks; `0005_names.sql`: handles dropped, `name_key`) |
 | `fixtures/` | Shared JSON fixtures, decoded by `test/fixtures.test.ts` **and** Swift `ServerAPITests` |
 | `scripts/deploy.sh` · `scripts/d1-backup.sh` | Migrate + deploy + health check · D1 export |
 | `wrangler.jsonc` | Top level = local/test; `env.staging` / `env.production` |
@@ -69,7 +69,12 @@ npm run deploy:staging    # needs wrangler login or CLOUDFLARE_API_TOKEN (CI doe
 - **Bindings are not inherited** by wrangler environments: every `env.*` block repeats vars,
   D1, DO, ratelimits and `migrations`. Rerun `npm run types` after editing.
 - **Migrations are append-only** (D1 files and `ROOM_MIGRATIONS`) and must stay compatible with
-  the previous release (rollback does not undo them).
+  the previous release (rollback does not undo them). Sole exception: `0005` (#303, no
+  production accounts yet).
+- **Names** (#303): online play needs a chosen name — look names up with `playingNames`
+  (names.ts), not straight from `accounts`. Test players get one via `markNameChosen`
+  (test/lobby-helpers.ts); the push texts' keys are checked against the app's
+  `Localizable.xcstrings` in `test/fixtures.test.ts`.
 - **No remote calls in tests**; inject `fetch` (see `usage.ts`, `identityDeps` in
   `identity.ts`). Logs never contain tokens, payloads or IPs.
 - **Auth** (#285): routes with `auth: "required"` get `rc.auth` (`accountID`, `sessionID`)

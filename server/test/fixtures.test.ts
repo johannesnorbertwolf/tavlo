@@ -3,7 +3,16 @@
 // be listed below, so a new one cannot slip in untested.
 import { describe, expect, it } from "vitest";
 import * as api from "../src/api";
+import { nameKey, nameProblem, normalizeName } from "../src/names";
+import { gameLocKey, locKey } from "../src/push";
 import { array, type Schema } from "../src/schema";
+
+// The app's strings: every push text the server can name must exist in all five languages.
+const strings = import.meta.glob<string>("../../ios/TavliApp/TavliApp/Localizable.xcstrings", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
 
 const files = import.meta.glob<unknown>("../fixtures/*.json", { eager: true, import: "default" });
 const fixture = (name: string): unknown => {
@@ -44,7 +53,7 @@ const SCHEMAS: Record<string, Schema<unknown>> = {
   "people.json": api.PeopleResponse,
   "update-person-request.json": api.UpdatePersonRequest,
   "player-search.json": api.PlayerSearchResponse,
-  "handle-availability.json": api.HandleAvailability,
+  "name-availability.json": api.NameAvailability, // #303
   "presence-messages.json": array(api.PresenceMessage),
   "push-payload-challenge.json": api.PushPayload,
 };
@@ -89,9 +98,44 @@ describe("shared fixtures", () => {
 });
 
 describe("#301 contract", () => {
-  it("handles follow the rule", () => {
-    for (const ok of ["abc", "Alice_K", "a".repeat(20), "x_1"]) expect(() => api.Handle.parse(ok)).not.toThrow();
-    for (const bad of ["ab", "a".repeat(21), "alice k", "αβγδ", "a-b", "a.b"]) expect(() => api.Handle.parse(bad)).toThrow();
+  it("names follow the rule (#303)", () => {
+    for (const ok of ["Sam", "Alex K.", "a".repeat(20), "x_1", "Βασίλης", "سام رضایی", "می\u200Cخواهم", "jean-luc", "42x"]) {
+      expect(nameProblem(normalizeName(ok)), ok).toBeNull();
+    }
+    for (const bad of ["ab", "a".repeat(21), "...", "a\u200C", "\u200Cab", "ab\u200C c", "Sam!", "Sam😀", "a\u0301b".slice(1), "x\u202Eyz"]) {
+      expect(nameProblem(normalizeName(bad)), bad).toBe("invalid");
+    }
+    for (const reserved of ["Admin", "a.d.m.i.n", "TavTav Team", "Computer", "Ρlayer".replace("Ρ", "P")]) {
+      expect(nameProblem(normalizeName(reserved)), reserved).toBe("reserved");
+    }
+    expect(normalizeName("  Alex \t  K.  ")).toBe("Alex K.");
+    expect(normalizeName("e\u0301mile")).toBe("émile");
+  });
+
+  it("the name key ignores case and accents (#303)", () => {
+    expect(nameKey("Émile")).toBe(nameKey("emile"));
+    expect(nameKey("ΒΑΣΊΛΗΣ")).toBe(nameKey("βασιλης"));
+    expect(nameKey("Νίκος")).toBe(nameKey("ΝΙΚΟΣ"));
+    expect(nameKey("علي")).toBe(nameKey("علی"));
+    expect(nameKey("Alex K")).not.toBe(nameKey("Alex_K"));
+  });
+
+  it("every push text exists in all five languages", () => {
+    const raw = Object.values(strings)[0];
+    expect(raw, "Localizable.xcstrings").toBeTypeOf("string");
+    const table = JSON.parse(raw!) as { strings: Record<string, { localizations?: Record<string, unknown> }> };
+    const kinds: api.PushKind[] = ["yourTurn", "inviteReceived", "inviteAccepted", "matchEnded", "opponentLeft", "challengeReceived", "challengeAccepted", "challengeDeclined"];
+    for (const kind of kinds) expect(() => api.PushKind.parse(kind)).not.toThrow();
+    const variants: api.VariantID[] = ["plakoto", "plakoto_standard", "fevga", "portes"];
+    const keys = new Set<string>(["PUSH_CHALLENGE_RECEIVED"]);
+    for (const kind of kinds) {
+      for (const outcome of [undefined, "won", "lost", "tied"] as const) keys.add(locKey({ to: "x", kind, matchID: "m", name: "n", outcome }));
+    }
+    for (const variant of variants) for (const wins of [1, 2]) keys.add(gameLocKey(variant, wins));
+    for (const key of Object.keys(table.strings)) if (key.startsWith("PUSH_")) keys.add(key);
+    for (const key of keys) {
+      expect(Object.keys(table.strings[key]?.localizations ?? {}).sort(), key).toEqual(["de", "el", "en", "fa", "nl"]);
+    }
   });
 
   it("tags presence messages and keeps an added person's lastPlayedAt null", () => {

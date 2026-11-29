@@ -10,11 +10,114 @@ import Security
 // and `AuthTokenStore` (Keychain in the app, memory in tests). The provider UIs (Sign in
 // with Apple sheet, Google's ASWebAuthenticationSession) live in the app target; they
 // hand their tokens to `completeAppleSignIn` / `completeGoogleSignIn`. Pure helpers for
-// both providers (`AuthNonce`, `GoogleOAuth` PKCE) and the display-name rule are here.
+// both providers (`AuthNonce`, `GoogleOAuth` PKCE), the provider-name clean-up and the
+// player-name rule (#303) are here.
 
-// MARK: - Display name
+// MARK: - Player name (#303)
 
-/// The server's display-name rule (`normalizeDisplayName` in `server/src/accounts.ts`):
+/// The server's name rule (`server/src/names.ts`): every player has one self-chosen name —
+/// what others see and search for. NFC, whitespace runs → one space, trimmed; 3–20 code
+/// points of letters (any script, marks after a letter), decimal digits, space, `_ - .`,
+/// and ZWNJ between letters (Persian); at least one letter or digit; reserved words refused.
+/// Unique on `key` (ignores case and accents) — whether it's free only the server knows
+/// (`AuthClient.checkName`).
+public enum NameRule {
+    public static let minLength = 3
+    public static let maxLength = 20
+    /// = the server's `RESERVED_NAMES` (compared as the key without spaces and `_ - .`,
+    /// plus anything starting with "tavtav").
+    public static let reserved: Set<String> = [
+        "admin", "administrator", "anonymous", "api", "apple", "computer", "everyone", "google", "help",
+        "me", "mod", "moderator", "nobody", "null", "official", "owner", "player", "root", "server",
+        "staff", "support", "system", "tavli", "tavlo", "team", "undefined", "you",
+    ]
+
+    public enum Problem: Equatable, Sendable { case invalid, reserved }
+
+    private static let zwnj: Unicode.Scalar = "\u{200C}"
+    private static let punctuation: Set<Unicode.Scalar> = [" ", "_", "-", "."]
+
+    static func isLetter(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: return true
+        default: return false
+        }
+    }
+
+    static func isMark(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .nonspacingMark, .spacingMark, .enclosingMark: return true
+        default: return false
+        }
+    }
+
+    static func isDigit(_ s: Unicode.Scalar) -> Bool { s.properties.generalCategory == .decimalNumber }
+
+    /// NFC, whitespace runs → one space, trimmed (what the server stores, if valid).
+    public static func normalize(_ raw: String) -> String {
+        raw.precomposedStringWithCanonicalMapping
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+    }
+
+    /// The server's uniqueness + search key (`nameKey`): case, accents and ZWNJ ignored.
+    public static func key(_ name: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        for s in normalize(name).decomposedStringWithCompatibilityMapping.unicodeScalars
+        where !isMark(s) && s != zwnj {
+            scalars.append(s)
+        }
+        return String(scalars).lowercased()
+            .replacingOccurrences(of: "ς", with: "σ")
+            .replacingOccurrences(of: "ي", with: "ی")
+            .replacingOccurrences(of: "ك", with: "ک")
+            .precomposedStringWithCanonicalMapping
+    }
+
+    /// Why `raw` (normalized first) can't be anyone's name; nil = fine as far as the rule
+    /// goes (it may still be taken).
+    public static func problem(_ raw: String) -> Problem? {
+        let scalars = Array(normalize(raw).unicodeScalars)
+        guard (minLength...maxLength).contains(scalars.count) else { return .invalid }
+        var letterOrDigit = false
+        for (i, s) in scalars.enumerated() {
+            if isLetter(s) || isDigit(s) {
+                letterOrDigit = true
+            } else if isMark(s) {
+                if i == 0 { return .invalid }
+            } else if s == zwnj {
+                guard i > 0, i + 1 < scalars.count,
+                      isLetter(scalars[i - 1]) || isMark(scalars[i - 1]), isLetter(scalars[i + 1]) else { return .invalid }
+            } else if !punctuation.contains(s) {
+                return .invalid
+            }
+        }
+        guard letterOrDigit else { return .invalid }
+        let compact = key(raw).filter { !" _.-".contains($0) }
+        if reserved.contains(compact) || compact.hasPrefix("tavtav") { return .reserved }
+        return nil
+    }
+
+    /// A starting point for the name prompt from the provider's name (or the old display
+    /// name): characters the rule doesn't allow dropped, at most 20; "" when nothing usable
+    /// is left (also for the server's "Player 1234" placeholder).
+    public static func suggestion(from raw: String) -> String {
+        if raw.hasPrefix("Player "), raw.dropFirst(7).allSatisfy(\.isNumber) { return "" }
+        var kept = String.UnicodeScalarView()
+        for s in normalize(raw).unicodeScalars {
+            if isLetter(s) || isDigit(s) || isMark(s) || punctuation.contains(s) || s == zwnj { kept.append(s) }
+        }
+        var out = String.UnicodeScalarView()
+        for s in normalize(String(kept)).unicodeScalars.prefix(maxLength) { out.append(s) }
+        let name = normalize(String(out))
+        return problem(name) == nil ? name : ""
+    }
+}
+
+// MARK: - Provider name
+
+/// The server's clean-up of a provider's name (`normalizeDisplayName` in
+/// `server/src/accounts.ts`), sent with Apple's first sign-in as a suggestion only:
 /// NFC, whitespace runs → one space, trimmed, 1…24 UTF-16 units, no control, private-use,
 /// unassigned or invisible format characters except ZWNJ/ZWJ (Persian needs ZWNJ).
 public enum DisplayNameRule {
@@ -189,23 +292,21 @@ public struct URLSessionTransport: ServerTransport {
     }
 }
 
-/// What survives an app restart: our tokens + the account, and whether the player still
-/// has to pick a display name (a new account whose prompt was not finished).
+/// What survives an app restart: our tokens + the account (#303: whether the player still
+/// has to choose a name is the account's `nameChosen`).
 public struct StoredAuthSession: Codable, Equatable, Sendable {
     public var accessToken: String
     public var accessExpiresAt: Int64
     public var refreshToken: String
     public var refreshExpiresAt: Int64
     public var account: ServerAPI.Account
-    public var needsDisplayName: Bool
 
-    public init(_ session: ServerAPI.AuthSession, needsDisplayName: Bool) {
+    public init(_ session: ServerAPI.AuthSession) {
         accessToken = session.accessToken
         accessExpiresAt = session.accessExpiresAt
         refreshToken = session.refreshToken
         refreshExpiresAt = session.refreshExpiresAt
         account = session.account
-        self.needsDisplayName = needsDisplayName
     }
 }
 
@@ -280,10 +381,8 @@ public enum AuthError: Error, Equatable, Sendable {
     case providerFailed(String)
     /// Google's iOS client id is not set in this build.
     case providerUnavailable
-    /// Fails `DisplayNameRule` (checked before any request).
-    case invalidDisplayName
-    /// Fails `HandleRule` (#301, checked before any request).
-    case invalidHandle
+    /// Fails `NameRule` (#303, checked before any request).
+    case invalidName
     /// Needs a session and there is none (or the server ended it).
     case notSignedIn
 
@@ -310,14 +409,14 @@ public enum AuthState: Equatable, Sendable {
 
 // MARK: - Client
 
-/// The account state machine + authorized requests. Publishes `state`, `needsDisplayName`
-/// (a new account must pick a name) and `isWorking`. Requests carry the bearer token,
+/// The account state machine + authorized requests. Publishes `state`, `needsName` (#303:
+/// the account hasn't chosen its name yet — no online play until it has) and `isWorking`. Requests carry the bearer token,
 /// refresh it ahead of expiry (`refreshMargin`) and once on `401 token_expired`; a refresh
 /// that the server refuses signs out. Concurrent requests share one refresh.
 @MainActor
 public final class AuthClient: ObservableObject {
     @Published public private(set) var state: AuthState = .signedOut
-    @Published public private(set) var needsDisplayName = false
+    @Published public private(set) var needsName = false
     @Published public private(set) var isWorking = false
 
     public let baseURL: URL
@@ -355,7 +454,7 @@ public final class AuthClient: ObservableObject {
 
     private func adopt(_ stored: StoredAuthSession?) {
         session = stored
-        needsDisplayName = stored?.needsDisplayName ?? false
+        needsName = stored?.account.nameChosen == false
         state = stored.map { .signedIn($0.account) } ?? .signedOut
     }
 
@@ -407,7 +506,7 @@ public final class AuthClient: ObservableObject {
         defer { isWorking = false }
         do {
             let answer: ServerAPI.AuthSession = try await perform(method: "POST", path: path, body: body, token: nil)
-            persist(StoredAuthSession(answer, needsDisplayName: answer.isNewAccount))
+            persist(StoredAuthSession(answer))
         } catch {
             adopt(session)
             throw error
@@ -424,37 +523,41 @@ public final class AuthClient: ObservableObject {
         updateStored { $0.account = account }
     }
 
-    /// Validates locally (`DisplayNameRule`), then PATCHes; clears `needsDisplayName`.
-    public func updateDisplayName(_ raw: String) async throws {
-        guard let name = DisplayNameRule.normalize(raw) else { throw AuthError.invalidDisplayName }
-        isWorking = true
-        defer { isWorking = false }
-        let account: ServerAPI.Account = try await authorized(
-            method: "PATCH", path: "/v1/account", body: ServerAPI.UpdateAccountRequest(displayName: name))
-        updateStored {
-            $0.account = account
-            $0.needsDisplayName = false
-        }
-    }
-
-    /// #301: change the handle (once; validated by `HandleRule` first), "show when I'm
-    /// online" or "who can challenge me". Server errors (`handle_taken` 409, a second
-    /// handle change 403) are thrown as `AuthError.server`.
-    public func updateAccount(handle: String? = nil, hidePresence: Bool? = nil,
-                              whoCanChallenge: ServerAPI.ChallengePolicy? = nil) async throws {
-        if let handle, HandleRule.problem(handle) != nil { throw AuthError.invalidHandle }
+    /// #303: choose or change the name (any time). Validated locally (`NameRule`), then
+    /// PATCHed; the answer's `nameChosen` clears `needsName`. Someone else has it → the
+    /// server's 409 `name_taken` as `AuthError.server`.
+    public func chooseName(_ raw: String) async throws {
+        guard NameRule.problem(raw) == nil else { throw AuthError.invalidName }
         isWorking = true
         defer { isWorking = false }
         let account: ServerAPI.Account = try await authorized(
             method: "PATCH", path: "/v1/account",
-            body: ServerAPI.UpdateAccountRequest(hidePresence: hidePresence, handle: handle,
-                                                 whoCanChallenge: whoCanChallenge?.rawValue))
+            body: ServerAPI.UpdateAccountRequest(displayName: NameRule.normalize(raw)))
         updateStored { $0.account = account }
     }
 
-    /// Keeps the server's placeholder name (the prompt was skipped).
-    public func keepCurrentDisplayName() {
-        updateStored { $0.needsDisplayName = false }
+    /// #303: `GET /v1/names/{name}` — could this account take it (the prompt's live check)?
+    /// Names the rule refuses are answered locally.
+    public func checkName(_ raw: String) async throws -> ServerAPI.NameAvailability {
+        let name = NameRule.normalize(raw)
+        if let problem = NameRule.problem(name) {
+            return ServerAPI.NameAvailability(name: name, available: false,
+                                              reason: problem == .reserved ? "reserved" : "invalid")
+        }
+        // A valid name has no `/ ? # %`: `url(for:)` percent-encodes the rest (spaces, non-ASCII).
+        return try await authorized(method: "GET", path: "/v1/names/\(name)", body: Optional<Int>.none)
+    }
+
+    /// #301: "show when I'm online" or "who can challenge me".
+    public func updateAccount(hidePresence: Bool? = nil,
+                              whoCanChallenge: ServerAPI.ChallengePolicy? = nil) async throws {
+        isWorking = true
+        defer { isWorking = false }
+        let account: ServerAPI.Account = try await authorized(
+            method: "PATCH", path: "/v1/account",
+            body: ServerAPI.UpdateAccountRequest(hidePresence: hidePresence,
+                                                 whoCanChallenge: whoCanChallenge?.rawValue))
+        updateStored { $0.account = account }
     }
 
     private func updateStored(_ change: (inout StoredAuthSession) -> Void) {
@@ -523,7 +626,7 @@ public final class AuthClient: ObservableObject {
             let answer: ServerAPI.AuthSession = try await self.perform(
                 method: "POST", path: "/v1/auth/refresh",
                 body: ServerAPI.RefreshRequest(refreshToken: stale.refreshToken), token: nil)
-            return StoredAuthSession(answer, needsDisplayName: stale.needsDisplayName)
+            return StoredAuthSession(answer)
         }
         refreshTask = task
         defer { refreshTask = nil }

@@ -2,45 +2,60 @@ import Foundation
 import XCTest
 @testable import TavliEngine
 
-/// People, presence, one-tap challenges, handles (#301): the pure rules (handles, search
-/// queries, row status, list order, the remembered choice) and two devices on
+/// People, presence, one-tap challenges (#301), names (#303): the pure rules (the name rule,
+/// its key, suggestions, search queries, row status, list order, the remembered choice) and two devices on
 /// `FakeTavtavServer` with presence sockets — challenge → live card → accept opens the match
 /// on both, decline / cancel / crossed taps, presence live, pin / remove / block / search.
 @MainActor
 final class ServerPeopleTests: XCTestCase {
     // MARK: - Pure rules
 
-    func testHandleRuleMatchesTheServer() {
-        XCTAssertNil(HandleRule.problem("Alice_K"))
-        XCTAssertNil(HandleRule.problem("abc"))
-        XCTAssertEqual(HandleRule.problem("ab"), .invalid)
-        XCTAssertEqual(HandleRule.problem(String(repeating: "a", count: 21)), .invalid)
-        XCTAssertEqual(HandleRule.problem("alice k"), .invalid)
-        XCTAssertEqual(HandleRule.problem("αβγ"), .invalid)
-        XCTAssertEqual(HandleRule.problem("Admin"), .reserved)
-        XCTAssertEqual(HandleRule.problem("TavTav_team"), .reserved)
+    /// The same cases as the server's `test/fixtures.test.ts` "names follow the rule".
+    func testNameRuleMatchesTheServer() {
+        for ok in ["Sam", "Alex K.", String(repeating: "a", count: 20), "x_1", "Βασίλης", "سام رضایی",
+                   "می\u{200C}خواهم", "jean-luc", "42x", "  Alex \t  K.  "] {
+            XCTAssertNil(NameRule.problem(ok), ok)
+        }
+        for bad in ["ab", String(repeating: "a", count: 21), "...", "a\u{200C}", "\u{200C}ab", "ab\u{200C} c",
+                    "Sam!", "Sam😀", "\u{301}b", "x\u{202E}yz"] {
+            XCTAssertEqual(NameRule.problem(bad), .invalid, bad)
+        }
+        for reserved in ["Admin", "a.d.m.i.n", "TavTav Team", "Computer", "Player"] {
+            XCTAssertEqual(NameRule.problem(reserved), .reserved, reserved)
+        }
+        XCTAssertEqual(NameRule.normalize("  Alex \t  K.  "), "Alex K.")
+        XCTAssertEqual(NameRule.normalize("e\u{301}mile"), "émile")
     }
 
-    func testHandleSuggestionsTransliterate() {
-        XCTAssertEqual(HandleRule.suggest(from: "Alice K."), "Alice_K")
-        XCTAssertEqual(HandleRule.suggest(from: "José María"), "Jose_Maria")
-        XCTAssertEqual(HandleRule.suggest(from: "Σάμης"), "Sames")
-        XCTAssertNotNil(HandleRule.suggest(from: "سام رضایی"))
-        XCTAssertNil(HandleRule.suggest(from: "Al"))
-        XCTAssertNil(HandleRule.suggest(from: "admin"))
-        XCTAssertEqual(HandleRule.suggest(from: String(repeating: "Bob ", count: 10))?.count, 19)   // trailing _ trimmed
+    func testNameKeyIgnoresCaseAndAccents() {
+        XCTAssertEqual(NameRule.key("Émile"), NameRule.key("emile"))
+        XCTAssertEqual(NameRule.key("ΒΑΣΊΛΗΣ"), NameRule.key("βασιλης"))
+        XCTAssertEqual(NameRule.key("Νίκος"), NameRule.key("ΝΙΚΟΣ"))
+        XCTAssertEqual(NameRule.key("علي"), NameRule.key("علی"))
+        XCTAssertNotEqual(NameRule.key("Alex K"), NameRule.key("Alex_K"))
+    }
+
+    func testNameSuggestions() {
+        XCTAssertEqual(NameRule.suggestion(from: "Alex K."), "Alex K.")
+        XCTAssertEqual(NameRule.suggestion(from: "Νίκος Π."), "Νίκος Π.")
+        XCTAssertEqual(NameRule.suggestion(from: "Sam O'Neil"), "Sam ONeil")
+        XCTAssertEqual(NameRule.suggestion(from: "Player 0042"), "")   // the server's placeholder
+        XCTAssertEqual(NameRule.suggestion(from: "Al"), "")
+        XCTAssertEqual(NameRule.suggestion(from: "admin"), "")
+        XCTAssertEqual(NameRule.suggestion(from: "Alexandra Konstanti Xu"), "Alexandra Konstanti")   // 20, trailing space trimmed
     }
 
     func testSearchQueries() {
-        XCTAssertEqual(HandleRule.searchQuery(" @Alex "), "alex")
-        XCTAssertNil(HandleRule.searchQuery("al"))
-        XCTAssertNil(HandleRule.searchQuery("@al"))
-        XCTAssertNil(HandleRule.searchQuery("al ex"))
+        XCTAssertEqual(NameRule.searchQuery(" @Alex  K "), "Alex K")
+        XCTAssertEqual(NameRule.searchQuery("Βα"), "Βα")
+        XCTAssertNil(NameRule.searchQuery("a"))
+        XCTAssertNil(NameRule.searchQuery("@a"))
+        XCTAssertNil(NameRule.searchQuery(String(repeating: "a", count: 21)))
     }
 
     private func person(_ id: String, pinned: Bool = false, played: Int64? = 10, presence: ServerAPI.Presence? = nil,
                         challenge: ServerAPI.PersonChallenge? = nil) -> ServerAPI.Person {
-        ServerAPI.Person(playerID: id, handle: id, displayName: id.capitalized, pinned: pinned, lastPlayedAt: played,
+        ServerAPI.Person(playerID: id, displayName: id.capitalized, pinned: pinned, lastPlayedAt: played,
                          presence: presence, challenge: challenge)
     }
 
@@ -96,11 +111,11 @@ final class ServerPeopleTests: XCTestCase {
     override func setUp() async throws {
         server = FakeTavtavServer()
         server.names = ["acc_alice": "Alice", "acc_bob": "Bob", "acc_sam": "Sam"]
-        server.handles = ["acc_alice": "alice", "acc_bob": "bob_b", "acc_sam": "sam", "acc_alex": "alex"]
+        server.searchable = ["acc_alice", "acc_bob", "acc_sam", "acc_alex"]
         server.names["acc_alex"] = "Alex"
         server.people = [
-            "acc_alice": [ServerAPI.Person(playerID: "acc_bob", handle: "bob_b", displayName: "Bob", lastPlayedAt: 100)],
-            "acc_bob": [ServerAPI.Person(playerID: "acc_alice", handle: "alice", displayName: "Alice", lastPlayedAt: 100)],
+            "acc_alice": [ServerAPI.Person(playerID: "acc_bob", displayName: "Bob", lastPlayedAt: 100)],
+            "acc_bob": [ServerAPI.Person(playerID: "acc_alice", displayName: "Alice", lastPlayedAt: 100)],
         ]
     }
 
@@ -289,11 +304,11 @@ final class ServerPeopleTests: XCTestCase {
 
     func testPinRemoveAndSearchAdd() async throws {
         let alice = await device("acc_alice")
-        await alice.search("al")
+        await alice.search("a")
         XCTAssertTrue(alice.searchResults.isEmpty)   // too short: nothing sent
         XCTAssertFalse(server.log.contains { $0.hasPrefix("GET /v1/players") })
         await alice.search("@ALE")
-        XCTAssertEqual(alice.searchResults.map(\.handle), ["alex"])
+        XCTAssertEqual(alice.searchResults.map(\.displayName), ["Alex"])
         XCTAssertFalse(alice.searchResults[0].isPerson)
         await alice.setPinned(true, playerID: "acc_alex")
         XCTAssertEqual(alice.people.map(\.playerID), ["acc_alex", "acc_bob"])   // ⭐ first

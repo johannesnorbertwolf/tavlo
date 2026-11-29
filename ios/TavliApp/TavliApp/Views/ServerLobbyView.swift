@@ -46,7 +46,7 @@ private struct ServerOnlineContent: View {
 /// The sheet the lobby shows (one at a time).
 enum ServerLobbySheet: Identifiable {
     case account, newMatch, join(code: String?), invite(InviteShare)
-    /// #301: challenge a person / answer their challenge; find a player by handle.
+    /// #301: challenge a person / answer their challenge; find a player by name (#303).
     case challenge(ChallengeTarget), findPlayer
 
     var id: String {
@@ -67,13 +67,20 @@ private struct ServerLobbyPage: View {
     let lobby: ServerLobby?
     let onExit: () -> Void
 
+    @ObservedObject private var store = AccountStore.shared
     @State private var sheet: ServerLobbySheet?
 
     var body: some View {
         ZStack {
             ChromeKit.pageColor.ignoresSafeArea()
             if let lobby {
-                ServerLobbyList(lobby: lobby, people: coordinator.people, header: AnyView(header), sheet: $sheet)
+                if let client = store.client {
+                    NameGate(client: client, header: AnyView(header)) {
+                        ServerLobbyList(lobby: lobby, people: coordinator.people, header: AnyView(header), sheet: $sheet)
+                    }
+                } else {
+                    ServerLobbyList(lobby: lobby, people: coordinator.people, header: AnyView(header), sheet: $sheet)
+                }
             } else {
                 ScrollView {
                     VStack(spacing: 24) {
@@ -151,7 +158,7 @@ private struct ServerLobbyPage: View {
             AccountView()
         case .newMatch:
             if let lobby {
-                NewOnlineMatchSheet(lobby: lobby) { invite in
+                NewOnlineMatchSheet(lobby: lobby, people: coordinator.people) { invite in
                     sheet = nil
                     // Present the invite sheet after the new-game sheet is gone.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sheet = .invite(InviteShare(invite)) }
@@ -178,6 +185,33 @@ private struct ServerLobbyPage: View {
                 }
             }
         }
+    }
+}
+
+/// #303: no online play without a chosen name — the lobby shows "Choose your name" until
+/// then (also for accounts from before #303: the account is reloaded when the lobby appears).
+private struct NameGate<Content: View>: View {
+    @ObservedObject var client: AuthClient
+    let header: AnyView
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Group {
+            if client.needsName {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        header
+                        ChooseNameCard(client: client)
+                            .frame(maxWidth: ServerLobbyMetrics.column)
+                    }
+                    .compactPadding(40, compact: 16)
+                    .frame(maxWidth: .infinity)
+                }
+            } else {
+                content()
+            }
+        }
+        .task { try? await client.reloadAccount() }
     }
 }
 
@@ -514,7 +548,7 @@ private struct PeopleRows: View {
             }
             if people.hasLoaded && people.people.isEmpty {
                 centered(AnyView(
-                    Text("People you play show up here. Find a friend by their handle.")
+                    Text("People you play show up here. Find a friend by their name.")
                         .font(ChromeType.caption)
                         .foregroundStyle(ChromeKit.inkSecondary)
                         .multilineTextAlignment(.center)
@@ -580,10 +614,14 @@ private struct PeopleRows: View {
 
 // MARK: - New game
 
-/// "New online game": variant + length (remembered, as the Game Center lobby's), then
-/// Invite a friend (code + link to share) or Random opponent (auto-match).
+/// "New online game": variant + length (remembered, as the Game Center lobby's), then the
+/// opponent (#303): recent opponents (one tap challenges them), Find player inline (a tap on
+/// a result challenges too), and Invite a friend (code + link to share) or Random opponent
+/// (auto-match) as the other ways.
 struct NewOnlineMatchSheet: View {
     @ObservedObject var lobby: ServerLobby
+    /// #301/#303: the people to challenge (nil before the people list exists).
+    let people: ServerPeople?
     /// The invite was made: the caller shows the invite sheet.
     let onInvite: (ServerAPI.Invite) -> Void
 
@@ -620,9 +658,13 @@ struct NewOnlineMatchSheet: View {
                     }
                     SheetSection("Opponent") {
                         VStack(spacing: 12) {
+                            if let people {
+                                OpponentPicker(people: people, variant: played.rawValue,
+                                               targetWins: matchLength.targetWins) { dismiss() }
+                            }
                             OpponentChoice(icon: "person.2.fill", title: String(localized: "Invite a friend"),
                                            caption: String(localized: "Send a link or a code. You can make your first move while you wait."),
-                                           primary: true) {
+                                           primary: people == nil) {
                                 Task {
                                     if let invite = await lobby.createInvite(variant: played.rawValue,
                                                                              targetWins: matchLength.targetWins) {
@@ -665,6 +707,128 @@ struct NewOnlineMatchSheet: View {
         }
         .presentationDragIndicator(.visible)
         .onAppear { lobby.error = nil }
+    }
+}
+
+/// #303: the New online game sheet's people — recent opponents (⭐ pinned first, then the
+/// newest game, about 5, with the online dot), then Find player inline. One tap sends the
+/// challenge with the sheet's variant + length and closes the sheet (the lobby row then says
+/// "Waiting for answer…"); a refused one stays here with its reason.
+private struct OpponentPicker: View {
+    @ObservedObject var people: ServerPeople
+    let variant: String
+    let targetWins: Int
+    let onSent: () -> Void
+
+    static let recentCount = 5
+
+    @State private var query = ""
+    @State private var sendingTo: String?
+    @State private var failure: String?
+    @FocusState private var focused: Bool
+
+    private var recent: [ServerAPI.Person] { Array(people.people.prefix(Self.recentCount)) }
+    private var isSearching: Bool { NameRule.searchQuery(query) != nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !recent.isEmpty {
+                Text("Recent opponents")
+                    .font(ChromeType.caption.weight(.semibold))
+                    .foregroundStyle(ChromeKit.inkSecondary)
+                ForEach(recent, id: \.playerID) { p in
+                    row(playerID: p.playerID, name: p.displayName, online: p.isOnline, pinned: p.pinned, canChallenge: true)
+                }
+            }
+            PlayerSearchField(query: $query, isSearching: people.isSearching, focused: $focused)
+            if isSearching {
+                ForEach(people.searchResults, id: \.playerID) { r in
+                    row(playerID: r.playerID, name: r.displayName, online: people.person(r.playerID)?.isOnline ?? false,
+                        pinned: false, canChallenge: r.canChallenge)
+                }
+                if !people.isSearching, people.searchResults.isEmpty {
+                    Text("Nobody with that name.")
+                        .font(ChromeType.caption)
+                        .foregroundStyle(ChromeKit.inkSecondary)
+                }
+            }
+            if let failure {
+                Text(failure)
+                    .font(ChromeType.caption)
+                    .foregroundStyle(ChromeTheme.surrenderTint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear {
+            people.clearSearch()
+            if !people.hasLoaded { Task { await people.refresh() } }
+        }
+        .onDisappear { people.clearSearch() }
+        .task(id: query) {
+            // Debounce: one search after typing pauses.
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled else { return }
+            await people.search(query)
+        }
+    }
+
+    private func row(playerID: String, name: String, online: Bool, pinned: Bool, canChallenge: Bool) -> some View {
+        Button {
+            Task { await challenge(playerID: playerID, name: name) }
+        } label: {
+            HStack(spacing: 12) {
+                PersonBadge(name: name, online: online)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(name)
+                            .font(ChromeType.callout.bold())
+                            .foregroundStyle(ChromeTheme.ink)
+                            .lineLimit(1)
+                        if pinned {
+                            Image(systemName: "star.fill")
+                                .font(ChromeType.caption)
+                                .foregroundStyle(ChromeTheme.undoTint)
+                                .accessibilityLabel(Text("Pinned"))
+                        }
+                    }
+                    if !canChallenge {
+                        Text("This player takes challenges only from people they know.")
+                            .font(ChromeType.caption)
+                            .foregroundStyle(ChromeKit.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 4)
+                if sendingTo == playerID {
+                    ProgressView()
+                } else if canChallenge {
+                    Image(systemName: "play.fill")
+                        .font(ChromeType.callout)
+                        .foregroundStyle(ChromeTheme.undoTint)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: ChromeKit.buttonRadius).fill(ChromeKit.secondaryFill))
+            .contentShape(RoundedRectangle(cornerRadius: ChromeKit.buttonRadius))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canChallenge || sendingTo != nil)
+        .accessibilityIdentifier("opponent-\(playerID)")
+    }
+
+    private func challenge(playerID: String, name: String) async {
+        failure = nil
+        sendingTo = playerID
+        let sent = await people.challenge(playerID: playerID, name: name, variant: variant, targetWins: targetWins)
+        sendingTo = nil
+        if sent {
+            onSent()
+        } else {
+            if case .failed(let reason)? = people.waiting?.state { failure = reason }
+            people.clearWaiting()
+        }
     }
 }
 
