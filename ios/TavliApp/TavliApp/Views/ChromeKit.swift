@@ -238,12 +238,24 @@ struct AdaptiveRow<Content: View>: View {
 /// Shows `content` as is when it fits the height, else inside a vertical
 /// `ScrollView` (#109) — the safety net for tall stacks (win overlays, the landscape
 /// rail) on a short phone screen. A plain pass-through when `enabled` is false.
+///
+/// `hasTextField: true` for content with a text field: `ViewThatFits` swaps between two
+/// copies of `content` whenever the height changes (the keyboard opening, search results
+/// appearing), and the swap throws away the field's text and focus. Such content always sits
+/// in one `ScrollView`, which bounces only when it doesn't fit.
 struct FitOrScroll<Content: View>: View {
     var enabled: Bool = true
+    var hasTextField: Bool = false
     @ViewBuilder var content: Content
 
     var body: some View {
-        if enabled {
+        if enabled && hasTextField {
+            ScrollView(.vertical, showsIndicators: false) {
+                content.frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        } else if enabled {
             ViewThatFits(in: .vertical) {
                 content
                 ScrollView(.vertical, showsIndicators: false) {

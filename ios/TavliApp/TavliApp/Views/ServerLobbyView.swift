@@ -641,7 +641,7 @@ struct NewOnlineMatchSheet: View {
     var body: some View {
         ZStack {
             ChromeKit.cardColor.ignoresSafeArea()
-            FitOrScroll {
+            FitOrScroll(hasTextField: true) {
                 VStack(alignment: .leading, spacing: isCompact ? 18 : 24) {
                     SheetHeader(title: String(localized: "New online game")) { dismiss() }
                     SheetSection("Variant") {
@@ -1038,7 +1038,7 @@ struct JoinCodeSheet: View {
     var body: some View {
         ZStack {
             ChromeKit.cardColor.ignoresSafeArea()
-            FitOrScroll {
+            FitOrScroll(hasTextField: true) {
                 VStack(alignment: .leading, spacing: isCompact ? 16 : 22) {
                     SheetHeader(title: String(localized: "Join with a code")) { dismiss() }
                     Text("Type the 6-character code your friend sent you, or paste the invite link.")
