@@ -2,7 +2,6 @@
   "people": [
     {
       "playerID": "acc_bob000002",
-      "handle": "vasilis",
       "displayName": "Βασίλης",
       "pinned": true,
       "lastPlayedAt": 1795000062000,
@@ -13,7 +12,6 @@
     },
     {
       "playerID": "acc_sam0000003",
-      "handle": "Sam_T",
       "displayName": "Sam",
       "pinned": false,
       "lastPlayedAt": 1794990000000,
@@ -31,7 +29,6 @@
     },
     {
       "playerID": "acc_alex000004",
-      "handle": "alex",
       "displayName": "Alex",
       "pinned": true,
       "lastPlayedAt": null,
@@ -47,7 +44,6 @@
   "blocked": [
     {
       "playerID": "acc_bob0000007",
-      "handle": "bob_b",
       "displayName": "Bob"
     }
   ],

@@ -20,7 +20,7 @@ import { CONTRACT_ROUTES, Router, type Route, type RouteContext } from "./routes
 import { identityDeps } from "./identity";
 import { authenticate } from "./sessions";
 import { acceptInvite, createInvite, declineInvite, expireInvites, previewInvite, revokeInvite } from "./invites";
-import { checkHandle } from "./handles";
+import { checkName } from "./names";
 import {
   blockPerson,
   expireChallenges,
@@ -125,7 +125,7 @@ const HANDLERS: Partial<Record<string, Route["handler"]>> = {
   "POST /v1/people/:playerID/block": blockPerson,
   "DELETE /v1/people/:playerID/block": unblockPerson,
   "GET /v1/players": searchPlayers,
-  "GET /v1/handles/:handle": checkHandle,
+  "GET /v1/names/:name": checkName,
   "GET /v1/presence/socket": presenceSocket,
 };
 

@@ -16,6 +16,7 @@ import {
 import { HttpError, json, readJson } from "./http";
 import type { Logger } from "./log";
 import type { RoomResult } from "./match-room";
+import { playingNames } from "./names";
 import { notify, pushesAfter } from "./push";
 import type { RouteContext } from "./routes";
 import { randomToken } from "./sessions";
@@ -93,12 +94,9 @@ function unwrap<T>(result: RoomResult<T>): T {
   throw new HttpError(code, message, path ? { path } : {});
 }
 
+/** The caller's name; #303: 403 `name_required` until it chose one. */
 async function accountName(env: Env, accountID: string): Promise<string> {
-  const row = await env.DB.prepare("SELECT display_name FROM accounts WHERE id = ?")
-    .bind(accountID)
-    .first<{ display_name: string }>();
-  if (!row) throw new HttpError("unauthorized", "Account no longer exists.");
-  return row.display_name;
+  return (await playingNames(env, accountID)).get(accountID)!;
 }
 
 /** POST /v1/invites — a new match with an open seat and its code. */

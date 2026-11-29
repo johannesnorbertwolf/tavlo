@@ -12,7 +12,8 @@ import {
 } from "./api";
 import { runAccountDeletionHooks } from "./account-hooks";
 import { revokeAppleTokens, storeAppleRefreshToken } from "./apple-revoke";
-import { chooseHandle, ensureHandle } from "./handles";
+import { renameInMatches } from "./matches";
+import { setName } from "./names";
 import { HttpError, json, readJson } from "./http";
 import { presenceHub } from "./people";
 import { appleConfig, googleConfig, identityDeps, type Provider, verifyIdentityToken } from "./identity";
@@ -24,9 +25,10 @@ import { SERVICE_NAME } from "./version";
 export const DISPLAY_NAME_MAX = 24;
 
 /**
- * The display-name rule (mirrored by `DisplayNameRule` in the app): NFC, runs of
- * whitespace → one space, trimmed, 1…24 UTF-16 units, no control or invisible format
- * characters except ZWNJ/ZWJ (Persian needs ZWNJ). Returns null when invalid.
+ * A provisional name from the provider (Apple's first sign-in): NFC, runs of whitespace →
+ * one space, trimmed, 1…24 UTF-16 units, no control or invisible format characters except
+ * ZWNJ/ZWJ. Only a suggestion until the player chooses a name (#303, `names.ts`). Returns
+ * null when unusable.
  */
 export function normalizeDisplayName(raw: string): string | null {
   const name = raw.normalize("NFC").replace(/\s+/gu, " ").trim();
@@ -36,13 +38,7 @@ export function normalizeDisplayName(raw: string): string | null {
   return name;
 }
 
-function validName(raw: string): string {
-  const name = normalizeDisplayName(raw);
-  if (!name) throw new HttpError("bad_request", "Display name must be 1–24 visible characters.", { path: "displayName" });
-  return name;
-}
-
-/** Placeholder until the player picks a name (`isNewAccount` makes the app ask). */
+/** Placeholder suggestion until the player chooses a name (`nameChosen: false` makes the app ask). */
 function placeholderName(): string {
   const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 10000;
   return `Player ${String(n).padStart(4, "0")}`;
@@ -62,25 +58,17 @@ interface AccountRow {
   display_name: string;
   created_at: number;
   hide_presence: number;
-  handle: string | null;
-  handle_chosen: number;
+  name_key: string | null;
   challenge_policy: "everyone" | "people";
 }
 
 export async function loadAccount(env: Env, accountID: string): Promise<Account | null> {
-  const select = () =>
-    env.DB.prepare(
-      "SELECT id, display_name, created_at, hide_presence, handle, handle_chosen, challenge_policy FROM accounts WHERE id = ?",
-    )
-      .bind(accountID)
-      .first<AccountRow>();
-  let row = await select();
+  const row = await env.DB.prepare(
+    "SELECT id, display_name, created_at, hide_presence, name_key, challenge_policy FROM accounts WHERE id = ?",
+  )
+    .bind(accountID)
+    .first<AccountRow>();
   if (!row) return null;
-  if (!row.handle) {
-    // #301: a new account (or one the migration missed) gets a generated handle.
-    await ensureHandle(env, accountID, row.display_name);
-    row = (await select()) ?? row;
-  }
   const { results } = await env.DB.prepare(
     "SELECT provider FROM account_identities WHERE account_id = ? ORDER BY provider",
   )
@@ -92,8 +80,7 @@ export async function loadAccount(env: Env, accountID: string): Promise<Account 
     providers: [...new Set(results.map((r) => r.provider))],
     createdAt: row.created_at,
     hidePresence: row.hide_presence === 1,
-    ...(row.handle ? { handle: row.handle } : {}),
-    handleChangeable: row.handle_chosen === 0,
+    nameChosen: row.name_key !== null,
     whoCanChallenge: row.challenge_policy,
   };
 }
@@ -210,20 +197,19 @@ export async function getAccount(rc: RouteContext): Promise<Response> {
 export async function updateAccount(rc: RouteContext): Promise<Response> {
   const auth = requireAuth(rc);
   const req = await readJson(rc.request, UpdateAccountRequest);
-  if (req.displayName === undefined && req.hidePresence === undefined && req.handle === undefined && req.whoCanChallenge === undefined) {
+  if (req.displayName === undefined && req.hidePresence === undefined && req.whoCanChallenge === undefined) {
     throw new HttpError("bad_request", "Nothing to change.", { path: "displayName" });
   }
   const exists = await rc.env.DB.prepare("SELECT 1 AS ok FROM accounts WHERE id = ?").bind(auth.accountID).first();
   if (!exists) throw new HttpError("unauthorized", "Account no longer exists.");
-  const name = req.displayName !== undefined ? validName(req.displayName) : undefined;
-  // The handle first: a taken one refuses the whole change (nothing else applied).
-  if (req.handle !== undefined) await chooseHandle(rc.env, auth.accountID, req.handle);
+  // #303: the name first — a refused or taken one refuses the whole change (nothing else applied).
+  if (req.displayName !== undefined) {
+    const name = await setName(rc.env, auth.accountID, req.displayName);
+    // Running matches show the new name too (their seats keep a copy); best effort.
+    rc.ctx.waitUntil(renameInMatches(rc.env, auth.accountID, name).catch(() => undefined));
+  }
   const sets: string[] = [];
   const binds: unknown[] = [];
-  if (name !== undefined) {
-    sets.push("display_name = ?");
-    binds.push(name);
-  }
   if (req.hidePresence !== undefined) {
     sets.push("hide_presence = ?");
     binds.push(req.hidePresence ? 1 : 0);

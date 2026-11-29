@@ -7,7 +7,8 @@ server-side design notes, and the **ops runbook**.
 
 Ticket map: **#284** foundation (this scaffold, contract, ops) · **#285** accounts ·
 **#286** matches, server dice, WebSocket · **#287** invites, auto-match, lobby, push ·
-**#301** people, presence, one-tap challenges, handles, search, blocks ·
+**#301** people, presence, one-tap challenges, search, blocks · **#303** one self-chosen
+name (no handles), search by name ·
 **#288** remove Game Center + release.
 
 ## Architecture
@@ -94,7 +95,8 @@ localized copy.
 | `not_your_turn` | 409 | In-turn op by the waiting player: `load`. |
 | `match_ended` | 409 | Write to an ended match: `load`. |
 | `invite_unavailable` | 410 | Invite expired, cancelled, declined or used; #301: a challenge that is no longer pending. |
-| `handle_taken` | 409 | #301: someone else has that handle (case-insensitive). |
+| `name_taken` | 409 | #303: someone else has that name (ignoring case and accents). |
+| `name_required` | 403 | #303: the account hasn't chosen its name: online play (new match / challenge, invite create + accept, auto-match) waits for `PATCH /v1/account {displayName}`. |
 | `payload_too_large` | 413 | `data` over 64 KiB. |
 | `upgrade_required` | 426 | Show "update the app". |
 | `rate_limited` | 429 | Wait `retryAfter` s (also `Retry-After`). |
@@ -144,11 +146,11 @@ Every endpoint is in the route table (`src/routes.ts`); until its ticket lands i
 | `GET /join/{code}` | – | HTML fallback (App Store link) | – | **#287 ✓** |
 | `POST /v1/matches/{id}/cancel` | auth | – → 204 (challenger takes a pending challenge back) | – | **#301 ✓** |
 | `GET /v1/people` | auth | → `PeopleResponse` (people + presence + pending challenges, `blocked`) | – | **#301 ✓** |
-| `PATCH /v1/people/{playerID}` | auth | `UpdatePersonRequest {pinned}` → 204 (⭐; pinning someone found by handle adds them) | – | **#301 ✓** |
+| `PATCH /v1/people/{playerID}` | auth | `UpdatePersonRequest {pinned}` → 204 (⭐; pinning someone found by search adds them) | – | **#301 ✓** |
 | `DELETE /v1/people/{playerID}` | auth | → 204 (off the list until the next game) | – | **#301 ✓** |
 | `POST` / `DELETE /v1/people/{playerID}/block` | auth | → 204 (block / unblock) | – | **#301 ✓** |
-| `GET /v1/players?q=` | auth | → `PlayerSearchResponse` (handle prefix, ≥ 3 chars, `SEARCH_LIMITER` 30/min) | – | **#301 ✓** |
-| `GET /v1/handles/{handle}` | auth | → `HandleAvailability` | – | **#301 ✓** |
+| `GET /v1/players?q=` | auth | → `PlayerSearchResponse` (#303: names containing it, ≥ 2 chars, `SEARCH_LIMITER` 30/min) | – | **#301 ✓** |
+| `GET /v1/names/{name}` | auth | → `NameAvailability` (#303; replaced `GET /v1/handles/{h}`) | – | **#303 ✓** |
 | `GET /v1/presence/socket` | auth | WebSocket upgrade (`PresenceMessage`) | – | **#301 ✓** |
 
 ### Accounts (#285)
@@ -167,7 +169,7 @@ hooks). App side: `ServerAuth.swift` (`AuthClient`) in TavliEngine.
   `https://appleid.apple.com`, `aud` = `com.plakoto.TavliApp` (`APPLE_BUNDLE_ID`), `exp` (60 s
   skew), `iat` not in the future, `sub` present, nonce. Identity key `(apple, sub)`. Apple sends
   the name only on the very first sign-in, so the app forwards it as `displayName` (used only
-  when the account is created). Optional `authorizationCode`: see "Apple token revocation".
+  when the account is created, as the suggestion for the name prompt). Optional `authorizationCode`: see "Apple token revocation".
 - **Google** (`POST /v1/auth/google`): the app runs OAuth (authorization code + PKCE S256,
   scope `openid`, iOS client, redirect `com.googleusercontent.apps.<id>:/oauthredirect`) in
   `ASWebAuthenticationSession`, exchanges the code at `https://oauth2.googleapis.com/token`
@@ -180,13 +182,12 @@ hooks). App side: `ServerAuth.swift` (`AuthClient`) in TavliEngine.
   Any verification failure → `401 unauthorized` ("Identity token rejected: <why>").
 - **Accounts**: first sign-in of a `(provider, sub)` creates `accounts` (`acc_` + 16 random
   base64url chars) + `account_identities` rows in one batch (a concurrent duplicate falls back
-  to the winner's account); `isNewAccount: true` makes the app ask for a display name. Until
-  then the name is `Player NNNN` (or Apple's name). Returning sign-ins update `last_seen_at`
-  (also on refresh). **No e-mail is stored**; the provider token is not kept.
-- **Display name rule** (`normalizeDisplayName`, mirrored by Swift `DisplayNameRule`): NFC,
-  whitespace runs → one space, trimmed, 1…24 UTF-16 units, no control / private-use /
-  unassigned / format characters except ZWNJ + ZWJ (Persian). Invalid → 400 `path:
-  "displayName"`.
+  to the winner's account) with **no chosen name** (`nameChosen: false`, #303): `displayName`
+  is then only a suggestion — Apple's name cleaned by `normalizeDisplayName` (mirrored by
+  Swift `DisplayNameRule`: NFC, whitespace runs → one space, trimmed, 1…24 UTF-16 units, no
+  control / private-use / unassigned / format characters except ZWNJ + ZWJ), else
+  `Player NNNN`. The app asks for the name (see "Names and search"). Returning sign-ins update
+  `last_seen_at` (also on refresh). **No e-mail is stored**; the provider token is not kept.
 - **Sessions** (`src/sessions.ts`, table `sessions`, migration `0002`):
   - Access token `at_<base64url(JSON {v:1, sub: accountID, sid: sessionID, exp: ms})>.<base64url
     HMAC-SHA256>`, 1 h, **stateless** (verified with `SESSION_KEY`; no D1 read per request).
@@ -432,7 +433,7 @@ Code: `src/invites.ts`, `src/match-queue.ts` (`MatchQueue` DO), `src/push.ts`, `
   the app calls it before signing out). Which operation pushes whom (`pushesAfter`, pure):
   | Operation | To | `kind` | `loc-key` |
   |---|---|---|---|
-  | create with `opponentID` (#301: a challenge) | the challenged player | `challengeReceived` (category `CHALLENGE`) | title `PUSH_CHALLENGE_RECEIVED` + body `PUSH_GAME_<VARIANT>_<1\|2>` |
+  | create with `opponentID` (#301: a challenge) | the challenged player | `challengeReceived` (category `CHALLENGE`) | title `PUSH_CHALLENGE_RECEIVED` ("Alex invites you to a game", #303) + body `PUSH_GAME_<VARIANT>_<1\|2>` ("Fevga · Best of 3") |
   | accept of a challenge (#301) | the challenger | `challengeAccepted` | `PUSH_CHALLENGE_ACCEPTED` |
   | decline of a challenge (#301; not after a block, not on expiry) | the challenger | `challengeDeclined` | `PUSH_CHALLENGE_DECLINED` |
   | invite accept, auto-match join | the creator | `inviteAccepted` | `PUSH_INVITE_ACCEPTED` |
@@ -462,15 +463,16 @@ Code: `src/invites.ts`, `src/match-queue.ts` (`MatchQueue` DO), `src/push.ts`, `
 
 ### People, presence, challenges (#301)
 
-Code: `src/people.ts`, `src/presence-hub.ts` (`PresenceHub` DO), `src/handles.ts`; D1
-migration `0004_people.sql`. App side: `ServerPeople.swift` (engine) + `Views/PeopleViews.swift`.
+Code: `src/people.ts`, `src/presence-hub.ts` (`PresenceHub` DO), `src/names.ts` (#303); D1
+migrations `0004_people.sql`, `0005_names.sql`. App side: `ServerPeople.swift` (engine) + `Views/PeopleViews.swift`.
 
 - **Who your people are.** `match_index.played` = both seats played in that match (written by
   the MatchRoom with every index row: both seats filled and each `active`, or `done` with an
   outcome; sticky via `max()`; the migration backfills it). A declined / cancelled / expired
   challenge never counts. `GET /v1/people` = every opponent with `played = 1` (newest game =
-  `lastPlayedAt`) **plus** everyone the caller pinned (⭐; how someone found by handle is
-  added, `lastPlayedAt null`), pinned first then newest game, ≤ 100. An **unpinned** person
+  `lastPlayedAt`) **plus** everyone the caller pinned (⭐; how someone found by search is
+  added, `lastPlayedAt null`), pinned first then newest game, ≤ 100; only accounts with a
+  chosen name (#303). An **unpinned** person
   drops off 90 days after the last game (`PEOPLE_MAX_AGE_MS`); `DELETE /v1/people/{id}` sets
   `contact_prefs.removed_at` (and unpins) — they come back only with a newer game. Blocks in
   either direction hide a person. Pins live on the server (survive relaunch / other devices).
@@ -511,18 +513,33 @@ migration `0004_people.sql`. App side: `ServerPeople.swift` (engine) + `Views/Pe
   `expired` → both, `cancelled` → challenged. The **push goes out anyway** (`challengeReceived`
   with `aps.category = "CHALLENGE"`, `apns-collapse-id: challenge-<matchID>`); the app shows a
   card instead of the banner while it is in front.
-- **Handles** (`src/handles.ts`): every account has one, separate from the display name: 3–20
-  of `[A-Za-z0-9_]`, shown as typed, unique ignoring case (`accounts.handle_key` = lower case,
-  UNIQUE index: two players taking one at once → one 200, one 409 `handle_taken`), reserved
-  words refused (`RESERVED_HANDLES`, anything starting with `tavtav`) with 400 `path: handle`.
-  Generated on the account's first load (`ensureHandle`: from the display name, else
-  `player` + digits; the migration gave existing accounts `player_<8 hex>`), changeable
-  **once** (`PATCH /v1/account {handle}` while `handleChangeable`; again → 403). `GET
-  /v1/handles/{h}` → `{available, reason?: taken | reserved | invalid | yours}`.
-- **Search** `GET /v1/players?q=`: ≥ 3 characters (a leading `@` dropped, case-insensitive),
-  prefix of the handle (`handle_key` range), exact match first, ≤ 20, never the caller nor
-  anyone blocked either way; strangers get only `handle` + `displayName` (+ `isPerson`,
-  `canChallenge`). Rate-limited per account: `SEARCH_LIMITER` 30/min (429).
+- **Names and search** (#303, `src/names.ts`; replaced #301's generated handles — no code path
+  makes a name up). Every player has **one** self-chosen name (`displayName`): what others see
+  and search for. **Rule** (mirrored by Swift `NameRule`): NFC, whitespace runs → one space,
+  trimmed; 3–20 code points (`NAME_MIN` / `NAME_MAX`) of letters in any script (with their
+  combining marks, never first), decimal digits, space, `_ - .`, and ZWNJ only between letters
+  (Persian); at least one letter or digit. Reserved: the key without spaces and `_ - .` in
+  `RESERVED_NAMES` or starting with `tavtav` ("Admin", "a.d.m.i.n", "Tav Tav" all refused).
+  Invalid / reserved → 400 `path: displayName`. **Unique ignoring case and accents**:
+  `accounts.name_key` = `nameKey(name)` (NFKD, marks + ZWNJ dropped, lower case, ς → σ, Arabic
+  ي / ك → Persian ی / ک), UNIQUE index — "Βασίλης" = "ΒΑΣΙΛΗΣ" = "βασιλησ", "Émile" = "emile";
+  two players taking one at once → one 200, one 409 `name_taken`. `name_key` NULL = **not
+  chosen yet** (`nameChosen: false`): every account starts so (new ones, and every account
+  from before #303 — the migration dropped the handles), and until it has chosen it gets 403
+  `name_required` for online play, isn't in anyone's people list and can't be found or
+  challenged (404). **Choosing / changing**: `PATCH /v1/account {displayName}` any time (one's
+  own name in another spelling is fine; the old name is free again at once); afterwards the
+  account's running matches (≤ 100, `match_index.state != ended`) get the new name in their
+  seats (`MatchRoom.renamed`, `ctx.waitUntil`, next load); lobby list, people list and search
+  join `accounts`, so they show it at once. `GET /v1/names/{name}` (URL-encoded) → `{name
+  (normalized), available, reason?: taken | reserved | invalid | yours}` — the prompt's live
+  check.
+- **Search** `GET /v1/players?q=` (#303): the query as `nameKey` (a leading `@` dropped), 2–20
+  characters (`SEARCH_MIN_CHARS`, else 400 `path: q`); names whose key **contains** it, the
+  exact name first, then names starting with it, then the rest (each by key), ≤ 20; only
+  chosen names, never the caller nor anyone blocked either way; strangers get only
+  `displayName` (+ `isPerson`, `canChallenge`). Rate-limited per account: `SEARCH_LIMITER`
+  30/min (429).
 - **Blocking** `POST /v1/people/{id}/block`: the blocked account can't challenge (403), find
   the blocker or see its status, neither shows in the other's list; the blocked one's pending
   challenges to the blocker are declined **quietly** (live event, no push), the blocker's to
@@ -590,10 +607,10 @@ and the fixture together.
 | `src/web.ts` | #287 AASA + the `/join/{code}` fallback page (`joinPage`, `pageLanguage`) |
 | `src/people.ts` | #301 people list, presence lookup, pin / remove / block, search, challenge permission + lifecycle helpers (`transition`, `expireOne`, `expireChallenges`), live events (`sendLive`), presence socket hand-off, deletion hook |
 | `src/presence-hub.ts` | #301 `PresenceHub` DO: presence sockets (hibernation, auto-response), `lookup` (+ watch list), `setHidden`, `send`, `unwatch`, `forget`; `now` test seam |
-| `src/handles.ts` | #301 handle rule, suggestion, `ensureHandle`, `chooseHandle` (once, 409 on a taken one), `GET /v1/handles/{h}` |
+| `src/names.ts` | #303 the name rule (`normalizeName`, `nameProblem`, `nameKey`), `setName` (409 on a taken one), `playingNames` (403 `name_required`), `GET /v1/names/{name}` |
 | `src/version.ts` | `SERVER_VERSION` (= package.json), service name |
 | `src/secrets.d.ts` | Types for the optional secrets |
-| `migrations/` | D1 migrations (`0001_initial.sql`; `0002_sessions.sql`: `sessions`, `account_identities.provider_refresh_token`; `0003_invites_push.sql`: `invites`, `push_tokens`; `0004_people.sql`: `match_index.played` (+ backfill), `accounts.hide_presence` / `challenge_policy` / `handle` / `handle_key` / `handle_chosen` (+ generated handles), `contact_prefs`, `challenges`, `blocks`) |
+| `migrations/` | D1 migrations (`0001_initial.sql`; `0002_sessions.sql`: `sessions`, `account_identities.provider_refresh_token`; `0003_invites_push.sql`: `invites`, `push_tokens`; `0004_people.sql`: `match_index.played` (+ backfill), `accounts.hide_presence` / `challenge_policy` / `handle*` (+ generated handles), `contact_prefs`, `challenges`, `blocks`; `0005_names.sql` (#303): the handle columns dropped, `accounts.name_key` UNIQUE (NULL = name not chosen yet)) |
 | `worker-configuration.d.ts` | Generated by `npm run types` (`wrangler types --strict-vars=false`); CI checks it is current |
 
 **Tests** (`npm test`, vitest + `@cloudflare/vitest-plugin` — the renamed
@@ -644,19 +661,26 @@ parity with the Python/Swift table (β, mirrored β, faces for 8 uniform pairs �
 levels × 2 maxPoints), fair at level 0 / flat values, χ² of crypto fair dice and of the bent
 distribution against `p·exp(βv)` for both sides.
 
-**People, presence, challenges, handles** (`test/people.test.ts`, #301): the list (played
-only — a declined challenge doesn't count —, newest first, handles), pin / 90-day drop-off /
+**People, presence, challenges, names** (`test/people.test.ts`, #301, #303): the list (played
+only — a declined challenge doesn't count —, newest first, names), pin / 90-day drop-off /
 remove until the next game, ⭐-adding a stranger (no presence unless mutual); presence (live to
 an open app's socket, last seen after close, a stale socket offline after 2 min via the hub's
 `now`, the hide switch live both ways, upgrade/auth checks); challenges (pending on both
 sides, second tap = same match, another game replaces it, accept → push + live, lost-reply
 accept, decline → push + live, 204 again, cancel → live + accept 410, cron + lazy expiry,
 accept vs decline vs cancel racing → exactly one wins, two taps at once → one challenge,
-crossed taps accepted); handles (generated, one change, unique ignoring case, reserved, two
-players racing for one → 200 + 409, availability, suggestion); search (prefix, exact first,
-not yourself, ≥ 3 chars, rate limit 429 after 30); blocking (quiet decline, no challenges /
+crossed taps accepted); names (#303: no name → 403 `name_required` for automatch / invites /
+challenges and not challengeable (404), chosen + changed any time, unique ignoring case and
+accents, reserved / invalid refused, availability incl. "yours", Greek names unique ignoring
+accents + final sigma and searchable, two players racing for one → 200 + 409, a new name in
+running matches and people lists); search (contains, exact then prefix first, not yourself,
+2–20 chars, rate limit 429 after 30); blocking (quiet decline, no challenges /
 search / list, unblock) and "only my people"; account deletion (live cancel, rows, hub).
-Also the #301 fixtures (`people.json`, `presence-messages.json`, `push-payload-challenge.json`, …).
+Also the #301 fixtures (`people.json`, `presence-messages.json`, `push-payload-challenge.json`, …),
+#303 `name-availability.json`, the name rule + key cases (`test/fixtures.test.ts`, mirrored by
+Swift `ServerPeopleTests`), and **every push `loc-key` in all five languages** of the app's
+`Localizable.xcstrings` (so no push can show a raw key). The test helpers' players count as
+having chosen their name (`markNameChosen`: a per-account key, so many can be "Alice").
 
 **Rate limits**: `IP_LIMITER` 120 req/min per IP on everything but `/health`;
 `ACCOUNT_LIMITER` 240 req/min per account (after token verification, #285); `SEARCH_LIMITER`
@@ -718,6 +742,8 @@ colo. Never tokens, payloads or IPs. Workers Logs (`observability.enabled`) keep
   <version-id> --env production` (or dashboard → Worker → Deployments → Rollback). Instant;
   does **not** undo D1 migrations or DO storage changes, so migrations must stay
   backward-compatible with the previous release (add columns/tables; drop only a release later).
+  The one exception so far: `0005_names.sql` (#303) drops the handle columns at once — no
+  production accounts existed; rolling staging back past it would need them re-added.
 - Bad migration / data: D1 Time Travel (below). DO storage: SQLite-backed objects keep 30 days
   of point-in-time history (`ctx.storage.getBookmarkForTime` + `onNextSessionRestoreBookmark`);
   no admin path yet (add one when a restore is needed).

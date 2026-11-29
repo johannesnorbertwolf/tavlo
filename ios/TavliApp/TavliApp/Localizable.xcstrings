@@ -1822,34 +1822,6 @@
         }
       }
     },
-    "1 to 24 characters." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 bis 24 Zeichen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 έως 24 χαρακτήρες."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "۱ تا ۲۴ نویسه."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 tot 24 tekens."
-          }
-        }
-      }
-    },
     "1 win in a row ↑" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8638,34 +8610,6 @@
         }
       }
     },
-    "Other players see this name in online games." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere Spieler sehen diesen Namen in Online-Partien."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Οι άλλοι παίκτες βλέπουν αυτό το όνομα στις online παρτίδες."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بازیکنان دیگر این نام را در بازی‌های آنلاین می‌بینند."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere spelers zien deze naam in online partijen."
-          }
-        }
-      }
-    },
     "Overshoot bear-off" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11038,34 +10982,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overslaan"
-          }
-        }
-      }
-    },
-    "Skip for now" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt nicht"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Όχι τώρα"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "فعلاً نه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu overslaan"
           }
         }
       }
@@ -13901,34 +13817,6 @@
         }
       }
     },
-    "People you play show up here. Find a friend by their handle." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier stehen die Leute, mit denen du spielst. Finde Freunde über ihren Handle."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εδώ εμφανίζονται όσοι παίζεις μαζί τους. Βρες φίλους με το όνομα χρήστη τους."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کسانی که با آن‌ها بازی می‌کنی اینجا می‌آیند. دوستانت را با شناسه‌شان پیدا کن."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier staan de mensen met wie je speelt. Zoek een vriend op zijn handle."
-          }
-        }
-      }
-    },
     "Pinned" : {
       "localizations" : {
         "de" : {
@@ -14657,118 +14545,6 @@
         }
       }
     },
-    "Type at least 3 letters of their handle, like @alex. Ask them for it — it’s on their account page." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe mindestens 3 Zeichen ihres Handles, z. B. @alex. Frag danach – er steht auf ihrer Kontoseite."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Γράψε τουλάχιστον 3 χαρακτήρες από το όνομα χρήστη, π.χ. @alex. Ζήτα το — υπάρχει στη σελίδα του λογαριασμού τους."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "دست‌کم ۳ حرف از شناسه‌اش را بنویس، مثل ‎@alex. از خودش بپرس — در صفحهٔ حسابش هست."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Typ minstens 3 tekens van hun handle, zoals @alex. Vraag ernaar – hij staat op hun accountpagina."
-          }
-        }
-      }
-    },
-    "Handle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Όνομα χρήστη"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شناسه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle"
-          }
-        }
-      }
-    },
-    "handle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "handle"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "όνομα χρήστη"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شناسه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "handle"
-          }
-        }
-      }
-    },
-    "Nobody with that handle." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niemand mit diesem Handle."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Κανείς με αυτό το όνομα χρήστη."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کسی با این شناسه نیست."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niemand met die handle."
-          }
-        }
-      }
-    },
     "In your people" : {
       "localizations" : {
         "de" : {
@@ -14825,62 +14601,6 @@
         }
       }
     },
-    "Handles are 3–20 letters, digits or _ (no spaces)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handles haben 3–20 Buchstaben, Ziffern oder _ (keine Leerzeichen)."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το όνομα χρήστη έχει 3–20 λατινικά γράμματα, ψηφία ή _ (χωρίς κενά)."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شناسه ۳ تا ۲۰ حرف لاتین، رقم یا _ است (بدون فاصله)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een handle heeft 3–20 letters, cijfers of _ (geen spaties)."
-          }
-        }
-      }
-    },
-    "Someone else has that handle. Try another one." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diesen Handle hat schon jemand. Versuch einen anderen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αυτό το όνομα χρήστη το έχει ήδη κάποιος. Δοκίμασε άλλο."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "این شناسه مال کس دیگری است. یکی دیگر امتحان کن."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iemand anders heeft die handle al. Probeer een andere."
-          }
-        }
-      }
-    },
     "This challenge isn’t open any more." : {
       "localizations" : {
         "de" : {
@@ -14905,230 +14625,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze uitdaging staat niet meer open."
-          }
-        }
-      }
-    },
-    "Your handle can be changed only once." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deinen Handle kannst du nur einmal ändern."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το όνομα χρήστη αλλάζει μόνο μία φορά."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شناسه‌ات را فقط یک بار می‌توانی عوض کنی."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je handle kun je maar één keer wijzigen."
-          }
-        }
-      }
-    },
-    "Your handle: friends find you by it. 3–20 letters, digits or _." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Handle: Freunde finden dich darüber. 3–20 Buchstaben, Ziffern oder _."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το όνομα χρήστη σου: έτσι σε βρίσκουν οι φίλοι. 3–20 λατινικά γράμματα, ψηφία ή _."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شناسه‌ات: دوستانت با آن پیدایت می‌کنند. ۳ تا ۲۰ حرف لاتین، رقم یا _."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je handle: vrienden vinden je hiermee. 3–20 letters, cijfers of _."
-          }
-        }
-      }
-    },
-    "You can change your handle once." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst deinen Handle einmal ändern."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Μπορείς να αλλάξεις το όνομα χρήστη μία φορά."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یک بار می‌توانی شناسه‌ات را عوض کنی."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je kunt je handle één keer wijzigen."
-          }
-        }
-      }
-    },
-    "Copy handle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle kopieren"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αντιγραφή ονόματος χρήστη"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کپی شناسه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle kopiëren"
-          }
-        }
-      }
-    },
-    "Share handle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle teilen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Κοινοποίηση ονόματος χρήστη"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اشتراک‌گذاری شناسه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle delen"
-          }
-        }
-      }
-    },
-    "Find me on Tavtav: @%@ (Play Online → People → Find player)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finde mich bei Tavtav: @%@ (Online spielen → Leute → Spieler finden)"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Βρες με στο Tavtav: @%@ (Online παιχνίδι → Παίκτες → Βρες παίκτη)"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مرا در Tavtav پیدا کن: ‎@%@ (بازی آنلاین ← هم‌بازی‌ها ← پیدا کردن بازیکن)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vind me op Tavtav: @%@ (Online spelen → Mensen → Speler zoeken)"
-          }
-        }
-      }
-    },
-    "Friends find you by your handle in Play Online → Find player." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Freunde finden dich über deinen Handle unter Online spielen → Spieler finden."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Οι φίλοι σε βρίσκουν με το όνομα χρήστη από Online παιχνίδι → Βρες παίκτη."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "دوستانت با شناسه‌ات از «بازی آنلاین ← پیدا کردن بازیکن» پیدایت می‌کنند."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vrienden vinden je met je handle via Online spelen → Speler zoeken."
-          }
-        }
-      }
-    },
-    "Change handle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle ändern"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αλλαγή ονόματος χρήστη"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تغییر شناسه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handle wijzigen"
           }
         }
       }
@@ -15336,31 +14832,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ möchte spielen"
+            "value" : "%@ lädt dich zu einem Spiel ein"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: θέλει να παίξετε"
+            "value" : "%@ σε προσκαλεί σε παιχνίδι"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wants to play"
+            "value" : "%@ invites you to a game"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ می‌خواهد بازی کند"
+            "value" : "%@ شما را به بازی دعوت می‌کند"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wil spelen"
+            "value" : "%@ nodigt je uit voor een spel"
           }
         }
       }
@@ -15721,6 +15217,398 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portes · Best of 3"
+          }
+        }
+      }
+    },
+    "Other players see this name and find you by it. You can change it later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Spieler sehen diesen Namen und finden dich darüber. Du kannst ihn später ändern."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι άλλοι παίκτες βλέπουν αυτό το όνομα και σε βρίσκουν με αυτό. Μπορείς να το αλλάξεις αργότερα."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازیکنان دیگر این نام را می‌بینند و با آن پیدایت می‌کنند. بعداً می‌توانی عوضش کنی."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere spelers zien deze naam en vinden je ermee. Je kunt hem later wijzigen."
+          }
+        }
+      }
+    },
+    "3–20 letters, digits, spaces or _ - ." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3–20 Buchstaben, Ziffern, Leerzeichen oder _ - ."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3–20 γράμματα, ψηφία, κενά ή _ - ."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "۳ تا ۲۰ حرف، رقم، فاصله یا _ - ."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3–20 letters, cijfers, spaties of _ - ."
+          }
+        }
+      }
+    },
+    "Available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbar"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διαθέσιμο"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آزاد است"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschikbaar"
+          }
+        }
+      }
+    },
+    "Someone else has this name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Namen hat schon jemand."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το όνομα το έχει ήδη κάποιος."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این نام مال کس دیگری است."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iemand anders heeft deze naam al."
+          }
+        }
+      }
+    },
+    "This name is reserved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Name ist reserviert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το όνομα είναι δεσμευμένο."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این نام رزرو شده است."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze naam is gereserveerd."
+          }
+        }
+      }
+    },
+    "Someone else has that name. Try another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Namen hat schon jemand. Versuch einen anderen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το όνομα το έχει ήδη κάποιος. Δοκίμασε άλλο."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این نام مال کس دیگری است. یکی دیگر امتحان کن."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iemand anders heeft die naam al. Probeer een andere."
+          }
+        }
+      }
+    },
+    "Choose your name before playing online." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle zuerst deinen Namen, dann kannst du online spielen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διάλεξε πρώτα το όνομά σου για να παίξεις online."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پیش از بازی آنلاین نامت را انتخاب کن."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies eerst je naam om online te spelen."
+          }
+        }
+      }
+    },
+    "Friends find you by this name in Play Online → Find player." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freunde finden dich über diesen Namen unter Online spielen → Spieler finden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι φίλοι σε βρίσκουν με αυτό το όνομα από Παίξε online → Βρες παίκτη."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دوستانت با این نام از «بازی آنلاین ← پیدا کردن بازیکن» پیدایت می‌کنند."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrienden vinden je met deze naam via Online spelen → Speler zoeken."
+          }
+        }
+      }
+    },
+    "Find me on Tavtav: %@ (Play Online → Find player)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde mich auf Tavtav: %@ (Online spielen → Spieler finden)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βρες με στο Tavtav: %@ (Παίξε online → Βρες παίκτη)"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "در Tavtav پیدایم کن: %@ (بازی آنلاین ← پیدا کردن بازیکن)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vind me op Tavtav: %@ (Online spelen → Speler zoeken)"
+          }
+        }
+      }
+    },
+    "Share name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen teilen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κοινοποίηση ονόματος"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراک‌گذاری نام"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam delen"
+          }
+        }
+      }
+    },
+    "Type at least 2 letters of their name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe mindestens 2 Buchstaben des Namens."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πληκτρολόγησε τουλάχιστον 2 γράμματα από το όνομα."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دست‌کم ۲ حرف از نامش را بنویس."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ minstens 2 letters van de naam."
+          }
+        }
+      }
+    },
+    "Nobody with that name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand mit diesem Namen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κανείς με αυτό το όνομα."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کسی با این نام نیست."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand met die naam."
+          }
+        }
+      }
+    },
+    "People you play show up here. Find a friend by their name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier stehen die Leute, mit denen du spielst. Finde Freunde über ihren Namen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εδώ εμφανίζονται όσοι παίζεις μαζί τους. Βρες φίλους με το όνομά τους."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کسانی که با آن‌ها بازی می‌کنی اینجا می‌آیند. دوستانت را با نامشان پیدا کن."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier staan de mensen met wie je speelt. Zoek een vriend op naam."
+          }
+        }
+      }
+    },
+    "Recent opponents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Gegner"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πρόσφατοι αντίπαλοι"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حریف‌های اخیر"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recente tegenstanders"
           }
         }
       }

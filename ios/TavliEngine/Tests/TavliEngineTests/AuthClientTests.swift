@@ -35,15 +35,17 @@ private final class FakeServer: ServerTransport, @unchecked Sendable {
 
 private let t0: Int64 = 1_800_000_000_000
 
-private func accountJSON(name: String = "Player 0042", providers: [String] = ["apple"]) -> [String: Any] {
-    ["id": "acc_test", "displayName": name, "providers": providers, "createdAt": t0]
+private func accountJSON(name: String = "Player 0042", providers: [String] = ["apple"],
+                         chosen: Bool = true) -> [String: Any] {
+    ["id": "acc_test", "displayName": name, "providers": providers, "createdAt": t0, "nameChosen": chosen]
 }
 
+/// A new account (`isNew`) hasn't chosen its name yet (#303).
 private func sessionJSON(_ n: Int, isNew: Bool = false, name: String = "Player 0042",
-                         accessTTL: Int64 = 3_600_000) -> [String: Any] {
+                         accessTTL: Int64 = 3_600_000, chosen: Bool? = nil) -> [String: Any] {
     ["accessToken": "at_access\(n)_padding_padding", "accessExpiresAt": t0 + accessTTL,
      "refreshToken": "rt_refresh\(n)_padding_padding", "refreshExpiresAt": t0 + 86_400_000 * 60,
-     "account": accountJSON(name: name), "isNewAccount": isNew]
+     "account": accountJSON(name: name, chosen: chosen ?? !isNew), "isNewAccount": isNew]
 }
 
 private func errorJSON(_ code: String) -> [String: Any] { ["error": ["code": code, "message": "x"]] }
@@ -89,16 +91,27 @@ final class AuthClientTests: XCTestCase {
         XCTAssertEqual(sent.body?["authorizationCode"] as? String, "code-1")
 
         XCTAssertEqual(client.state.account?.id, "acc_test")
-        XCTAssertTrue(client.needsDisplayName, "a new account asks for a name")
+        XCTAssertTrue(client.needsName, "a new account asks for a name")
         XCTAssertEqual(store.session?.refreshToken, "rt_refresh1_padding_padding")
-        XCTAssertEqual(store.session?.needsDisplayName, true)
+        XCTAssertEqual(store.session?.account.nameChosen, false)
     }
 
     func testSessionSurvivesARestartIncludingThePendingNamePrompt() async throws {
         _ = try await signedInClient(isNew: true)
         let relaunched = makeClient()
         XCTAssertEqual(relaunched.state.account?.id, "acc_test")
-        XCTAssertTrue(relaunched.needsDisplayName)
+        XCTAssertTrue(relaunched.needsName)
+    }
+
+    func testAnExistingAccountWithoutAChosenNameIsAskedToo() async throws {
+        // #303: accounts from before (generated handles) must choose a name next time.
+        server.handler = { _ in (200, sessionJSON(1, isNew: false, chosen: false)) }
+        let client = makeClient()
+        try await client.developmentSignIn(subject: "sim")
+        XCTAssertTrue(client.needsName)
+        server.handler = { _ in (200, accountJSON(name: "Alex", chosen: true)) }
+        try await client.reloadAccount()
+        XCTAssertFalse(client.needsName)
     }
 
     func testAnExpiredRefreshTokenRestoresSignedOut() async throws {
@@ -143,40 +156,61 @@ final class AuthClientTests: XCTestCase {
 
     // MARK: Account
 
-    func testDisplayNameUpdateClearsThePrompt() async throws {
+    func testChoosingANameClearsThePrompt() async throws {
         let client = try await signedInClient(isNew: true)
         server.handler = { sent in
             XCTAssertEqual(sent.bearer, "at_access1_padding_padding")
-            return (200, accountJSON(name: sent.body?["displayName"] as! String))
+            return (200, accountJSON(name: sent.body?["displayName"] as! String, chosen: true))
         }
-        try await client.updateDisplayName("  Νίκος   Π. ")
+        try await client.chooseName("  Νίκος   Π. ")
         XCTAssertEqual(server.sent.last?.method, "PATCH")
         XCTAssertEqual(server.sent.last?.body?["displayName"] as? String, "Νίκος Π.")
         XCTAssertEqual(client.state.account?.displayName, "Νίκος Π.")
-        XCTAssertFalse(client.needsDisplayName)
+        XCTAssertFalse(client.needsName)
         XCTAssertEqual(store.session?.account.displayName, "Νίκος Π.")
-        XCTAssertEqual(store.session?.needsDisplayName, false)
+        XCTAssertFalse(makeClient().needsName)
+    }
+
+    func testATakenNameKeepsThePrompt() async throws {
+        let client = try await signedInClient(isNew: true)
+        server.handler = { _ in (409, errorJSON("name_taken")) }
+        do {
+            try await client.chooseName("Alex")
+            XCTFail("expected name_taken")
+        } catch let error as AuthError {
+            XCTAssertEqual(error.serverCode, .nameTaken)
+        }
+        XCTAssertTrue(client.needsName)
     }
 
     func testAnInvalidNameNeverReachesTheServer() async throws {
         let client = try await signedInClient()
         let before = server.sent.count
-        for bad in ["   ", String(repeating: "x", count: 25), "a\u{7}b"] {
+        for bad in ["   ", "ab", String(repeating: "x", count: 21), "a\u{7}bc", "Admin"] {
             do {
-                try await client.updateDisplayName(bad)
+                try await client.chooseName(bad)
                 XCTFail("accepted \(bad.debugDescription)")
             } catch let error as AuthError {
-                XCTAssertEqual(error, .invalidDisplayName)
+                XCTAssertEqual(error, .invalidName)
             }
         }
         XCTAssertEqual(server.sent.count, before)
     }
 
-    func testKeepingThePlaceholderNameClearsThePrompt() async throws {
-        let client = try await signedInClient(isNew: true)
-        client.keepCurrentDisplayName()
-        XCTAssertFalse(client.needsDisplayName)
-        XCTAssertFalse(makeClient().needsDisplayName)
+    func testCheckNameAsksTheServerOnlyForValidNames() async throws {
+        let client = try await signedInClient()
+        server.handler = { sent in
+            XCTAssertEqual("\(sent.method) \(sent.path)", "GET /v1/names/Βασίλης Π.")
+            return (200, ["name": "Βασίλης Π.", "available": false, "reason": "taken"])
+        }
+        let taken = try await client.checkName(" Βασίλης  Π. ")
+        XCTAssertEqual(taken, ServerAPI.NameAvailability(name: "Βασίλης Π.", available: false, reason: "taken"))
+        let before = server.sent.count
+        let reserved = try await client.checkName("root")
+        XCTAssertEqual(reserved.reason, "reserved")
+        let invalid = try await client.checkName("a!")
+        XCTAssertEqual(invalid.reason, "invalid")
+        XCTAssertEqual(server.sent.count, before)
     }
 
     // MARK: Refresh

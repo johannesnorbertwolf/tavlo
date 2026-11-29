@@ -27,6 +27,7 @@ import {
   type PlayerSearchResponse,
   type Presence,
   SEARCH_LIMIT,
+  NAME_MAX,
   SEARCH_MIN_CHARS,
   UpdatePersonRequest,
   type VariantID,
@@ -34,6 +35,7 @@ import {
 import type { AccountDeletionHook } from "./account-hooks";
 import { HttpError, json, readJson } from "./http";
 import type { Logger } from "./log";
+import { nameKey } from "./names";
 import { enforceRateLimit } from "./rate-limit";
 import type { RouteContext } from "./routes";
 
@@ -55,7 +57,6 @@ function caller(rc: RouteContext) {
 
 interface PersonRow {
   id: string;
-  handle: string;
   display_name: string;
   last_played: number | null;
   hide_presence: number;
@@ -80,20 +81,20 @@ const NOT_BLOCKED =
 
 /**
  * The caller's people: everyone played with (both accepted) plus everyone pinned (⭐, also
- * how a player found by handle is added); pinned first, then the newest game. An unpinned
+ * how a player found by search is added); pinned first, then the newest game. An unpinned
  * person drops off after 90 days without a game or once removed (until a newer game).
- * Blocks in either direction hide them.
+ * Blocks in either direction hide them, and so does not having chosen a name (#303).
  */
 export async function peopleRows(env: Env, accountID: string, now: number): Promise<PersonRow[]> {
   const { results } = await env.DB.prepare(
     "WITH played AS (SELECT opponent_id AS id, MAX(updated_at) AS last FROM match_index " +
       "WHERE account_id = ?1 AND played = 1 AND opponent_id IS NOT NULL GROUP BY opponent_id), " +
       "cand AS (SELECT id FROM played UNION SELECT contact_id FROM contact_prefs WHERE account_id = ?1 AND pinned = 1) " +
-      "SELECT a.id, a.handle, a.display_name, a.hide_presence, p.last AS last_played, coalesce(cp.pinned, 0) AS pinned, " +
+      "SELECT a.id, a.display_name, a.hide_presence, p.last AS last_played, coalesce(cp.pinned, 0) AS pinned, " +
       "EXISTS (SELECT 1 FROM contact_prefs r WHERE r.account_id = a.id AND r.contact_id = ?1 AND r.pinned = 1) AS added_me " +
       "FROM cand JOIN accounts a ON a.id = cand.id LEFT JOIN played p ON p.id = a.id " +
       "LEFT JOIN contact_prefs cp ON cp.account_id = ?1 AND cp.contact_id = a.id " +
-      "WHERE a.id != ?1 AND a.handle IS NOT NULL " +
+      "WHERE a.id != ?1 AND a.name_key IS NOT NULL " +
       "AND (coalesce(cp.pinned, 0) = 1 OR (p.last >= ?2 AND (cp.removed_at IS NULL OR p.last > cp.removed_at))) " +
       `AND ${NOT_BLOCKED} ` +
       "ORDER BY pinned DESC, coalesce(p.last, 0) DESC, a.id LIMIT ?3",
@@ -135,7 +136,6 @@ export async function listPeople(rc: RouteContext): Promise<Response> {
   const people = rows.map((r): Person => {
     const person: Person = {
       playerID: r.id,
-      handle: r.handle,
       displayName: r.display_name,
       pinned: r.pinned === 1,
       lastPlayedAt: r.last_played,
@@ -156,8 +156,8 @@ export async function listPeople(rc: RouteContext): Promise<Response> {
     return person;
   });
   const { results: blocked } = await rc.env.DB.prepare(
-    "SELECT a.id AS playerID, a.handle, a.display_name AS displayName FROM blocks b JOIN accounts a ON a.id = b.blocked_id " +
-      "WHERE b.blocker_id = ? AND a.handle IS NOT NULL ORDER BY b.created_at DESC LIMIT 200",
+    "SELECT a.id AS playerID, a.display_name AS displayName FROM blocks b JOIN accounts a ON a.id = b.blocked_id " +
+      "WHERE b.blocker_id = ? ORDER BY b.created_at DESC LIMIT 200",
   )
     .bind(auth.accountID)
     .all<PlayerCard>();
@@ -181,7 +181,7 @@ async function requireReachable(env: Env, accountID: string, personID: string): 
 
 /**
  * PATCH /v1/people/{playerID} {pinned} — ⭐ keeps them on top (and back after a removal);
- * pinning someone found by handle adds them to your people.
+ * pinning someone found by search adds them to your people.
  */
 export async function updatePerson(rc: RouteContext): Promise<Response> {
   const auth = caller(rc);
@@ -280,36 +280,37 @@ export async function challengePermission(env: Env, from: string, to: string): P
   return "ok";
 }
 
-// ── Search by handle ────────────────────────────────────────────────────────────
+// ── Search by name (#303) ───────────────────────────────────────────────────────
 
 /**
- * GET /v1/players?q= — prefix search on the handle (≥ 3 characters, a leading `@` is
- * ignored, case-insensitive), exact match first, `SEARCH_LIMIT` results; never yourself or
- * anyone who blocked you (or whom you blocked). Strangers show only handle + display name.
+ * GET /v1/players?q= — names containing the query, ignoring case and accents (both as
+ * `nameKey`; ≥ 2 characters, a leading `@` ignored): the exact name first, then names
+ * starting with it, then the rest, `SEARCH_LIMIT` results; only chosen names, never
+ * yourself or anyone who blocked you (or whom you blocked). Strangers show only the name.
  * Rate-limited per account (`SEARCH_LIMITER`, 30/min).
  */
 export async function searchPlayers(rc: RouteContext): Promise<Response> {
   const auth = caller(rc);
   await enforceRateLimit(rc.env, { kind: "search", accountID: auth.accountID });
-  const q = (rc.url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
-  if (q.length < SEARCH_MIN_CHARS || q.length > 20 || !/^[a-z0-9_]+$/.test(q)) {
-    throw new HttpError("bad_request", `Type at least ${SEARCH_MIN_CHARS} letters, digits or _.`, { path: "q" });
+  const q = nameKey((rc.url.searchParams.get("q") ?? "").trim().replace(/^@/, ""));
+  const length = [...q].length;
+  if (length < SEARCH_MIN_CHARS || length > NAME_MAX) {
+    throw new HttpError("bad_request", `Type at least ${SEARCH_MIN_CHARS} characters of a name.`, { path: "q" });
   }
   const { results } = await rc.env.DB.prepare(
-    "SELECT a.id, a.handle, a.display_name, a.challenge_policy, " +
+    "SELECT a.id, a.display_name, a.challenge_policy, " +
       "EXISTS (SELECT 1 FROM match_index WHERE account_id = a.id AND opponent_id = ?1 AND played = 1) AS played, " +
       "EXISTS (SELECT 1 FROM contact_prefs WHERE account_id = a.id AND contact_id = ?1 AND pinned = 1) AS pinned_me " +
-      "FROM accounts a WHERE a.handle_key >= ?2 AND a.handle_key < ?3 AND a.id != ?1 " +
-      `AND ${NOT_BLOCKED} ORDER BY (a.handle_key = ?2) DESC, a.handle_key LIMIT ?4`,
+      "FROM accounts a WHERE a.name_key IS NOT NULL AND instr(a.name_key, ?2) > 0 AND a.id != ?1 " +
+      `AND ${NOT_BLOCKED} ORDER BY (a.name_key = ?2) DESC, (instr(a.name_key, ?2) = 1) DESC, a.name_key LIMIT ?3`,
   )
-    .bind(auth.accountID, q, `${q}~`, SEARCH_LIMIT)
-    .all<{ id: string; handle: string; display_name: string; challenge_policy: string; played: number; pinned_me: number }>();
+    .bind(auth.accountID, q, SEARCH_LIMIT)
+    .all<{ id: string; display_name: string; challenge_policy: string; played: number; pinned_me: number }>();
   const mine = new Set((await peopleRows(rc.env, auth.accountID, peopleDeps.now())).map((r) => r.id));
   const body: PlayerSearchResponse = {
     players: results.map(
       (r): PlayerResult => ({
         playerID: r.id,
-        handle: r.handle,
         displayName: r.display_name,
         isPerson: mine.has(r.id),
         canChallenge: r.challenge_policy !== "people" || r.played === 1 || r.pinned_me === 1,

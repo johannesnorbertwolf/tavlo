@@ -66,7 +66,8 @@ export const ERROR_CODES = [
   "not_your_turn", // 409 in-turn operation by the waiting player
   "match_ended", // 409 write to an ended match
   "invite_unavailable", // 410 invite expired, cancelled, declined or already used
-  "handle_taken", // 409 #301: someone else has that handle (case-insensitive)
+  "name_taken", // 409 #303: someone else has that name (ignoring case and accents)
+  "name_required", // 403 #303: choose your name (PATCH /v1/account) before playing online
   "payload_too_large", // 413
   "upgrade_required", // 426 client build below the server's minimum
   "rate_limited", // 429 see Retry-After
@@ -107,13 +108,22 @@ export type HealthResponse = Infer<typeof HealthResponse>;
 
 // ── Accounts (#285) ───────────────────────────────────────────────────────────
 
-export const DisplayName = str({ min: 1, max: 24 });
+/**
+ * A player's name as the server sends it (1–40 UTF-16 units: a chosen name is 3–20 code
+ * points, older and provisional names up to 24 units).
+ */
+export const DisplayName = str({ min: 1, max: 40 });
 
-/** #301: a handle (find each other by it): 3–20 letters, digits or `_`, unique ignoring case. */
-export const HANDLE_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
-export const Handle = str({ min: 3, max: 20, pattern: HANDLE_PATTERN });
-/** Handles nobody can take (compared lower-case; also anything starting with "tavtav"). */
-export const RESERVED_HANDLES = [
+/**
+ * #303: the one name a player chooses — what others see and search for. 3–20 code points of
+ * letters (any script, with their marks), digits, space, `_ - .` (ZWNJ between letters, for
+ * Persian); trimmed, inner spaces collapsed; at least one letter or digit. Unique ignoring
+ * case and accents (`accounts.name_key`). Rule: `src/names.ts`, mirrored by Swift `NameRule`.
+ */
+export const NAME_MIN = 3;
+export const NAME_MAX = 20;
+/** Nobody's name (compared as the key without spaces and `_ - .`; also anything starting with "tavtav"). */
+export const RESERVED_NAMES = [
   "admin", "administrator", "anonymous", "api", "apple", "computer", "everyone", "google", "help",
   "me", "mod", "moderator", "nobody", "null", "official", "owner", "player", "root", "server",
   "staff", "support", "system", "tavli", "tavlo", "team", "undefined", "you",
@@ -130,10 +140,12 @@ export const Account = object({
   createdAt: MILLIS,
   /** #301: "Show when I'm online" is off — nobody sees this account's presence (always sent). */
   hidePresence: optional(bool()),
-  /** #301: the account's handle (always sent). */
-  handle: optional(Handle),
-  /** #301: true while the (generated) handle may still be changed — once. */
-  handleChangeable: optional(bool()),
+  /**
+   * #303: the player chose `displayName` (always sent). false = a new account or one from
+   * before #303: `displayName` is only a suggestion (the provider's name or a placeholder),
+   * the app asks for a name, and online play answers 403 `name_required` until then.
+   */
+  nameChosen: optional(bool()),
   /** #301: who may challenge this account (always sent). */
   whoCanChallenge: optional(ChallengePolicy),
 });
@@ -170,27 +182,29 @@ export const AuthSession = object({
   refreshToken: str({ min: 16, max: 512 }),
   refreshExpiresAt: MILLIS,
   account: Account,
-  /** true when this sign-in created the account (the app then asks for a name). */
+  /** true when this sign-in created the account (#303: `account.nameChosen` decides the name prompt). */
   isNewAccount: bool(),
 });
 export type AuthSession = Infer<typeof AuthSession>;
 
 /** PATCH /v1/account: any of the fields (at least one). `hidePresence` since #301. */
 export const UpdateAccountRequest = object({
-  displayName: optional(DisplayName),
+  /**
+   * #303: choose or change the name, any time (the rule above, else 400 `path: displayName`;
+   * someone else has it → 409 `name_taken`). Sets `nameChosen`.
+   */
+  displayName: optional(str({ min: 1, max: 64 })),
   hidePresence: optional(bool()),
-  /** Once, while `handleChangeable` (else 403); taken → 409 `handle_taken`. */
-  handle: optional(Handle),
   whoCanChallenge: optional(ChallengePolicy),
 });
 
-/** GET /v1/handles/{handle} → can I take it? (`reason` when not). */
-export const HandleAvailability = object({
-  handle: str({ max: 64 }),
+/** GET /v1/names/{name} (#303) → could I take it? `name` = as it would be stored (normalized). */
+export const NameAvailability = object({
+  name: str({ max: 64 }),
   available: bool(),
   reason: optional(literal("taken", "reserved", "invalid", "yours")),
 });
-export type HandleAvailability = Infer<typeof HandleAvailability>;
+export type NameAvailability = Infer<typeof NameAvailability>;
 export type UpdateAccountRequest = Infer<typeof UpdateAccountRequest>;
 
 /**
@@ -505,9 +519,9 @@ export type PersonChallenge = Infer<typeof PersonChallenge>;
 
 export const Person = object({
   playerID: ID,
-  handle: Handle,
+  /** The person's current name (#303: the one they chose). */
   displayName: DisplayName,
-  /** ⭐ — kept on top (also how someone found by handle is added). */
+  /** ⭐ — kept on top (also how someone found by search is added). */
   pinned: bool(),
   /** The newest game with this person (any activity); null = added, never played. */
   lastPlayedAt: nullable(MILLIS),
@@ -517,8 +531,8 @@ export const Person = object({
 });
 export type Person = Infer<typeof Person>;
 
-/** A player as strangers see them: handle + display name, nothing else. */
-export const PlayerCard = object({ playerID: ID, handle: Handle, displayName: DisplayName });
+/** A player as strangers see them: the name, nothing else. */
+export const PlayerCard = object({ playerID: ID, displayName: DisplayName });
 export type PlayerCard = Infer<typeof PlayerCard>;
 
 /** GET /v1/people: pinned first, then the most recent game first; `blocked` = whom you blocked. */
@@ -527,13 +541,12 @@ export const PeopleResponse = object({
   blocked: optional(array(PlayerCard, { max: 200 })),
 });
 
-/** Search results per query (prefix of the handle, exact match first). */
+/** Search results per query (#303: names containing it, ignoring case and accents; exact, then prefix first). */
 export const SEARCH_LIMIT = 20;
-export const SEARCH_MIN_CHARS = 3;
+export const SEARCH_MIN_CHARS = 2;
 
 export const PlayerResult = object({
   playerID: ID,
-  handle: Handle,
   displayName: DisplayName,
   /** Already in your people list. */
   isPerson: bool(),
@@ -542,7 +555,7 @@ export const PlayerResult = object({
 });
 export type PlayerResult = Infer<typeof PlayerResult>;
 
-/** GET /v1/players?q=<≥3 chars> (rate-limited per account). */
+/** GET /v1/players?q=<≥ 2 characters> (rate-limited per account). */
 export const PlayerSearchResponse = object({ players: array(PlayerResult, { max: SEARCH_LIMIT }) });
 export type PlayerSearchResponse = Infer<typeof PlayerSearchResponse>;
 export type PeopleResponse = Infer<typeof PeopleResponse>;

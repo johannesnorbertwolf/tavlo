@@ -15,6 +15,7 @@ import {
 } from "../src/api";
 import { face } from "../src/dice";
 import type { MatchRoom } from "../src/match-room";
+import { markNameChosen } from "./lobby-helpers";
 
 const BASE = "https://server.test";
 // A fresh client IP per request keeps the per-IP limiter (120/min) out of the way.
@@ -62,6 +63,7 @@ async function player(name: string): Promise<Player> {
     await call("POST", "/v1/auth/dev", { subject: `m${Date.now()}-${seq++}`, displayName: name }),
     AuthSession,
   );
+  await markNameChosen(s.account.id);
   return { id: s.account.id, token: s.accessToken, name };
 }
 

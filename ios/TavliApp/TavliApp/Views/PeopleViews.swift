@@ -8,12 +8,13 @@ private typealias SColor = SwiftUI.Color
 // `ServerPeople` (owned by `ServerOnlineCoordinator`): the lobby's People rows (pinned first,
 // green dot "Online now" / "Active 2 h ago" / "Wants to play" / "Waiting for answer…"), the
 // challenge sheet (variant + length remembered → Play → "Waiting for Alex…"), Find player
-// (search by handle → challenge or ⭐ add), the incoming-challenge card (lobby + root
+// (#303: search by name as you type → challenge or ⭐ add; `PlayerSearchBox` is also inline in
+// the New online game sheet), the incoming-challenge card (lobby + root
 // overlay) and the root's "Alex accepted" card.
 
 // MARK: - People rows
 
-/// One person: initial + green dot when online, name + @handle, status, ⭐.
+/// One person: initial + green dot when online, name, status, ⭐.
 struct PersonRow: View {
     let person: ServerAPI.Person
     let onOpen: () -> Void
@@ -38,11 +39,6 @@ struct PersonRow: View {
                                 .accessibilityLabel(Text("Pinned"))
                         }
                     }
-                    Text(verbatim: "@\(person.handle)")
-                        .font(ChromeType.caption)
-                        .foregroundStyle(ChromeKit.inkSecondary)
-                        .lineLimit(1)
-                        .environment(\.layoutDirection, .leftToRight)
                 }
                 Spacer(minLength: 8)
                 if let text = PeopleCopy.status(status) {
@@ -70,7 +66,7 @@ struct PersonRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("person-\(person.handle)")
+        .accessibilityIdentifier("person-\(person.playerID)")
     }
 }
 
@@ -108,7 +104,6 @@ struct PersonBadge: View {
 struct ChallengeTarget: Identifiable, Equatable {
     var playerID: String
     var name: String
-    var handle: String
     var canChallenge = true
     /// They challenged you: the sheet answers instead.
     var incoming: IncomingChallenge?
@@ -117,14 +112,12 @@ struct ChallengeTarget: Identifiable, Equatable {
     init(person: ServerAPI.Person, incoming: IncomingChallenge?) {
         playerID = person.playerID
         name = person.displayName
-        handle = person.handle
         self.incoming = incoming
     }
 
     init(result: ServerAPI.PlayerResult) {
         playerID = result.playerID
         name = result.displayName
-        handle = result.handle
         canChallenge = result.canChallenge
     }
 }
@@ -195,10 +188,6 @@ struct ChallengeSheet: View {
 
     private var chooser: some View {
         VStack(alignment: .leading, spacing: isCompact ? 18 : 24) {
-            Text(verbatim: "@\(target.handle)")
-                .font(ChromeType.callout)
-                .foregroundStyle(ChromeKit.inkSecondary)
-                .environment(\.layoutDirection, .leftToRight)
             SheetSection("Variant") {
                 SegmentedChoice(options: GameVariantSetting.pickerCases, selection: $variant, label: \.shortLabel)
                 if houseRules && played.isHouseRules { HouseRulesTag() }
@@ -298,7 +287,7 @@ struct ChallengeSheet: View {
 
 // MARK: - Find player
 
-/// Search by handle (≥ 3 characters): handle + display name; tap → challenge, ⭐ → add.
+/// Search by name as you type (#303, ≥ 2 characters, any script): tap → challenge, ⭐ → add.
 struct FindPlayerSheet: View {
     @ObservedObject var people: ServerPeople
     /// A result was picked: the caller shows the challenge sheet.
@@ -315,32 +304,18 @@ struct FindPlayerSheet: View {
             ChromeKit.cardColor.ignoresSafeArea()
             VStack(alignment: .leading, spacing: isCompact ? 14 : 20) {
                 SheetHeader(title: String(localized: "Find player")) { dismiss() }
-                Text("Type at least 3 letters of their handle, like @alex. Ask them for it — it’s on their account page.")
+                Text("Type at least 2 letters of their name.")
                     .font(ChromeType.callout)
                     .foregroundStyle(ChromeTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(ChromeKit.inkSecondary)
-                    TextField(String(localized: "Handle"), text: $query)
-                        .font(ChromeType.body)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.asciiCapable)
-                        .focused($focused)
-                        .accessibilityIdentifier("findPlayerField")
-                    if people.isSearching { ProgressView() }
-                }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: ChromeKit.buttonRadius).fill(ChromeKit.trackColor))
-                .environment(\.layoutDirection, .leftToRight)
+                PlayerSearchField(query: $query, isSearching: people.isSearching, focused: $focused)
                 ScrollView {
                     VStack(spacing: 10) {
                         ForEach(people.searchResults, id: \.playerID) { result in
                             resultRow(result)
                         }
-                        if HandleRule.searchQuery(query) != nil, !people.isSearching, people.searchResults.isEmpty {
-                            Text("Nobody with that handle.")
+                        if NameRule.searchQuery(query) != nil, !people.isSearching, people.searchResults.isEmpty {
+                            Text("Nobody with that name.")
                                 .font(ChromeType.callout)
                                 .foregroundStyle(ChromeKit.inkSecondary)
                                 .padding(.top, 8)
@@ -380,15 +355,10 @@ struct FindPlayerSheet: View {
             } label: {
                 HStack(spacing: 12) {
                     PersonBadge(name: r.displayName)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "@\(r.handle)")
-                            .font(ChromeType.callout.bold())
-                            .foregroundStyle(ChromeTheme.ink)
-                            .environment(\.layoutDirection, .leftToRight)
-                        Text(r.displayName)
-                            .font(ChromeType.caption)
-                            .foregroundStyle(ChromeKit.inkSecondary)
-                    }
+                    Text(r.displayName)
+                        .font(ChromeType.callout.bold())
+                        .foregroundStyle(ChromeTheme.ink)
+                        .lineLimit(1)
                     Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
@@ -409,6 +379,30 @@ struct FindPlayerSheet: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: ChromeKit.cardRadius).fill(ChromeKit.secondaryFill))
+    }
+}
+
+/// #303: the search box of Find player and of the New online game sheet (names in any
+/// script, so no ASCII keyboard and no forced left-to-right).
+struct PlayerSearchField: View {
+    @Binding var query: String
+    let isSearching: Bool
+    var focused: FocusState<Bool>.Binding
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(ChromeKit.inkSecondary)
+            TextField(String(localized: "Find player"), text: $query)
+                .font(ChromeType.body)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused(focused)
+                .accessibilityIdentifier("findPlayerField")
+            if isSearching { ProgressView() }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .background(RoundedRectangle(cornerRadius: ChromeKit.buttonRadius).fill(ChromeKit.trackColor))
     }
 }
 

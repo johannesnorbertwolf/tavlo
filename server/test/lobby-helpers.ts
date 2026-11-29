@@ -1,6 +1,6 @@
 // Helpers for the #287 tests (invites, auto-match, lobby, push): players from the dev
 // sign-in, requests with a fresh client IP each (keeps the per-IP limiter out of the way).
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { expect } from "vitest";
 import { ApiError, AuthSession, MatchSnapshot, RollRecord } from "../src/api";
 
@@ -37,12 +37,22 @@ export interface Player {
   name: string;
 }
 
-export async function player(name: string): Promise<Player> {
+export async function player(name: string, opts: { chosen?: boolean } = {}): Promise<Player> {
   const s = await ok(
     await call("POST", "/v1/auth/dev", { subject: `l${Date.now()}-${seq++}`, displayName: name }),
     AuthSession,
   );
+  if (opts.chosen !== false) await markNameChosen(s.account.id);
   return { id: s.account.id, token: s.accessToken, name };
+}
+
+/**
+ * #303 test seam: the account counts as having chosen its (provisional) name, with a key
+ * of its own — so many test players can share "Alice" (the real rule is tested through
+ * `PATCH /v1/account` in people.test.ts).
+ */
+export async function markNameChosen(accountID: string): Promise<void> {
+  await env.DB.prepare("UPDATE accounts SET name_key = ? WHERE id = ?").bind(`test:${accountID}`, accountID).run();
 }
 
 const b64 = (value: unknown) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))));

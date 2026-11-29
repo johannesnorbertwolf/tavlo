@@ -1,8 +1,8 @@
 // #301: people list (derived from the match index, pin / remove / 90-day drop-off, added by
-// handle), presence (PresenceHub sockets, visibility, hide switch, live updates, staleness),
+// search), presence (PresenceHub sockets, visibility, hide switch, live updates, staleness),
 // one-tap challenges (pending → accepted / declined / cancelled / expired, dedupe, crossed
-// taps, races, pushes with the CHALLENGE category, live events), handles (generated, one
-// change, unique ignoring case, races, reserved), search, blocking, "who can challenge me",
+// taps, races, pushes with the CHALLENGE category, live events), names (#303: chosen, changed
+// any time, unique ignoring case and accents, races, reserved, Greek, renames), search, blocking, "who can challenge me",
 // and the account-deletion hook.
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -10,15 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Account,
   CHALLENGE_TTL_MS,
-  HandleAvailability,
   MatchListResponse,
   MatchSnapshot,
+  NameAvailability,
   PEOPLE_MAX_AGE_MS,
   PeopleResponse,
   PlayerSearchResponse,
   PresenceMessage,
 } from "../src/api";
-import { suggestHandle, handleProblem } from "../src/handles";
 import { Logger } from "../src/log";
 import { expireChallenges, peopleDeps } from "../src/people";
 import type { PresenceHub } from "../src/presence-hub";
@@ -89,7 +88,7 @@ async function presenceSocket(p: Player) {
 const hub = () => env.PRESENCE.getByName("global");
 
 describe("people list", () => {
-  it("lists everyone you've played, newest first, with handles — a declined challenge doesn't count", async () => {
+  it("lists everyone you've played, newest first, with names — a declined challenge doesn't count", async () => {
     const a = await player("Alice");
     const b = await player("Bob");
     const c = await player("Sam");
@@ -101,7 +100,8 @@ describe("people list", () => {
     expect((await decline(d, declined.matchID)).status).toBe(204);
     const list = await people(a);
     expect(list.people.map((p) => p.displayName)).toEqual(["Sam", "Bob"]);
-    expect(list.people[0]).toMatchObject({ playerID: c.id, pinned: false, handle: (await account(c)).handle });
+    expect(list.people[0]).toMatchObject({ playerID: c.id, pinned: false, displayName: "Sam" });
+    expect(list.people[0]).not.toHaveProperty("handle");
     expect((await people(b)).people.map((p) => p.playerID)).toEqual([a.id]);
     expect((await people(d)).people).toEqual([]);
   });
@@ -138,7 +138,7 @@ describe("people list", () => {
     await fails(await call("PATCH", `/v1/people/${a.id}`, { pinned: true }, a.token), 404, "not_found");
   });
 
-  it("adds someone found by handle with ⭐ (never played: no presence unless both added each other)", async () => {
+  it("adds someone found by search with ⭐ (never played: no presence unless both added each other)", async () => {
     const a = await player("Alice");
     const b = await player("Bob");
     expect((await call("PATCH", `/v1/people/${b.id}`, { pinned: true }, a.token)).status).toBe(204);
@@ -388,61 +388,92 @@ describe("challenges", () => {
   });
 });
 
-describe("handles", () => {
-  it("every account has one; it can be changed once; unique ignoring case; reserved refused", async () => {
-    const a = await player("Alice K.");
-    const b = await player("Bob");
-    const acc = await account(a);
-    expect(acc.handle).toMatch(/^[A-Za-z0-9_]{3,20}$/);
-    expect(acc.handleChangeable).toBe(true);
-    expect(acc.whoCanChallenge).toBe("everyone");
-    const name = `alice_${Date.now() % 100000}`;
-    await fails(await patchAccount(b, { handle: "Admin" }), 400, "bad_request");
-    await fails(await patchAccount(b, { handle: "tavtav_team" }), 400, "bad_request");
-    const changed = await ok(await patchAccount(a, { handle: name }), Account);
-    expect(changed).toMatchObject({ handle: name, handleChangeable: false });
-    await fails(await patchAccount(a, { handle: `${name}x` }), 403, "forbidden");
-    await fails(await patchAccount(b, { handle: name.toUpperCase() }), 409, "handle_taken");
-    expect((await account(b)).handleChangeable).toBe(true); // a refused change isn't the one
-    expect(await ok(await call("GET", `/v1/handles/${name.toUpperCase()}`, undefined, b.token), HandleAvailability)).toMatchObject({ available: false, reason: "taken" });
-    expect(await ok(await call("GET", `/v1/handles/${name}`, undefined, a.token), HandleAvailability)).toMatchObject({ available: true, reason: "yours" });
-    expect(await ok(await call("GET", `/v1/handles/root`, undefined, a.token), HandleAvailability)).toMatchObject({ reason: "reserved" });
-    expect(await ok(await call("GET", `/v1/handles/a%20b`, undefined, a.token), HandleAvailability)).toMatchObject({ reason: "invalid" });
+describe("names (#303)", () => {
+  const nameURL = (n: string) => `/v1/names/${encodeURIComponent(n)}`;
+
+  it("chosen by the player, changeable any time; unique ignoring case and accents; reserved refused", async () => {
+    const a = await player("Alice K.", { chosen: false });
+    const b = await player("Bob", { chosen: false });
+    const c = await player("Sam");
+    expect(await account(a)).toMatchObject({ displayName: "Alice K.", nameChosen: false, whoCanChallenge: "everyone" });
+    expect(await account(a)).not.toHaveProperty("handle");
+    // No chosen name: no online play, and nobody can challenge the account.
+    await fails(await call("POST", "/v1/automatch", { variant: "fevga", targetWins: 1 }, a.token), 403, "name_required");
+    await fails(await call("POST", "/v1/invites", { variant: "fevga", targetWins: 1 }, a.token), 403, "name_required");
+    await fails(await challenge(a, c), 403, "name_required");
+    await fails(await challenge(c, a), 404, "not_found");
+    const tag = Date.now() % 100000;
+    const name = `Élodie ${tag}`;
+    await fails(await patchAccount(b, { displayName: "Admin" }), 400, "bad_request");
+    await fails(await patchAccount(b, { displayName: "Tav Tav" }), 400, "bad_request");
+    await fails(await patchAccount(b, { displayName: "ab" }), 400, "bad_request");
+    await fails(await patchAccount(b, { displayName: "Bob!" }), 400, "bad_request");
+    const chosen = await ok(await patchAccount(a, { displayName: `  Élodie   ${tag} ` }), Account);
+    expect(chosen).toMatchObject({ displayName: name, nameChosen: true });
+    await fails(await patchAccount(b, { displayName: `ELODIE ${tag}` }), 409, "name_taken");
+    expect((await account(b)).nameChosen).toBe(false); // a refused name isn't taken
+    const check = async (p: Player, n: string) => ok(await call("GET", nameURL(n), undefined, p.token), NameAvailability);
+    expect(await check(b, `elodie  ${tag}`)).toEqual({ name: `elodie ${tag}`, available: false, reason: "taken" });
+    expect(await check(a, `ELODIE ${tag}`)).toMatchObject({ available: true, reason: "yours" });
+    expect(await check(b, "root")).toMatchObject({ available: false, reason: "reserved" });
+    expect(await check(b, "a!b")).toMatchObject({ available: false, reason: "invalid" });
+    expect(await check(b, `Bob ${tag}`)).toEqual({ name: `Bob ${tag}`, available: true });
+    // Another spelling of one's own name, then a different name: the old one is free again.
+    expect(await ok(await patchAccount(a, { displayName: `elodie ${tag}` }), Account)).toMatchObject({ displayName: `elodie ${tag}` });
+    await ok(await patchAccount(a, { displayName: `Élodie K ${tag}` }), Account);
+    expect(await ok(await patchAccount(b, { displayName: name }), Account)).toMatchObject({ displayName: name, nameChosen: true });
+    await ok(await challenge(c, a), MatchSnapshot, 201);
   });
 
-  it("two players taking the same handle at once: one gets it, the other 409", async () => {
-    const a = await player("Alice");
-    const b = await player("Bob");
-    const want = `race_${Date.now() % 1000000}`;
-    const [x, y] = await Promise.all([patchAccount(a, { handle: want }), patchAccount(b, { handle: want.toUpperCase() })]);
+  it("Greek names: valid, unique ignoring accents and final sigma, searchable", async () => {
+    const tag = Date.now() % 100000;
+    const a = await player("Alice", { chosen: false });
+    const b = await player("Bob", { chosen: false });
+    await ok(await patchAccount(a, { displayName: `Βασίλης ${tag}` }), Account);
+    await fails(await patchAccount(b, { displayName: `ΒΑΣΙΛΗΣ ${tag}` }), 409, "name_taken");
+    await fails(await patchAccount(b, { displayName: `βασιλησ ${tag}` }), 409, "name_taken");
+    await ok(await patchAccount(b, { displayName: `Βασίλης Π ${tag}` }), Account);
+    const found = await ok(await call("GET", `/v1/players?q=${encodeURIComponent(`ΣΙΛΗΣ ${tag}`)}`, undefined, b.token), PlayerSearchResponse);
+    expect(found.players).toEqual([{ playerID: a.id, displayName: `Βασίλης ${tag}`, isPerson: false, canChallenge: true }]);
+  });
+
+  it("two players taking the same name at once: one gets it, the other 409", async () => {
+    const a = await player("Alice", { chosen: false });
+    const b = await player("Bob", { chosen: false });
+    const want = `race ${Date.now() % 1000000}`;
+    const [x, y] = await Promise.all([patchAccount(a, { displayName: want }), patchAccount(b, { displayName: want.toUpperCase() })]);
     expect([x.status, y.status].sort()).toEqual([200, 409]);
   });
 
-  it("suggests a handle from a display name", () => {
-    expect(suggestHandle("Alice K.")).toBe("Alice_K");
-    expect(suggestHandle("Ζωή")).toBe("player");
-    expect(suggestHandle("José María")).toBe("Jose_Maria");
-    expect(suggestHandle("ab")).toBe("player");
-    expect(suggestHandle("Admin")).toBe("player");
-    expect(handleProblem("TavTav1")).toBe("reserved");
-    expect(handleProblem("ok_name")).toBeNull();
+  it("a new name shows in running matches and people lists", async () => {
+    const a = await player("Alice");
+    const b = await player("Bob");
+    const matchID = await played(a, b);
+    const renamed = `Alex ${Date.now() % 100000}`;
+    await ok(await patchAccount(a, { displayName: renamed }), Account);
+    await settle();
+    expect((await people(b)).people[0]).toMatchObject({ playerID: a.id, displayName: renamed });
+    const snap = await ok(await call("GET", `/v1/matches/${matchID}`, undefined, b.token), MatchSnapshot);
+    expect(snap.participants.find((p) => p.playerID === a.id)?.displayName).toBe(renamed);
   });
 });
 
 describe("search", () => {
-  it("prefix on the handle, exact first, never yourself; strangers just handle + name", async () => {
-    const tag = `s${Date.now() % 1000000}`;
+  it("names containing the query, ignoring case and accents: exact, then prefix, then the rest; never yourself", async () => {
+    const tag = `${Date.now() % 1000000}`;
     const me = await player("Alice");
     const exact = await player("Bob");
-    const longer = await player("Sam");
-    await ok(await patchAccount(exact, { handle: tag }), Account);
-    await ok(await patchAccount(longer, { handle: `${tag}_2` }), Account);
-    await ok(await patchAccount(me, { handle: `${tag}_me` }), Account);
-    const res = await ok(await call("GET", `/v1/players?q=@${tag.toUpperCase()}`, undefined, me.token), PlayerSearchResponse);
-    expect(res.players.map((p) => p.playerID)).toEqual([exact.id, longer.id]);
-    expect(res.players[0]).toEqual({ playerID: exact.id, handle: tag, displayName: "Bob", isPerson: false, canChallenge: true });
-    await fails(await call("GET", "/v1/players?q=ab", undefined, me.token), 400, "bad_request");
-    await fails(await call("GET", "/v1/players?q=a%20bc", undefined, me.token), 400, "bad_request");
+    const prefix = await player("Sam");
+    const inner = await player("Alex");
+    await ok(await patchAccount(inner, { displayName: `Ann Zoe${tag}` }), Account);
+    await ok(await patchAccount(prefix, { displayName: `Zoe${tag} B` }), Account);
+    await ok(await patchAccount(exact, { displayName: `Zoë${tag}` }), Account);
+    await ok(await patchAccount(me, { displayName: `Zoe${tag} me` }), Account);
+    const res = await ok(await call("GET", `/v1/players?q=@ZOE${tag}`, undefined, me.token), PlayerSearchResponse);
+    expect(res.players.map((p) => p.playerID)).toEqual([exact.id, prefix.id, inner.id]);
+    expect(res.players[0]).toEqual({ playerID: exact.id, displayName: `Zoë${tag}`, isPerson: false, canChallenge: true });
+    await fails(await call("GET", "/v1/players?q=a", undefined, me.token), 400, "bad_request");
+    await fails(await call("GET", `/v1/players?q=${"a".repeat(21)}`, undefined, me.token), 400, "bad_request");
   });
 
   it("is rate-limited per account", async () => {
@@ -459,7 +490,7 @@ describe("blocking and who can challenge", () => {
     const tag = `b${Date.now() % 1000000}`;
     const a = await player("Alice");
     const b = await player("Bob");
-    await ok(await patchAccount(b, { handle: tag }), Account);
+    await ok(await patchAccount(b, { displayName: tag }), Account);
     await played(a, b, "portes");
     await device(a);
     const sa = await presenceSocket(a);
@@ -491,7 +522,7 @@ describe("blocking and who can challenge", () => {
     const friend = await player("Bob");
     const stranger = await player("Sam");
     await played(friend, a, "portes");
-    await ok(await patchAccount(a, { whoCanChallenge: "people", handle: tag }), Account);
+    await ok(await patchAccount(a, { whoCanChallenge: "people", displayName: tag }), Account);
     expect((await account(a)).whoCanChallenge).toBe("people");
     await fails(await challenge(stranger, a), 403, "forbidden");
     const found = await ok(await call("GET", `/v1/players?q=${tag}`, undefined, stranger.token), PlayerSearchResponse);

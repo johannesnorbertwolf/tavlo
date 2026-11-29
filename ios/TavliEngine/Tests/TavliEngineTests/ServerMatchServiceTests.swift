@@ -307,8 +307,8 @@ final class FakeTavtavServer {
     var people: [String: [ServerAPI.Person]] = [:]
     /// "blocker/blocked"
     var blocks: Set<String> = []
-    /// every account's handle, for search
-    var handles: [String: String] = [:]
+    /// #303: accounts search can find (by `names`); others aren't searchable
+    var searchable: Set<String> = []
     /// "Who can challenge me: only my people" accounts
     var peopleOnly: Set<String> = []
 
@@ -370,7 +370,7 @@ final class FakeTavtavServer {
             let blocked = blocks.compactMap { key -> ServerAPI.PlayerCard? in
                 let ab = key.split(separator: "/").map(String.init)
                 guard ab[0] == account else { return nil }
-                return .init(playerID: ab[1], handle: handles[ab[1]] ?? ab[1], displayName: names[ab[1]] ?? ab[1])
+                return .init(playerID: ab[1], displayName: names[ab[1]] ?? ab[1])
             }
             return try enc.encode(ServerAPI.PeopleResponse(people: list, blocked: blocked))
         case ("PATCH", let p) where p.count == 3 && p[1] == "people":
@@ -378,8 +378,7 @@ final class FakeTavtavServer {
             if let i = people[account]?.firstIndex(where: { $0.playerID == p[2] }) {
                 people[account]![i].pinned = pinned
             } else if pinned, let name = names[p[2]] {
-                people[account, default: []].append(.init(playerID: p[2], handle: handles[p[2]] ?? p[2], displayName: name,
-                                                          pinned: true, lastPlayedAt: nil))
+                people[account, default: []].append(.init(playerID: p[2], displayName: name, pinned: true, lastPlayedAt: nil))
             } else {
                 throw AuthError.server(code: "not_found", status: 404)
             }
@@ -398,15 +397,18 @@ final class FakeTavtavServer {
             }
             return Data()
         case ("GET", ["v1", "players"]):
-            let q = (URLComponents(string: path)?.queryItems?.first { $0.name == "q" }?.value ?? "").lowercased()
-            guard q.count >= 3 else { throw AuthError.server(code: "bad_request", status: 400) }
-            let found = handles.filter { $0.key != account && $0.value.lowercased().hasPrefix(q) && !blocks.contains("\($0.key)/\(account)") }
+            // As the server: names containing the query's key (case + accents ignored), exact first, then prefix.
+            let q = NameRule.key(URLComponents(string: path)?.queryItems?.first { $0.name == "q" }?.value ?? "")
+            guard q.count >= ServerAPI.searchMinChars else { throw AuthError.server(code: "bad_request", status: 400) }
+            let rank = { (key: String) -> Int in key == q ? 0 : key.hasPrefix(q) ? 1 : 2 }
+            let found = names.filter { searchable.contains($0.key) && $0.key != account && NameRule.key($0.value).contains(q)
+                                       && !blocks.contains("\($0.key)/\(account)") }
                 .sorted { a, b in
-                    let ax = a.value.lowercased() == q, bx = b.value.lowercased() == q
-                    return ax != bx ? ax : a.value < b.value
+                    let ra = rank(NameRule.key(a.value)), rb = rank(NameRule.key(b.value))
+                    return ra != rb ? ra < rb : NameRule.key(a.value) < NameRule.key(b.value)
                 }
                 .map { entry in
-                    ServerAPI.PlayerResult(playerID: entry.key, handle: entry.value, displayName: names[entry.key] ?? entry.key,
+                    ServerAPI.PlayerResult(playerID: entry.key, displayName: entry.value,
                                            isPerson: (people[account] ?? []).contains { $0.playerID == entry.key },
                                            canChallenge: !peopleOnly.contains(entry.key))
                 }

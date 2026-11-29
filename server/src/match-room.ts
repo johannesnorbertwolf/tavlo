@@ -727,6 +727,14 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   /**
+   * #303: the player changed their name — the seat shows the new one from the next load on
+   * (no revision bump, no broadcast: the payload didn't change).
+   */
+  async renamed(accountID: string, name: string): Promise<void> {
+    this.sql.exec("UPDATE seats SET display_name = ? WHERE player_id = ? AND deleted = 0", name, accountID);
+  }
+
+  /**
    * Account deletion hook (#285 → #286): a running match ends as the deleted player's
    * quit (the opponent wins); in every match the player is anonymised (display name
    * null) and refused from now on, and their sockets are closed. Returns the opponent's

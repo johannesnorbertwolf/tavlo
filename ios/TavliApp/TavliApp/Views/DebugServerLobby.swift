@@ -31,8 +31,8 @@ enum DebugServerLobby {
         if client.state.account == nil, let subject = value(after: "-debugAccountDevSubject") {
             try? await client.developmentSignIn(subject: subject)
         }
-        if let name = value(after: "-debugAccountName"), client.needsDisplayName {
-            try? await client.updateDisplayName(name)
+        if let name = value(after: "-debugAccountName"), client.needsName {
+            try? await client.chooseName(name)
         }
     }
 

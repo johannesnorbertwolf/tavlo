@@ -912,14 +912,27 @@ default path until #288 (the server lobby, invites and push are #287).
 **Engine (`ServerAuth.swift`, tested by `AuthClientTests` + `AuthHelpersTests`).**
 - `AuthClient(baseURL:clientHeader:transport:store:now:)`, `@MainActor ObservableObject`.
   `init` runs `restore()`: a stored session whose refresh token has not expired → `.signedIn`
-  (with its `needsDisplayName`), else the store is cleared → `.signedOut`.
+  (`needsName` from its account), else the store is cleared → `.signedOut`.
 - States: `.signedOut` → `beginSignIn(provider)` → `.signingIn(provider)` (provider UI up) →
   `completeAppleSignIn(identityToken:nonce:displayName:authorizationCode:)` /
   `completeGoogleSignIn(idToken:nonce:)` / `developmentSignIn(subject:)` → `.signedIn(account)`;
-  `cancelSignIn()` or a failed sign-in → back to `.signedOut`. `needsDisplayName` = the
-  server's `isNewAccount`, persisted with the session so the prompt survives a restart;
-  cleared by `updateDisplayName(_:)` (validated with `DisplayNameRule` first — an invalid name
-  throws `.invalidDisplayName` without a request) or `keepCurrentDisplayName()`.
+  `cancelSignIn()` or a failed sign-in → back to `.signedOut`. **#303:** `needsName` =
+  `account.nameChosen == false` (a new account, or one from before #303 — so staging accounts
+  with generated handles are asked again; the account is stored with the session, so the
+  prompt survives a restart, and reloaded when the lobby appears). `chooseName(_:)` chooses
+  or changes the name any time (validated with `NameRule` first — an invalid name throws
+  `.invalidName` without a request; taken → `AuthError.server` `name_taken`); the answer's
+  `nameChosen` clears `needsName`. `checkName(_:)` = `GET /v1/names/{name}` (the prompt's live
+  check; names the rule refuses are answered locally). There is no "skip": without a name the
+  server answers online play with 403 `name_required`.
+- `NameRule` (= `server/src/names.ts`): `normalize` (NFC, whitespace runs → one space,
+  trimmed), `problem` (3–20 code points of letters in any script + their marks, decimal
+  digits, space, `_ - .`, ZWNJ between letters; at least one letter or digit; reserved words =
+  the server's `RESERVED_NAMES` compared without spaces / `_ - .`, and `tavtav…`), `key`
+  (NFKD, marks + ZWNJ dropped, lower case, ς → σ, Arabic yeh / kaf → Persian: the server's
+  uniqueness + search key), `suggestion(from:)` (the provider's name with disallowed characters
+  dropped, ≤ 20; "" for the "Player 1234" placeholder or when nothing valid is left).
+  `DisplayNameRule` only cleans the provider's name sent with Apple's first sign-in.
 - `authorized(method:path:body:)` (generic over the response; `R?` decodes a 204 as nil):
   refreshes first when the access token has < `refreshMargin` (60 s) left; on
   `401 token_expired` refreshes once and retries; any other 401 → signs out locally and throws
@@ -1128,13 +1141,11 @@ deployed AASA + Apple's CDN + a signed build — `-debugJoinURL` exercises the s
 The family case: open the app, tap "Alex", Alex gets "Alice wants to play · Fevga · Best of 3"
 with Accept / Decline, and you play. Server side: `server/REFERENCE.md` "People, presence,
 challenges" (people from the match index + ⭐ adds, presence hub, challenge lifecycle,
-handles, search, blocks).
+blocks) and "Names and search" (#303).
 
 **Engine (`ServerPeople.swift`, tested by `ServerPeopleTests`).**
-- `HandleRule`: 3–20 of `[A-Za-z0-9_]`, reserved words (= server `RESERVED_HANDLES`, `tavtav…`);
-  `suggest(from:)` = `.toLatin` + `.stripDiacritics`, spaces / dashes / dots → `_` (so a Greek
-  or Persian name gives a readable handle; nil when < 3 left or reserved); `searchQuery` (drops
-  `@`, lower case, nil under 3 characters — nothing is sent then).
+- `NameRule.searchQuery` (#303): normalized, a leading `@` dropped; nil under
+  `ServerAPI.searchMinChars` (2) characters of the key or over 20 — nothing is sent then.
 - `ServerAPI.Person.status(now:)` → `PersonStatus`: a pending challenge first (`wantsToPlay` /
   `waitingForAnswer`, until it expires), then presence (`online`, `lastSeen(Date)`), else
   `none` (hidden / never seen / not allowed). `listOrder`: pinned, then newest game, added-only
@@ -1158,9 +1169,9 @@ handles, search, blocks).
 - `PushSupport.challengeMatchID` (a `challengeReceived` push), `shouldPresentInForeground(kind:…
   showsChallengesInApp:)` (in front a challenge shows as the card, not a banner),
   `acceptAction` / `declineAction` ids.
-- `ServerMatchService`: `listPeople`, `setPinned`, `removePerson`, `setBlocked`, `searchPlayers`,
-  `checkHandle`, `cancelChallenge`, `presenceSocketRequest`. `AuthClient.updateAccount(handle:
-  hidePresence:whoCanChallenge:)` (`AuthError.invalidHandle` before any request).
+- `ServerMatchService`: `listPeople`, `setPinned`, `removePerson`, `setBlocked`, `searchPlayers`
+  (the query percent-encoded as ASCII, so Greek / Persian work), `cancelChallenge`,
+  `presenceSocketRequest`. `AuthClient.updateAccount(hidePresence:whoCanChallenge:)`.
 
 **App.**
 - `ServerOnlineCoordinator`: per account also a `ServerPeople` + `ServerPresenceConnection`
@@ -1168,7 +1179,7 @@ handles, search, blocks).
   now" card when the challenge sheet isn't waiting on screen; when it is, the match opens at
   once), `showIncoming(matchID:)` (a tapped challenge notification), `acceptIncoming`,
   `playAccepted`; `ServerOnlineCopy.peopleMessage` (refused challenge = "takes challenges only
-  from people they know", closed one, handle errors). `RootView` activates the coordinator at
+  from people they know", closed one, name errors). `RootView` activates the coordinator at
   launch when the server switch is on, so presence + cards run app-wide, and overlays
   `ChallengeOverlay` at the top of every screen.
 - `PushRegistrar`: registers the `CHALLENGE` category at launch — **Accept** (`.foreground`:
@@ -1178,17 +1189,25 @@ handles, search, blocks).
   → the lobby with the card. In front a challenge push only refreshes the cards. Answered
   challenges remove their delivered notification (`removeDelivered(matchID:)`).
 - Views: `PeopleViews.swift` + the People section in `ServerLobbyView.swift` + the account
-  page's `PeopleSettingsCard` / the name prompt's handle field (`AccountViews.swift`); strings
-  from `ios/scripts/add_people_strings.py` (incl. `PUSH_CHALLENGE_*` and the eight
-  `PUSH_GAME_<VARIANT>_<1|2>` bodies).
+  page's `PeopleSettingsCard` (`AccountViews.swift`); strings from
+  `ios/scripts/add_people_strings.py` (incl. `PUSH_CHALLENGE_*` and the eight
+  `PUSH_GAME_<VARIANT>_<1|2>` bodies), then `ios/scripts/add_names_strings.py` (#303: name
+  strings, the "<name> invites you to a game" challenge title, handle strings removed).
+- **#303, New online game:** the Opponent section of `NewOnlineMatchSheet` lists **Recent
+  opponents** first (`OpponentPicker`: the people list's first 5 — ⭐ pinned, then the newest
+  game — with the online dot; one tap = `people.challenge` with the sheet's variant + length,
+  then the sheet closes; a refused one shows its reason in place), then **Find player** inline
+  (`PlayerSearchField`, debounced; a tap on a result challenges the same way), then Invite a
+  friend and Random opponent as the secondary choices. The lobby shows `ChooseNameCard`
+  (`NameGate`) instead of the list while `needsName`.
 
-**Tests.** `ServerPeopleTests`: handle rule + suggestions (Greek transliterated) + search
-queries, row status + order, the remembered choice, challenge push helpers against the shared
+**Tests.** `ServerPeopleTests`: the name rule (same cases as the server's), its key (case,
+accents, final sigma, Persian yeh), suggestions + search queries, row status + order, the remembered choice, challenge push helpers against the shared
 fixture; two devices on `FakeTavtavServer` (#301 endpoints + presence sockets): a challenge
 arrives live as a card, accept opens the match on both, a second tap answers the pending one,
 decline / cancel reach the other side live, crossed taps open at once, a stranger's challenge
 from the lobby rows + block / unblock, presence live, the socket only while started
-(reconnect while running, none after stop), search (nothing under 3 characters) + ⭐ add, pin
+(reconnect while running, none after stop), search by name (nothing under 2 characters) + ⭐ add, pin
 order, remove. **Not verified here** (user checks on device): the UI itself, real APNs with the
 CHALLENGE buttons (Decline in the background from the lock screen), the presence socket on a
 real network / background transitions, two devices end to end against staging.

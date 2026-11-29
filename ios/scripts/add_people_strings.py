@@ -3,7 +3,7 @@ blocking, the account page's handle / privacy settings, the challenge notificati
 actions, and the challenge push texts) to ios/TavliApp/TavliApp/Localizable.xcstrings in
 de / nl / el / fa. Idempotent: existing keys are overwritten with these values. Greek and
 Persian await native-speaker review, like the rest of those catalogs (glossaries in
-Views/REFERENCE.md).
+Views/REFERENCE.md). #303 retired the handle strings: run add_names_strings.py afterwards.
 
 The `PUSH_*` keys are the server's APNs keys (server/src/push.ts): `PUSH_CHALLENGE_*` are
 rendered with the other player's name as `%@`; the `PUSH_GAME_<VARIANT>_<1|2>` bodies of the
@@ -17,12 +17,13 @@ CATALOG = pathlib.Path(__file__).resolve().parents[1] / "TavliApp/TavliApp/Local
 
 # Push texts with the other player's name: key → en, de, nl, el, fa.
 PUSH = {
+    # #303 changed this title; add_names_strings.py has it too (run that one after this).
     "PUSH_CHALLENGE_RECEIVED": {
-        "en": "%@ wants to play",
-        "de": "%@ möchte spielen",
-        "nl": "%@ wil spelen",
-        "el": "%@: θέλει να παίξετε",
-        "fa": "%@ می‌خواهد بازی کند",
+        "en": "%@ invites you to a game",
+        "de": "%@ lädt dich zu einem Spiel ein",
+        "nl": "%@ nodigt je uit voor een spel",
+        "el": "%@ σε προσκαλεί σε παιχνίδι",
+        "fa": "%@ شما را به بازی دعوت می‌کند",
     },
     "PUSH_CHALLENGE_ACCEPTED": {
         "en": "%@ accepted. Your game is ready.",

@@ -25,6 +25,7 @@ import { HttpError, json, readJson } from "./http";
 import { inviteDeps, inviteURL } from "./invites";
 import type { RoomResult, WriteOp } from "./match-room";
 import { queueName } from "./match-queue";
+import { playingNames } from "./names";
 import { notify, type PushMessage, pushesAfter, sendPushes } from "./push";
 import type { RouteContext } from "./routes";
 import {
@@ -90,10 +91,10 @@ export async function createMatch(rc: RouteContext): Promise<Response> {
   if (req.opponentID === auth.accountID) {
     throw new HttpError("bad_request", "You can't challenge yourself.", { path: "opponentID" });
   }
-  // The caller's account must still exist (an access token outlives a deletion by ≤ 1 h).
-  const names = await displayNames(rc.env, req.opponentID ? [auth.accountID, req.opponentID] : [auth.accountID]);
-  const me = names.get(auth.accountID);
-  if (!me) throw new HttpError("unauthorized", "Account no longer exists.");
+  // The caller's account must still exist (an access token outlives a deletion by ≤ 1 h) and
+  // have chosen its name (#303: 403 `name_required`); an opponent without one can't be found.
+  const names = await playingNames(rc.env, auth.accountID, req.opponentID ? [req.opponentID] : []);
+  const me = names.get(auth.accountID)!;
   const opponentName = req.opponentID ? names.get(req.opponentID) : undefined;
   if (req.opponentID && !opponentName) throw new HttpError("not_found", "No such player.", { path: "opponentID" });
   const matchID = randomToken("m_", 9);
@@ -339,8 +340,7 @@ export async function removeMatch(rc: RouteContext): Promise<Response> {
 export async function autoMatch(rc: RouteContext): Promise<Response> {
   const auth = caller(rc);
   const req = await readJson(rc.request, AutoMatchRequest);
-  const me = (await displayNames(rc.env, [auth.accountID])).get(auth.accountID);
-  if (!me) throw new HttpError("unauthorized", "Account no longer exists.");
+  const me = (await playingNames(rc.env, auth.accountID)).get(auth.accountID)!;
   const result = unwrap(
     await rc.env.MATCH_QUEUE.getByName(queueName(req.variant, req.targetWins)).enter({
       player: { id: auth.accountID, displayName: me },
@@ -461,6 +461,22 @@ export async function listMatches(rc: RouteContext): Promise<Response> {
     nextCursor: results.length > LIST_PAGE && last ? `${last.updated_at}~${last.match_id}` : null,
   };
   return json(body);
+}
+
+// ── Renames (#303) ─────────────────────────────────────────────────────────────
+
+/**
+ * After a name change: the account's running matches (their seats keep a copy of the name)
+ * show the new one from their next load on. The lobby list and people lists join
+ * `accounts`, so they show it at once anyway.
+ */
+export async function renameInMatches(env: Env, accountID: string, name: string): Promise<void> {
+  const { results } = await env.DB.prepare(
+    "SELECT match_id FROM match_index WHERE account_id = ? AND state != 'ended' ORDER BY updated_at DESC LIMIT 100",
+  )
+    .bind(accountID)
+    .all<{ match_id: string }>();
+  await Promise.all(results.map((r) => env.MATCH_ROOM.getByName(r.match_id).renamed(accountID, name)));
 }
 
 // ── Account deletion (#285 hook) ───────────────────────────────────────────────

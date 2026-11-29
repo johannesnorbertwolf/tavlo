@@ -11,8 +11,7 @@
     ],
     "createdAt": 1794913600000,
     "hidePresence": false,
-    "handle": "Alice_K",
-    "handleChangeable": true,
+    "nameChosen": true,
     "whoCanChallenge": "everyone"
   },
   "isNewAccount": false
