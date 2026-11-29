@@ -50,23 +50,29 @@
 
   <section id="en" lang="en">
     <h2>Privacy Policy</h2>
-    <p class="updated">Last updated: 25 November 2026</p>
-    <p><strong>In short: Tavtav does not collect any personal data. Nothing you do in the app is sent to the developer or to anyone else, except the moves of online games, which travel through Apple's Game Center.</strong></p>
+    <p class="updated">Last updated: 29 November 2026</p>
+    <p><strong>In short: offline, Tavtav collects no data at all. Only if you play online, our server stores an online account (an ID and the player name you choose), your online games and, if you allow notifications, a push token. No e-mail address, no advertising, no tracking.</strong></p>
 
-    <h3>No account, no tracking</h3>
-    <p>Tavtav has no user accounts, no advertising, no analytics and no tracking of any kind. It does not use third-party SDKs and does not access your contacts, location, camera, microphone or photos.</p>
+    <h3>No advertising, no tracking</h3>
+    <p>Tavtav has no advertising, no analytics and no tracking of any kind, and nothing is sold to anyone. It does not use third-party SDKs and does not access your contacts, location, camera, microphone or photos. Playing against the computer or with a friend on one device needs no account.</p>
 
     <h3>Data stored on your device</h3>
     <p>Your games, saved games, game history and analyses, statistics and settings are stored only on your device, inside the app. They are never uploaded by Tavtav. They are included in your device backups (for example iCloud Backup) under Apple's terms, and they are deleted when you delete the app.</p>
 
-    <h3>Online play (Game Center)</h3>
-    <p>If you choose to play online, Tavtav uses Apple's Game Center. Game Center handles sign-in, invitations, matchmaking and notifications. For each online match, Tavtav stores the match itself in Game Center: the moves, the dice rolls, the score and which colour each player plays (identified by Game Center's anonymous player ID). Your Game Center nickname is shown to your opponent. This data is processed by Apple under the <a href="https://www.apple.com/legal/privacy/">Apple Privacy Policy</a>; the developer of Tavtav has no access to it. If you never open "Play Online", nothing is sent.</p>
+    <h3>Online play: your account</h3>
+    <p>To play online you sign in with Apple or with Google. They handle the sign-in under their own privacy policies (<a href="https://www.apple.com/legal/privacy/">Apple</a>, <a href="https://policies.google.com/privacy">Google</a>) and send our server only an identifier for your account; we never receive your password and we do not store your e-mail address. Our server stores: a random account ID, the Apple or Google account identifier, the player name you choose (other players see it and can find you by it; until you choose one, the name Apple or Google shares, if any, is kept as a suggestion), when the account was created and last used, and sign-in sessions (stored only as hashes, they expire 60 days after last use). For Sign in with Apple the server also keeps a token from Apple, used only to revoke the sign-in when you delete your account.</p>
+
+    <h3>Online play: games, people and notifications</h3>
+    <p>For each online game the server stores the game itself (variant, moves, dice rolls, score and result) and your list of games. It also stores invitations (they expire after 7 days), challenges, your people list (the players you have played with, pinned, removed or blocked ones) and your settings "Show when I'm online" and "Who can challenge me". While the app is open and you are signed in, the server knows that you are online; people you have played with see that you are online or when you were last seen, unless you turn off "Show when I'm online". If you allow notifications, the server stores your device's push token and language and sends notifications about your games through the Apple Push Notification service.</p>
+
+    <h3>Where the data is</h3>
+    <p>The server runs on Cloudflare (Workers, D1 and Durable Objects), which processes the data for us under the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>. Cloudflare sees your IP address to deliver requests and to limit abuse; we do not store it. Our technical request logs contain no IP addresses, tokens or game contents and are kept for 3 days.</p>
 
     <h3>Children</h3>
-    <p>Tavtav collects no personal data from anyone, including children.</p>
+    <p>Offline play collects no data from anyone. Online play stores only what is described above, and nothing is used for advertising or profiling.</p>
 
-    <h3>Your rights</h3>
-    <p>Because the developer holds no data about you, there is nothing to access, correct or delete on our side. You can delete all local data by deleting the app, and manage your Game Center data in your device's Settings.</p>
+    <h3>Your rights and deleting your account</h3>
+    <p>You can change your player name at any time in Settings → Online account. To delete everything the server holds about you, open Settings → Online account → Delete account: your account, name, sign-in links, sessions, game list, people list, settings and push tokens are deleted at once, and Sign in with Apple is revoked. Games still running end as a loss, and your name is removed from them. Signing in again later creates a new, empty account. Data on your device is deleted when you delete the app. For questions or other requests (access, correction): <a href="https://github.com/johannesnorbertwolf/tavlo/issues">open an issue on GitHub</a>.</p>
 
     <h3>Changes and contact</h3>
     <p>If this policy changes, the new version will be published on this page with a new date. Questions: <a href="https://github.com/johannesnorbertwolf/tavlo/issues">open an issue on GitHub</a>.</p>
@@ -74,23 +80,29 @@
 
   <section id="de" lang="de">
     <h2>Datenschutzerklärung</h2>
-    <p class="updated">Stand: 25. November 2026</p>
-    <p><strong>Kurz gesagt: Tavtav erhebt keine personenbezogenen Daten. Nichts, was du in der App tust, wird an den Entwickler oder an andere gesendet – mit Ausnahme der Züge von Online-Partien, die über Apples Game Center laufen.</strong></p>
+    <p class="updated">Stand: 29. November 2026</p>
+    <p><strong>Kurz gesagt: Offline erhebt Tavtav überhaupt keine Daten. Nur wenn du online spielst, speichert unser Server ein Online-Konto (eine ID und den Spielernamen, den du wählst), deine Online-Partien und, wenn du Mitteilungen erlaubst, ein Push-Token. Keine E-Mail-Adresse, keine Werbung, kein Tracking.</strong></p>
 
-    <h3>Kein Konto, kein Tracking</h3>
-    <p>Tavtav hat keine Benutzerkonten, keine Werbung, keine Analyse und keinerlei Tracking. Die App verwendet keine Drittanbieter-SDKs und greift nicht auf Kontakte, Standort, Kamera, Mikrofon oder Fotos zu.</p>
+    <h3>Keine Werbung, kein Tracking</h3>
+    <p>Tavtav hat keine Werbung, keine Analyse und kein Tracking jeglicher Art, und nichts wird an andere verkauft. Die App nutzt keine Drittanbieter-SDKs und greift nicht auf Kontakte, Standort, Kamera, Mikrofon oder Fotos zu. Gegen den Computer oder zu zweit an einem Gerät brauchst du kein Konto.</p>
 
     <h3>Daten auf deinem Gerät</h3>
     <p>Deine Partien, gespeicherten Spiele, Spielverläufe und Analysen, Statistiken und Einstellungen werden ausschließlich auf deinem Gerät in der App gespeichert. Tavtav lädt sie nie hoch. Sie sind in deinen Gerätebackups (z. B. iCloud-Backup) zu Apples Bedingungen enthalten und werden gelöscht, wenn du die App löschst.</p>
 
-    <h3>Online spielen (Game Center)</h3>
-    <p>Wenn du online spielst, nutzt Tavtav Apples Game Center. Game Center übernimmt Anmeldung, Einladungen, Spielersuche und Benachrichtigungen. Für jede Online-Partie speichert Tavtav die Partie selbst in Game Center: die Züge, die Würfe, den Spielstand und welche Farbe jeder Spieler spielt (über die anonyme Spieler-ID von Game Center). Dein Game-Center-Spitzname wird deinem Gegner angezeigt. Diese Daten verarbeitet Apple gemäß der <a href="https://www.apple.com/de/legal/privacy/">Datenschutzrichtlinie von Apple</a>; der Entwickler von Tavtav hat keinen Zugriff darauf. Wenn du „Online spielen“ nie öffnest, wird nichts gesendet.</p>
+    <h3>Online spielen: dein Konto</h3>
+    <p>Um online zu spielen, meldest du dich mit Apple oder mit Google an. Die Anmeldung übernehmen sie nach ihren eigenen Datenschutzrichtlinien (<a href="https://www.apple.com/de/legal/privacy/">Apple</a>, <a href="https://policies.google.com/privacy?hl=de">Google</a>) und schicken unserem Server nur eine Kennung deines Kontos; dein Passwort erhalten wir nie, und deine E-Mail-Adresse speichern wir nicht. Unser Server speichert: eine zufällige Konto-ID, die Kennung deines Apple- oder Google-Kontos, den Spielernamen, den du wählst (andere Spieler sehen ihn und finden dich darüber; bis du einen wählst, wird der Name, den Apple oder Google eventuell mitteilt, als Vorschlag aufbewahrt), wann das Konto erstellt und zuletzt genutzt wurde, und Anmelde-Sitzungen (nur als Hashwerte gespeichert, sie laufen 60 Tage nach der letzten Nutzung ab). Bei „Mit Apple anmelden“ bewahrt der Server außerdem ein Token von Apple auf, das nur dazu dient, die Anmeldung beim Löschen deines Kontos zu widerrufen.</p>
+
+    <h3>Online spielen: Partien, Leute und Mitteilungen</h3>
+    <p>Für jede Online-Partie speichert der Server die Partie selbst (Variante, Züge, Würfe, Spielstand und Ergebnis) und deine Liste der Partien. Außerdem speichert er Einladungen (sie laufen nach 7 Tagen ab), Herausforderungen, deine Leute-Liste (die Spieler, mit denen du gespielt hast, angeheftete, entfernte oder blockierte) und deine Einstellungen „Zeigen, wenn ich online bin“ und „Wer mich herausfordern darf“. Solange die App geöffnet ist und du angemeldet bist, weiß der Server, dass du online bist; Leute, mit denen du gespielt hast, sehen, dass du online bist oder wann du zuletzt da warst – außer du schaltest „Zeigen, wenn ich online bin“ aus. Wenn du Mitteilungen erlaubst, speichert der Server das Push-Token und die Sprache deines Geräts und schickt Mitteilungen zu deinen Partien über den Apple Push Notification Service.</p>
+
+    <h3>Wo die Daten liegen</h3>
+    <p>Der Server läuft bei Cloudflare (Workers, D1 und Durable Objects), das die Daten in unserem Auftrag verarbeitet, gemäß der <a href="https://www.cloudflare.com/de-de/privacypolicy/">Datenschutzrichtlinie von Cloudflare</a>. Cloudflare sieht deine IP-Adresse, um Anfragen zuzustellen und Missbrauch zu begrenzen; wir speichern sie nicht. Unsere technischen Anfrage-Protokolle enthalten keine IP-Adressen, Tokens oder Partie-Inhalte und werden 3 Tage aufbewahrt.</p>
 
     <h3>Kinder</h3>
-    <p>Tavtav erhebt von niemandem personenbezogene Daten, auch nicht von Kindern.</p>
+    <p>Beim Offline-Spielen werden von niemandem Daten erhoben. Beim Online-Spielen wird nur das oben Beschriebene gespeichert, und nichts davon wird für Werbung oder Profilbildung genutzt.</p>
 
-    <h3>Deine Rechte</h3>
-    <p>Da der Entwickler keine Daten über dich besitzt, gibt es auf unserer Seite nichts einzusehen, zu berichtigen oder zu löschen. Alle lokalen Daten löschst du, indem du die App löschst; deine Game-Center-Daten verwaltest du in den Einstellungen deines Geräts.</p>
+    <h3>Deine Rechte und dein Konto löschen</h3>
+    <p>Deinen Spielernamen kannst du jederzeit unter Einstellungen → Online-Konto ändern. Um alles zu löschen, was der Server über dich hat, öffne Einstellungen → Online-Konto → Konto löschen: Konto, Name, Anmelde-Verknüpfungen, Sitzungen, Partienliste, Leute-Liste, Einstellungen und Push-Tokens werden sofort gelöscht, und „Mit Apple anmelden“ wird widerrufen. Noch laufende Partien enden als Niederlage, und dein Name wird daraus entfernt. Meldest du dich später wieder an, entsteht ein neues, leeres Konto. Die Daten auf deinem Gerät werden gelöscht, wenn du die App löschst. Für Fragen oder andere Anliegen (Auskunft, Berichtigung): <a href="https://github.com/johannesnorbertwolf/tavlo/issues">eröffne ein Issue auf GitHub</a>.</p>
 
     <h3>Änderungen und Kontakt</h3>
     <p>Ändert sich diese Erklärung, wird die neue Fassung mit neuem Datum auf dieser Seite veröffentlicht. Fragen: <a href="https://github.com/johannesnorbertwolf/tavlo/issues">Issue auf GitHub eröffnen</a>.</p>
@@ -98,46 +110,58 @@
 
   <section id="nl" lang="nl">
     <h2>Privacybeleid</h2>
-    <p class="updated">Laatst bijgewerkt: 25 november 2026</p>
-    <p><strong>Kort gezegd: Tavtav verzamelt geen persoonsgegevens. Niets wat je in de app doet, wordt naar de ontwikkelaar of naar anderen gestuurd – behalve de zetten van online partijen, die via Apples Game Center lopen.</strong></p>
+    <p class="updated">Laatst bijgewerkt: 29 november 2026</p>
+    <p><strong>Kort gezegd: offline verzamelt Tavtav helemaal geen gegevens. Alleen als je online speelt, bewaart onze server een online account (een ID en de spelersnaam die je kiest), je online partijen en, als je meldingen toestaat, een pushtoken. Geen e-mailadres, geen advertenties, geen tracking.</strong></p>
 
-    <h3>Geen account, geen tracking</h3>
-    <p>Tavtav heeft geen gebruikersaccounts, geen advertenties, geen analyse en geen enkele vorm van tracking. De app gebruikt geen SDK's van derden en heeft geen toegang tot je contacten, locatie, camera, microfoon of foto's.</p>
+    <h3>Geen advertenties, geen tracking</h3>
+    <p>Tavtav heeft geen advertenties, geen analyse en geen enkele vorm van tracking, en er wordt niets aan anderen verkocht. De app gebruikt geen SDK's van derden en heeft geen toegang tot je contacten, locatie, camera, microfoon of foto's. Tegen de computer of met z'n tweeën op één apparaat heb je geen account nodig.</p>
 
     <h3>Gegevens op je apparaat</h3>
     <p>Je partijen, opgeslagen spellen, spelgeschiedenis en analyses, statistieken en instellingen worden alleen op je apparaat in de app bewaard. Tavtav uploadt ze nooit. Ze zitten in je apparaatbackups (bijvoorbeeld iCloud-reservekopie) onder de voorwaarden van Apple en worden verwijderd als je de app verwijdert.</p>
 
-    <h3>Online spelen (Game Center)</h3>
-    <p>Als je online speelt, gebruikt Tavtav Apples Game Center. Game Center regelt het inloggen, uitnodigingen, het zoeken naar tegenstanders en meldingen. Voor elke online partij bewaart Tavtav de partij zelf in Game Center: de zetten, de worpen, de stand en welke kleur elke speler speelt (via de anonieme speler-ID van Game Center). Je Game Center-bijnaam is zichtbaar voor je tegenstander. Deze gegevens worden door Apple verwerkt volgens het <a href="https://www.apple.com/nl/legal/privacy/">privacybeleid van Apple</a>; de ontwikkelaar van Tavtav heeft er geen toegang toe. Als je "Online spelen" nooit opent, wordt er niets verstuurd.</p>
+    <h3>Online spelen: je account</h3>
+    <p>Om online te spelen log je in met Apple of met Google. Zij regelen het inloggen volgens hun eigen privacybeleid (<a href="https://www.apple.com/nl/legal/privacy/">Apple</a>, <a href="https://policies.google.com/privacy?hl=nl">Google</a>) en sturen onze server alleen een kenmerk van je account; je wachtwoord krijgen we nooit, en je e-mailadres bewaren we niet. Onze server bewaart: een willekeurige account-ID, het kenmerk van je Apple- of Google-account, de spelersnaam die je kiest (andere spelers zien die en kunnen je erop vinden; tot je er een kiest, wordt de naam die Apple of Google eventueel doorgeeft als suggestie bewaard), wanneer het account is aangemaakt en voor het laatst gebruikt, en inlogsessies (alleen als hash bewaard, ze verlopen 60 dagen na het laatste gebruik). Bij Inloggen met Apple bewaart de server ook een token van Apple, alleen om het inloggen in te trekken als je je account verwijdert.</p>
+
+    <h3>Online spelen: partijen, mensen en meldingen</h3>
+    <p>Voor elke online partij bewaart de server de partij zelf (variant, zetten, worpen, stand en uitslag) en je lijst met partijen. Daarnaast bewaart hij uitnodigingen (die verlopen na 7 dagen), uitdagingen, je lijst met mensen (de spelers met wie je hebt gespeeld, vastgezette, verwijderde of geblokkeerde) en je instellingen "Tonen wanneer ik online ben" en "Wie mij mag uitdagen". Zolang de app open is en je bent ingelogd, weet de server dat je online bent; mensen met wie je hebt gespeeld, zien dat je online bent of wanneer je het laatst online was, tenzij je "Tonen wanneer ik online ben" uitzet. Als je meldingen toestaat, bewaart de server het pushtoken en de taal van je apparaat en stuurt hij meldingen over je partijen via de Apple Push Notification-dienst.</p>
+
+    <h3>Waar de gegevens staan</h3>
+    <p>De server draait bij Cloudflare (Workers, D1 en Durable Objects), dat de gegevens voor ons verwerkt volgens het <a href="https://www.cloudflare.com/nl-nl/privacypolicy/">privacybeleid van Cloudflare</a>. Cloudflare ziet je IP-adres om verzoeken af te leveren en misbruik te beperken; wij bewaren het niet. Onze technische verzoeklogs bevatten geen IP-adressen, tokens of partij-inhoud en worden 3 dagen bewaard.</p>
 
     <h3>Kinderen</h3>
-    <p>Tavtav verzamelt van niemand persoonsgegevens, ook niet van kinderen.</p>
+    <p>Bij offline spelen worden van niemand gegevens verzameld. Bij online spelen wordt alleen bewaard wat hierboven staat, en niets daarvan wordt gebruikt voor advertenties of profilering.</p>
 
-    <h3>Je rechten</h3>
-    <p>Omdat de ontwikkelaar geen gegevens over je heeft, is er aan onze kant niets in te zien, te corrigeren of te verwijderen. Alle lokale gegevens verwijder je door de app te verwijderen; je Game Center-gegevens beheer je in de instellingen van je apparaat.</p>
+    <h3>Je rechten en je account verwijderen</h3>
+    <p>Je spelersnaam kun je altijd wijzigen via Instellingen → Online-account. Om alles te verwijderen wat de server over je heeft, open je Instellingen → Online-account → Account verwijderen: je account, naam, inlogkoppelingen, sessies, partijlijst, lijst met mensen, instellingen en pushtokens worden meteen verwijderd, en Inloggen met Apple wordt ingetrokken. Lopende partijen eindigen als verlies, en je naam wordt eruit verwijderd. Log je later opnieuw in, dan krijg je een nieuw, leeg account. Gegevens op je apparaat verwijder je door de app te verwijderen. Voor vragen of andere verzoeken (inzage, correctie): <a href="https://github.com/johannesnorbertwolf/tavlo/issues">open een issue op GitHub</a>.</p>
 
     <h3>Wijzigingen en contact</h3>
     <p>Als dit beleid verandert, wordt de nieuwe versie met een nieuwe datum op deze pagina gepubliceerd. Vragen: <a href="https://github.com/johannesnorbertwolf/tavlo/issues">open een issue op GitHub</a>.</p>
   </section>
   <section id="el" lang="el">
     <h2>Πολιτική απορρήτου</h2>
-    <p class="updated">Τελευταία ενημέρωση: 25 Νοεμβρίου 2026</p>
-    <p><strong>Με λίγα λόγια: το Tavtav δεν συλλέγει κανένα προσωπικό δεδομένο. Τίποτα από όσα κάνεις στην εφαρμογή δεν στέλνεται στον δημιουργό ή σε οποιονδήποτε άλλο – εκτός από τις κινήσεις των online παρτίδων, που περνούν μέσα από το Game Center της Apple.</strong></p>
+    <p class="updated">Τελευταία ενημέρωση: 29 Νοεμβρίου 2026</p>
+    <p><strong>Με λίγα λόγια: offline, το Tavtav δεν συλλέγει κανένα δεδομένο. Μόνο αν παίξεις online, ο server μας αποθηκεύει έναν online λογαριασμό (ένα αναγνωριστικό και το όνομα παίκτη που διαλέγεις), τις online παρτίδες σου και, αν επιτρέψεις ειδοποιήσεις, ένα push token. Καμία διεύθυνση e-mail, καμία διαφήμιση, καμία παρακολούθηση.</strong></p>
 
-    <h3>Χωρίς λογαριασμό, χωρίς παρακολούθηση</h3>
-    <p>Το Tavtav δεν έχει λογαριασμούς χρηστών, διαφημίσεις, αναλυτικά στοιχεία ή οποιαδήποτε μορφή παρακολούθησης. Δεν χρησιμοποιεί SDK τρίτων και δεν έχει πρόσβαση στις επαφές, την τοποθεσία, την κάμερα, το μικρόφωνο ή τις φωτογραφίες σου.</p>
+    <h3>Χωρίς διαφημίσεις, χωρίς παρακολούθηση</h3>
+    <p>Το Tavtav δεν έχει διαφημίσεις, αναλύσεις χρήσης ή παρακολούθηση οποιουδήποτε είδους, και τίποτα δεν πωλείται σε κανέναν. Δεν χρησιμοποιεί SDK τρίτων και δεν έχει πρόσβαση στις επαφές, την τοποθεσία, την κάμερα, το μικρόφωνο ή τις φωτογραφίες σου. Για να παίξεις με τον υπολογιστή ή με φίλο στην ίδια συσκευή δεν χρειάζεσαι λογαριασμό.</p>
 
     <h3>Δεδομένα στη συσκευή σου</h3>
     <p>Οι παρτίδες σου, τα αποθηκευμένα παιχνίδια, το ιστορικό και οι αναλύσεις, τα στατιστικά και οι ρυθμίσεις αποθηκεύονται μόνο στη συσκευή σου, μέσα στην εφαρμογή. Το Tavtav δεν τα ανεβάζει ποτέ. Περιλαμβάνονται στα αντίγραφα ασφαλείας της συσκευής σου (π.χ. αντίγραφο iCloud) με τους όρους της Apple και διαγράφονται όταν διαγράψεις την εφαρμογή.</p>
 
-    <h3>Online παιχνίδι (Game Center)</h3>
-    <p>Αν παίξεις online, το Tavtav χρησιμοποιεί το Game Center της Apple. Το Game Center αναλαμβάνει τη σύνδεση, τις προσκλήσεις, την εύρεση αντιπάλου και τις ειδοποιήσεις. Για κάθε online παρτίδα, το Tavtav αποθηκεύει την ίδια την παρτίδα στο Game Center: τις κινήσεις, τις ζαριές, το σκορ και ποιο χρώμα παίζει κάθε παίκτης (μέσω του ανώνυμου αναγνωριστικού παίκτη του Game Center). Το ψευδώνυμό σου στο Game Center εμφανίζεται στον αντίπαλό σου. Αυτά τα δεδομένα τα επεξεργάζεται η Apple σύμφωνα με την <a href="https://www.apple.com/gr/legal/privacy/">Πολιτική απορρήτου της Apple</a>· ο δημιουργός του Tavtav δεν έχει πρόσβαση σε αυτά. Αν δεν ανοίξεις ποτέ το «Παίξε online», δεν στέλνεται τίποτα.</p>
+    <h3>Online παιχνίδι: ο λογαριασμός σου</h3>
+    <p>Για να παίξεις online συνδέεσαι με Apple ή με Google. Αυτές αναλαμβάνουν τη σύνδεση σύμφωνα με τις δικές τους πολιτικές απορρήτου (<a href="https://www.apple.com/gr/legal/privacy/">Apple</a>, <a href="https://policies.google.com/privacy?hl=el">Google</a>) και στέλνουν στον server μας μόνο ένα αναγνωριστικό του λογαριασμού σου· τον κωδικό σου δεν τον λαμβάνουμε ποτέ και δεν αποθηκεύουμε τη διεύθυνση e-mail σου. Ο server μας αποθηκεύει: ένα τυχαίο αναγνωριστικό λογαριασμού, το αναγνωριστικό του λογαριασμού σου στην Apple ή στη Google, το όνομα παίκτη που διαλέγεις (οι άλλοι παίκτες το βλέπουν και σε βρίσκουν με αυτό· μέχρι να διαλέξεις, το όνομα που τυχόν δίνει η Apple ή η Google κρατιέται ως πρόταση), πότε δημιουργήθηκε και πότε χρησιμοποιήθηκε τελευταία φορά ο λογαριασμός, και τις συνεδρίες σύνδεσης (αποθηκεύονται μόνο ως hash και λήγουν 60 ημέρες μετά την τελευταία χρήση). Για τη Σύνδεση με Apple ο server κρατά επίσης ένα token της Apple, μόνο για να ανακαλέσει τη σύνδεση όταν διαγράψεις τον λογαριασμό σου.</p>
+
+    <h3>Online παιχνίδι: παρτίδες, άνθρωποι και ειδοποιήσεις</h3>
+    <p>Για κάθε online παρτίδα ο server αποθηκεύει την ίδια την παρτίδα (παραλλαγή, κινήσεις, ζαριές, σκορ και αποτέλεσμα) και τη λίστα των παρτίδων σου. Επίσης αποθηκεύει προσκλήσεις (λήγουν μετά από 7 ημέρες), προκλήσεις, τη λίστα με τους ανθρώπους σου (τους παίκτες με τους οποίους έχεις παίξει, καρφιτσωμένους, αφαιρεμένους ή αποκλεισμένους) και τις ρυθμίσεις σου «Να φαίνεται πότε είμαι συνδεδεμένος» και «Ποιος μπορεί να με προκαλεί». Όσο η εφαρμογή είναι ανοιχτή και είσαι συνδεδεμένος, ο server ξέρει ότι είσαι online· οι άνθρωποι με τους οποίους έχεις παίξει βλέπουν ότι είσαι online ή πότε ήσουν τελευταία φορά, εκτός αν απενεργοποιήσεις το «Να φαίνεται πότε είμαι συνδεδεμένος». Αν επιτρέψεις ειδοποιήσεις, ο server αποθηκεύει το push token και τη γλώσσα της συσκευής σου και στέλνει ειδοποιήσεις για τις παρτίδες σου μέσω της υπηρεσίας Apple Push Notification.</p>
+
+    <h3>Πού βρίσκονται τα δεδομένα</h3>
+    <p>Ο server λειτουργεί στην Cloudflare (Workers, D1 και Durable Objects), η οποία επεξεργάζεται τα δεδομένα για λογαριασμό μας σύμφωνα με την <a href="https://www.cloudflare.com/privacypolicy/">Πολιτική απορρήτου της Cloudflare</a>. Η Cloudflare βλέπει τη διεύθυνση IP σου για να παραδίδει τα αιτήματα και να περιορίζει την κατάχρηση· εμείς δεν την αποθηκεύουμε. Τα τεχνικά αρχεία καταγραφής αιτημάτων δεν περιέχουν διευθύνσεις IP, tokens ή περιεχόμενο παρτίδων και κρατιούνται 3 ημέρες.</p>
 
     <h3>Παιδιά</h3>
-    <p>Το Tavtav δεν συλλέγει προσωπικά δεδομένα από κανέναν, ούτε από παιδιά.</p>
+    <p>Στο offline παιχνίδι δεν συλλέγονται δεδομένα από κανέναν. Στο online παιχνίδι αποθηκεύονται μόνο όσα περιγράφονται παραπάνω, και τίποτα δεν χρησιμοποιείται για διαφημίσεις ή δημιουργία προφίλ.</p>
 
-    <h3>Τα δικαιώματά σου</h3>
-    <p>Επειδή ο δημιουργός δεν διατηρεί δεδομένα για σένα, δεν υπάρχει τίποτα να δεις, να διορθώσεις ή να διαγράψεις από τη δική μας πλευρά. Όλα τα τοπικά δεδομένα διαγράφονται μαζί με την εφαρμογή· τα δεδομένα του Game Center τα διαχειρίζεσαι από τις Ρυθμίσεις της συσκευής σου.</p>
+    <h3>Τα δικαιώματά σου και διαγραφή λογαριασμού</h3>
+    <p>Μπορείς να αλλάξεις το όνομα παίκτη σου όποτε θέλεις στις Ρυθμίσεις → Λογαριασμός online. Για να διαγράψεις όλα όσα έχει ο server για σένα, άνοιξε Ρυθμίσεις → Λογαριασμός online → Διαγραφή λογαριασμού: ο λογαριασμός, το όνομα, οι συνδέσεις, οι συνεδρίες, η λίστα παρτίδων, η λίστα ανθρώπων, οι ρυθμίσεις και τα push tokens διαγράφονται αμέσως, και η Σύνδεση με Apple ανακαλείται. Οι παρτίδες που είναι σε εξέλιξη λήγουν ως ήττα και το όνομά σου αφαιρείται από αυτές. Αν συνδεθείς ξανά αργότερα, δημιουργείται ένας νέος, άδειος λογαριασμός. Τα δεδομένα στη συσκευή σου διαγράφονται μαζί με την εφαρμογή. Για ερωτήσεις ή άλλα αιτήματα (πρόσβαση, διόρθωση): <a href="https://github.com/johannesnorbertwolf/tavlo/issues">άνοιξε ένα issue στο GitHub</a>.</p>
 
     <h3>Αλλαγές και επικοινωνία</h3>
     <p>Αν αλλάξει αυτή η πολιτική, η νέα έκδοση θα δημοσιευτεί σε αυτή τη σελίδα με νέα ημερομηνία. Ερωτήσεις: <a href="https://github.com/johannesnorbertwolf/tavlo/issues">άνοιξε ένα issue στο GitHub</a>.</p>
@@ -145,23 +169,29 @@
 
   <section id="fa" lang="fa" dir="rtl">
     <h2>سیاست حریم خصوصی</h2>
-    <p class="updated">آخرین به‌روزرسانی: ۲۵ نوامبر ۲۰۲۶</p>
-    <p><strong>به‌طور خلاصه: <span dir="ltr">Tavtav</span> هیچ داده‌ی شخصی‌ای جمع‌آوری نمی‌کند. هیچ‌کدام از کارهایی که در برنامه انجام می‌دهی برای سازنده یا هیچ‌کس دیگری فرستاده نمی‌شود – به‌جز حرکت‌های بازی‌های آنلاین که از طریق <span dir="ltr">Game Center</span> اپل منتقل می‌شوند.</strong></p>
+    <p class="updated">آخرین به‌روزرسانی: ۲۹ نوامبر ۲۰۲۶</p>
+    <p><strong>به‌طور خلاصه: <span dir="ltr">Tavtav</span> در حالت آفلاین هیچ داده‌ای جمع‌آوری نمی‌کند. فقط اگر آنلاین بازی کنی، سرور ما یک حساب آنلاین (یک شناسه و نام بازیکنی که خودت انتخاب می‌کنی)، بازی‌های آنلاینت و، اگر اعلان‌ها را اجازه بدهی، یک توکن اعلان را نگه می‌دارد. بدون نشانی ایمیل، بدون تبلیغات، بدون ردیابی.</strong></p>
 
-    <h3>بدون حساب کاربری، بدون ردیابی</h3>
-    <p><span dir="ltr">Tavtav</span> حساب کاربری، تبلیغات، ابزار تحلیل یا هیچ نوع ردیابی ندارد. از کیت‌های نرم‌افزاری شخص ثالث استفاده نمی‌کند و به مخاطبین، موقعیت مکانی، دوربین، میکروفون یا عکس‌هایت دسترسی ندارد.</p>
+    <h3>بدون تبلیغات، بدون ردیابی</h3>
+    <p><span dir="ltr">Tavtav</span> هیچ تبلیغ، تحلیل آماری یا ردیابی‌ای ندارد و هیچ داده‌ای به کسی فروخته نمی‌شود. از هیچ <span dir="ltr">SDK</span> شخص ثالثی استفاده نمی‌کند و به مخاطبان، موقعیت مکانی، دوربین، میکروفون یا عکس‌هایت دسترسی ندارد. برای بازی با رایانه یا با یک دوست روی یک دستگاه به حساب کاربری نیازی نیست.</p>
 
     <h3>داده‌های روی دستگاه تو</h3>
     <p>بازی‌ها، بازی‌های ذخیره‌شده، تاریخچه و تحلیل‌ها، آمار و تنظیماتت فقط روی دستگاه خودت و داخل برنامه نگه‌داری می‌شوند. <span dir="ltr">Tavtav</span> هرگز آن‌ها را بارگذاری نمی‌کند. این داده‌ها طبق شرایط اپل در نسخه‌های پشتیبان دستگاهت (مثلاً پشتیبان <span dir="ltr">iCloud</span>) قرار می‌گیرند و با حذف برنامه پاک می‌شوند.</p>
 
-    <h3>بازی آنلاین (<span dir="ltr">Game Center</span>)</h3>
-    <p>اگر آنلاین بازی کنی، <span dir="ltr">Tavtav</span> از <span dir="ltr">Game Center</span> اپل استفاده می‌کند. <span dir="ltr">Game Center</span> ورود، دعوت‌ها، پیدا کردن حریف و اعلان‌ها را انجام می‌دهد. برای هر بازی آنلاین، <span dir="ltr">Tavtav</span> خودِ بازی را در <span dir="ltr">Game Center</span> ذخیره می‌کند: حرکت‌ها، تاس‌ها، امتیاز و اینکه هر بازیکن با کدام رنگ بازی می‌کند (با شناسه‌ی ناشناس بازیکن در <span dir="ltr">Game Center</span>). نام مستعار تو در <span dir="ltr">Game Center</span> به حریفت نشان داده می‌شود. این داده‌ها را اپل طبق <a href="https://www.apple.com/legal/privacy/">سیاست حریم خصوصی اپل</a> پردازش می‌کند و سازنده‌ی <span dir="ltr">Tavtav</span> به آن‌ها دسترسی ندارد. اگر هرگز «بازی آنلاین» را باز نکنی، چیزی فرستاده نمی‌شود.</p>
+    <h3>بازی آنلاین: حساب تو</h3>
+    <p>برای بازی آنلاین با <span dir="ltr">Apple</span> یا <span dir="ltr">Google</span> وارد می‌شوی. ورود را آن‌ها طبق سیاست حریم خصوصی خودشان انجام می‌دهند (<a href="https://www.apple.com/legal/privacy/"><span dir="ltr">Apple</span></a>، <a href="https://policies.google.com/privacy?hl=fa"><span dir="ltr">Google</span></a>) و فقط یک شناسه‌ی حسابت را به سرور ما می‌فرستند؛ ما هرگز رمز عبورت را دریافت نمی‌کنیم و نشانی ایمیلت را ذخیره نمی‌کنیم. سرور ما این‌ها را نگه می‌دارد: یک شناسه‌ی تصادفی حساب، شناسه‌ی حساب <span dir="ltr">Apple</span> یا <span dir="ltr">Google</span> تو، نام بازیکنی که انتخاب می‌کنی (بازیکنان دیگر آن را می‌بینند و می‌توانند تو را با آن پیدا کنند؛ تا وقتی نامی انتخاب نکرده‌ای، نامی که <span dir="ltr">Apple</span> یا <span dir="ltr">Google</span> احتمالاً می‌فرستد به‌عنوان پیشنهاد نگه داشته می‌شود)، زمان ساخت و آخرین استفاده از حساب، و نشست‌های ورود (فقط به‌صورت هش ذخیره می‌شوند و ۶۰ روز پس از آخرین استفاده منقضی می‌شوند). برای ورود با <span dir="ltr">Apple</span>، سرور یک توکن از <span dir="ltr">Apple</span> هم نگه می‌دارد که فقط برای لغو ورود هنگام حذف حسابت به کار می‌رود.</p>
+
+    <h3>بازی آنلاین: بازی‌ها، آدم‌ها و اعلان‌ها</h3>
+    <p>برای هر بازی آنلاین، سرور خودِ بازی (نوع بازی، حرکت‌ها، تاس‌ها، امتیاز و نتیجه) و فهرست بازی‌هایت را نگه می‌دارد. همچنین دعوت‌ها (پس از ۷ روز منقضی می‌شوند)، چالش‌ها، فهرست آدم‌هایت (بازیکنانی که با آن‌ها بازی کرده‌ای، سنجاق‌شده‌ها، حذف‌شده‌ها یا مسدودشده‌ها) و تنظیمات «نشان بده کی آنلاینم» و «چه کسی می‌تواند دعوتم کند» را ذخیره می‌کند. تا وقتی برنامه باز است و وارد شده‌ای، سرور می‌داند که آنلاینی؛ کسانی که با آن‌ها بازی کرده‌ای می‌بینند که آنلاینی یا آخرین بار کی آنلاین بوده‌ای، مگر اینکه «نشان بده کی آنلاینم» را خاموش کنی. اگر اعلان‌ها را اجازه بدهی، سرور توکن اعلان و زبان دستگاهت را نگه می‌دارد و اعلان‌های مربوط به بازی‌هایت را از طریق سرویس اعلان <span dir="ltr">Apple</span> می‌فرستد.</p>
+
+    <h3>داده‌ها کجا هستند</h3>
+    <p>سرور روی <span dir="ltr">Cloudflare</span> اجرا می‌شود (<span dir="ltr">Workers</span>، <span dir="ltr">D1</span> و <span dir="ltr">Durable Objects</span>) که داده‌ها را از طرف ما و طبق <a href="https://www.cloudflare.com/privacypolicy/">سیاست حریم خصوصی <span dir="ltr">Cloudflare</span></a> پردازش می‌کند. <span dir="ltr">Cloudflare</span> نشانی <span dir="ltr">IP</span> تو را برای رساندن درخواست‌ها و محدود کردن سوءاستفاده می‌بیند؛ ما آن را ذخیره نمی‌کنیم. گزارش‌های فنی درخواست‌های ما هیچ نشانی <span dir="ltr">IP</span>، توکن یا محتوای بازی ندارند و ۳ روز نگه داشته می‌شوند.</p>
 
     <h3>کودکان</h3>
-    <p><span dir="ltr">Tavtav</span> از هیچ‌کس، از جمله کودکان، داده‌ی شخصی جمع‌آوری نمی‌کند.</p>
+    <p>در بازی آفلاین از هیچ‌کس داده‌ای جمع‌آوری نمی‌شود. در بازی آنلاین فقط همان چیزهایی که در بالا آمده ذخیره می‌شود و هیچ‌کدام برای تبلیغات یا ساختن پروفایل به کار نمی‌رود.</p>
 
-    <h3>حقوق تو</h3>
-    <p>چون سازنده هیچ داده‌ای درباره‌ی تو ندارد، چیزی برای دیدن، اصلاح یا حذف در سمت ما وجود ندارد. همه‌ی داده‌های محلی با حذف برنامه پاک می‌شوند و داده‌های <span dir="ltr">Game Center</span> را می‌توانی در تنظیمات دستگاهت مدیریت کنی.</p>
+    <h3>حقوق تو و حذف حساب</h3>
+    <p>نام بازیکنت را هر وقت بخواهی در تنظیمات ← حساب آنلاین تغییر می‌دهی. برای حذف همه‌ی چیزهایی که سرور درباره‌ی تو دارد، تنظیمات ← حساب آنلاین ← حذف حساب را باز کن: حساب، نام، پیوندهای ورود، نشست‌ها، فهرست بازی‌ها، فهرست آدم‌ها، تنظیمات و توکن‌های اعلان فوراً حذف می‌شوند و ورود با <span dir="ltr">Apple</span> لغو می‌شود. بازی‌های در جریان با باخت تمام می‌شوند و نامت از آن‌ها حذف می‌شود. اگر بعداً دوباره وارد شوی، یک حساب تازه و خالی ساخته می‌شود. داده‌های روی دستگاهت با حذف برنامه پاک می‌شوند. برای پرسش‌ها یا درخواست‌های دیگر (دسترسی، اصلاح): <a href="https://github.com/johannesnorbertwolf/tavlo/issues">یک <span dir="ltr">issue</span> در <span dir="ltr">GitHub</span> باز کن</a>.</p>
 
     <h3>تغییرات و تماس</h3>
     <p>اگر این سیاست تغییر کند، نسخه‌ی جدید با تاریخ جدید در همین صفحه منتشر می‌شود. پرسش‌ها: <a href="https://github.com/johannesnorbertwolf/tavlo/issues">در <span dir="ltr">GitHub</span> یک <span dir="ltr">issue</span> باز کن</a>.</p>
