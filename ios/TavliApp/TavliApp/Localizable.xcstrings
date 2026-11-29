@@ -261,35 +261,6 @@
     "%@ blunders" : {
 
     },
-    "%@ changed the shared dice." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ hat die gemeinsamen Würfel geändert."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: άλλαξαν τα κοινά ζάρια."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ تاس‌های مشترک را تغییر داد."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ heeft de gedeelde dobbelstenen aangepast."
-          }
-        }
-      }
-    },
     "%@ gives up this game?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6950,35 +6921,6 @@
         }
       }
     },
-    "Match length" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partielänge"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Διάρκεια αγώνα"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "طول مسابقه"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wedstrijdlengte"
-          }
-        }
-      }
-    },
     "May bear off with a higher die than needed, from the farthest checker (as in standard Plakoto). A big advantage." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7726,34 +7668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen verbinding met de server. Controleer je internetverbinding en probeer het opnieuw."
-          }
-        }
-      }
-    },
-    "No games in progress. Invite a friend to start one." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine laufenden Partien. Lade einen Freund ein, um eine zu starten."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δεν υπάρχουν παρτίδες σε εξέλιξη. Κάλεσε έναν φίλο για να ξεκινήσετε μία."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بازی در جریانی نداری. یک دوست را دعوت کن تا بازی را شروع کنید."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen lopende partijen. Nodig een vriend uit om er een te starten."
           }
         }
       }
@@ -10556,63 +10470,6 @@
         }
       }
     },
-    "Sign in to Game Center to invite a friend and play online." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich bei Game Center an, um einen Freund einzuladen und online zu spielen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Συνδέσου στο Game Center για να καλέσεις φίλο και να παίξεις online."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "برای دعوت از دوستت و بازی آنلاین، وارد Game Center شو."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meld je aan bij Game Center om een vriend uit te nodigen en online te spelen."
-          }
-        }
-      }
-    },
-    "Sign in to Game Center to play online." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich bei Game Center an, um online zu spielen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Συνδέσου στο Game Center για να παίξεις online."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "برای بازی آنلاین وارد Game Center شو."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log in bij Game Center om online te spelen."
-          }
-        }
-      }
-    },
     "Sign in to play online" : {
       "localizations" : {
         "de" : {
@@ -10666,35 +10523,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Log in op je online-account om mee te doen met de partij van je vriend."
-          }
-        }
-      }
-    },
-    "Sign in to your online account to play through the server." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich bei deinem Online-Konto an, um über den Server zu spielen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Συνδέσου στον λογαριασμό σου online για να παίξεις μέσω του διακομιστή."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "برای بازی از طریق سرور، وارد حساب آنلاینت شو."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log in op je online-account om via de server te spelen."
           }
         }
       }
@@ -11906,35 +11734,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De server is nu niet bereikbaar. Probeer het later opnieuw."
-          }
-        }
-      }
-    },
-    "The shared dice were updated." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die gemeinsamen Würfel wurden aktualisiert."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Τα κοινά ζάρια ενημερώθηκαν."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تاس‌های مشترک به‌روز شدند."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De gedeelde dobbelstenen zijn bijgewerkt."
           }
         }
       }
@@ -13497,34 +13296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je account is verwijderd."
-          }
-        }
-      }
-    },
-    "Your games" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Partien"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Οι παρτίδες σου"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بازی‌های تو"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jouw partijen"
           }
         }
       }

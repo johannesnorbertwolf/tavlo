@@ -3,19 +3,16 @@ import Combine
 import UIKit
 import TavliEngine
 
-/// Online play through our own server (#286, lobby/invites/push #287), behind the developer
-/// switch "Play online via the server" (Settings → Online account, developer tools on); Game
-/// Center stays the default path until #288. Invite links and pushes are server-only, so
-/// they open this lobby whatever the switch says (`routedHere`).
+/// Online play through our own server (#286, lobby/invites/push #287) — the only online
+/// mode since #288 (Game Center removed). "Play Online", invite links and tapped pushes all
+/// open this lobby.
 ///
-/// The app-side twin of `GameKitCoordinator`: per signed-in account it owns the engine's
+/// Per signed-in account it owns the engine's
 /// `ServerMatchService` (HTTPS + WebSocket over the `AuthClient`), an `OnlineMatchController`
 /// and a `ServerLobby` (list, invites, auto-match, row actions — all logic in the engine);
 /// it keeps the device's push token registered and routes invite links + tapped pushes.
 @MainActor
 final class ServerOnlineCoordinator: ObservableObject {
-    static let switchKey = "debug.onlineViaServer"
-
     /// The lobby of the signed-in account (nil while signed out).
     @Published private(set) var lobby: ServerLobby?
     /// The controller for the current account's service (rebuilt on sign-in changes).
@@ -31,8 +28,6 @@ final class ServerOnlineCoordinator: ObservableObject {
     @Published var pendingIncomingMatchID: String?
     /// An invite code from a link (or typed elsewhere), waiting for the lobby to show it.
     @Published var pendingJoinCode: String?
-    /// An invite link or a tapped push opened the online screen (whatever the switch says).
-    @Published private(set) var routedHere = false
 
     private(set) var service: ServerMatchService?
     private var serviceAccountID: String?
@@ -47,8 +42,8 @@ final class ServerOnlineCoordinator: ObservableObject {
     /// Token last registered for which account (avoid re-sending on every rebuild).
     private var registeredToken: (token: String, account: String)?
 
-    /// Inert (no account observation, no network) until the server lobby first appears or a
-    /// link / push routes here.
+    /// Inert (no account observation, no network) until `activate()` (at launch, from the
+    /// root view) or a link / push routes here.
     init() {
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -154,14 +149,12 @@ final class ServerOnlineCoordinator: ObservableObject {
     func handle(url: URL) -> Bool {
         guard let code = InviteCode.fromLink(url) else { return false }
         pendingJoinCode = code
-        routedHere = true
         activate()
         return true
     }
 
     /// A push was tapped: open its match (after sign-in if needed).
     func openFromPush(matchID: String) {
-        routedHere = true
         activate()
         if let lobby {
             Task { await lobby.open(matchID: matchID) }
@@ -172,7 +165,6 @@ final class ServerOnlineCoordinator: ObservableObject {
 
     /// #301: a challenge notification was tapped (not its buttons): the lobby shows its card.
     func showIncoming(matchID: String) {
-        routedHere = true
         pendingIncomingMatchID = matchID
         activate()
         if let people {
@@ -205,19 +197,12 @@ final class ServerOnlineCoordinator: ObservableObject {
     /// Accept an incoming challenge from the root card: the online screen opens with the match.
     func acceptIncoming(_ challenge: IncomingChallenge) {
         guard let people else { return }
-        routedHere = true
         Task { await people.accept(challenge) }
     }
 
-    /// Show the server lobby whatever the developer switch says (DEBUG launch arguments).
+    /// Show the server lobby (DEBUG launch arguments).
     func showLobby() {
-        routedHere = true
         activate()
-    }
-
-    /// The online screen closed.
-    func didExit() {
-        routedHere = false
     }
 
     // MARK: Lobby

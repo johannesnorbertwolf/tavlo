@@ -483,7 +483,7 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
     (`GameOverCard.swift`), so they look identical — see below.
   - **Winner wording** comes from one `WinnerNaming(localColor:opponentName:)` built by
     `GameView.naming` and used by every overlay and `TurnIndicatorView`: vs the AI "You win" /
-    "Computer wins", online "You win" / "`<opponent>` wins" (Game Center name), two-player
+    "Computer wins", online "You win" / "`<opponent>` wins" (the online opponent's name), two-player
     "White wins" / "Red wins"; `doubleTitle` adds "a double game". (Tournament keeps its German
     verdict.)
   - **Review gating:** `hasReviewableMoves` (any ply in `session.history` with half-moves) — a
@@ -1032,7 +1032,7 @@ too), and `match.recordGame(winner:points:)`.
     `GameView` over an in-memory one-device match (`DebugOnlineService`: every write succeeds; you =
     White on turn vs "Alex", best of 3, house Plakoto unless `-debugOnlineDiceVariant <id>`), with
     the real `OnlineMatchController` + value net, so the shared-dice tag, the card and weighted rolls
-    can be checked without Game Center. `-debugOnlineDiceLevel N` (−4…4 from your side) sets the dice
+    can be checked without the server. `-debugOnlineDiceLevel N` (−4…4 from your side) sets the dice
     first, `-debugOnlineDiceCard` opens the card over the game. Nothing is saved or sent.
   - **`-debugHandicapBearOff`** (#236, `#if DEBUG` only, checked first): you (White) vs the
     computer in a handicap game (you: head start 2, rerolls 2, hints 3; computer: moderate weighted
@@ -1408,8 +1408,7 @@ only when a handicap is active / exists.
   drag (VoiceOver adjust) commits at once; a change from the other device moves the draft unless
   you are dragging. `ControlsView` shows no reroll/hint row for an online session (it has neither;
   `session.recordsDiceWeighting`). Strings: `ios/scripts/add_online_dice_strings.py` (de/nl/el/fa;
-  the two GameKit exchange push keys "%@ changed the shared dice." / "The shared dice were
-  updated." are `extractionState: manual`). Checked (DEBUG `-debugOnlineDice`, see
+  the two Game Center exchange push keys were removed with GameKit, #288). Checked (DEBUG `-debugOnlineDice`, see
   `DebugOnlineDice.swift`) on an iPhone 17 Pro light + dark and an iPad Pro 13" light.
 
 ## Localization (`Localizable.xcstrings`)
@@ -1470,17 +1469,17 @@ when cleaning stale keys). Greek push/lobby lines avoid gendered articles before
 
 ## ServerLobbyView.swift (#286; the real lobby #287)
 
-Online play through our server: shown behind the developer switch (Settings → Online account →
-"Play online via the server") and whenever an invite link or a tapped push leads there
-(`ServerOnlineCoordinator.routedHere`, whatever the switch says). Presentation only over the
+Online play through our server — the only online mode since #288 (Game Center removed): Play
+Online, an invite link or a tapped push all lead here. Presentation only over the
 coordinator and the engine's `ServerLobby`.
 
 - **`ServerOnlineRootView`** → `ServerOnlineContent`: the controller's `session` → the shared
   `OnlineGameView`, else `ServerLobbyPage`.
 - **`ServerLobbyPage`**: page colour; header (Back · account button → `AccountView` sheet) and
-  the "Play Online" wordmark inside the list; signed out → card "Sign in to your online account
-  to play through the server." (or "…to join your friend’s game." while a link waits) + Online
-  account. One `.sheet(item:)` for `ServerLobbySheet` (`account`, `newMatch`, `join(code:)`,
+  the "Play Online" wordmark inside the list; signed out → `LobbySignIn`: the sign-in card itself
+  (`OnlineSignInCard` = Sign in with Apple / Google, #288), with "Sign in to your online account
+  to join your friend’s game." above it while a link waits; a spinner between sign-in and the
+  lobby being built; no server configured → "The online server isn't available yet." One `.sheet(item:)` for `ServerLobbySheet` (`account`, `newMatch`, `join(code:)`,
   `invite(InviteShare)`); a pending link code (`coordinator.pendingJoinCode`) opens the join
   sheet once signed in.
 - **`ServerLobbyList`**: a plain `List` (for swipe actions) styled as the Caramel column
@@ -1630,7 +1629,7 @@ migration, and styles dark segmented controls. **Appearance (#191):** the app fo
 appearance by default; Settings → Display → *Appearance* (System / Light / Dark) overrides it.
 `AppearanceOverride` reads the `@AppStorage` key and sets every window's
 `overrideUserInterfaceStyle` (`.unspecified` for System) on appear and on change — a
-window-level override (not `.preferredColorScheme`) so sheets, alerts and Game Center's own
+window-level override (not `.preferredColorScheme`) so sheets, alerts and system
 controllers follow it too and System restores cleanly. (Until #191 the app was light-only:
 `.preferredColorScheme(.light)` + `UIUserInterfaceStyle = Light` in `Info.plist`; both are gone.)
 **#287:** `@UIApplicationDelegateAdaptor(AppDelegate.self)` (`Online/PushRegistrar.swift`) —

@@ -1,4 +1,4 @@
-# App Store listing — Tavtav v1 (#184)
+# App Store listing — Tavtav (v1 #184; 1.0.2 #288)
 
 Draft texts for App Store Connect, one section per locale. Limits (App Store Connect): name ≤ 30,
 subtitle ≤ 30, promotional text ≤ 170, keywords ≤ 100 (comma-separated, no spaces after commas),
@@ -9,8 +9,8 @@ Greek needs a native-speaker check, like the in-app texts.
 
 **Listing rules (decided 2026-11-23):**
 - No cultural-insider claims: describe the games, not the culture.
-- Values first: free, open source (AGPL-3.0, public repo), no ads, no tracking, no account, online
-  or offline.
+- Values first: free, open source (AGPL-3.0, public repo), no ads, no tracking, online or offline;
+  an account only for online play (since 1.0.2, #288).
 - Handicaps stay out of the listing while they are experimental.
 - The drill leads the LEARN list.
 - Language order: English, Greek, German, Dutch.
@@ -31,15 +31,110 @@ Greek needs a native-speaker check, like the in-app texts.
 | Marketing URL | https://johannesnorbertwolf.github.io/tavlo/ |
 | Privacy policy URL | https://johannesnorbertwolf.github.io/tavlo/privacy.html |
 | Copyright | `2026` + the name on the developer account (filled in at submission) |
-| Game Center | On (online play is turn-based Game Center matches) |
+| Game Center | **Off** since 1.0.2 (#288): untick Game Center for the 1.0.2 version in App Store Connect. Online play runs on our own server. |
+| Sign in with Apple | On (capability in the App ID; online play only) |
 
-**Notes for App Review** (English only):
+**Notes for App Review** (English only, 1.0.2):
 
-> Tavtav is a free backgammon app for the three Greek variants (Plakoto, Fevga, Portes). No account
-> or login is needed. Everything except "Play Online" works offline against an on-device neural
-> network. "Play Online" uses Game Center turn-based matches: sign in to Game Center, tap
-> "Invite a friend" and send the invite to a second Game Center account, or use auto-match. The
-> post-game review and drill are reached from the game-over screen ("Review").
+> Tavtav is a free backgammon app for the three Greek variants (Plakoto, Fevga, Portes).
+> Everything except "Play Online" works offline against an on-device neural network, with no
+> account.
+>
+> What changed in 1.0.2: Game Center was removed. Online play now runs on our own server and
+> needs an account: Sign in with Apple or Sign in with Google. You can use your own Apple ID; we
+> store only an account ID and the player name you choose (no e-mail address).
+>
+> To test online play on two devices:
+> 1. Device A: tap "Play Online", sign in with Apple, choose a name (for example "Alex").
+> 2. Device B: tap "Play Online", sign in with a second Apple ID or Google, choose a name ("Sam").
+> 3. On A: "New game" → "Find player", type "Sam", tap the name to send a challenge (or tap
+>    "Invite a friend" and open the link on B). On B, accept the challenge. A moves, B sees the
+>    moves live.
+>
+> With one device: on "Play Online" tap "New game" → "Invite a friend". The sheet shows a link and
+> a 6-character code; open the link on any second iPhone/iPad with Tavtav (or enter the code with
+> "Join with a code") and play the game against yourself. "Random opponent" also starts a game
+> with the next player who looks for one.
+>
+> Account deletion: Settings (gear on the start screen) → "Online account" → "Delete account".
+> It deletes the account, its name, matches, device tokens and Apple sign-in token at once.
+>
+> The post-game review and drill are reached from the game-over screen ("Review").
+
+**App Privacy** (App Store Connect → App Privacy, 1.0.2; what the server stores: `server/migrations/`,
+`server/REFERENCE.md` "Accounts", "Logs"):
+
+- Tracking: **No**, the app does not track. No third-party SDKs, no ads, no analytics.
+- Data collected, all **linked to the user**, purpose **App Functionality** only:
+  - **Identifiers → User ID**: the server's account ID, plus the Apple / Google account
+    identifier (`sub`) the account is signed in with.
+  - **Contact Info → Name**: the player name the user chooses (shown to other players).
+  - **User Content → Gameplay Content**: online matches (moves, dice, results), invites,
+    challenges, the people list (pinned / removed / blocked players) and the "show when I'm
+    online" / "who can challenge me" settings.
+- **Not collected**: e-mail address (never stored), contacts, location, payment, browsing,
+  analytics, crash data.
+- Judgment calls, answered **No** / not declared: the APNs push token (used only to deliver this
+  app's notifications, deleted with the account), online presence and "last seen" time
+  (computed for the people list, not retained beyond the account), session tokens (stored hashed),
+  Apple's refresh token (kept only to revoke Sign in with Apple on deletion), and Cloudflare
+  request logs (no IPs, tokens or payloads; kept 3 days).
+- Account deletion in the app: Settings → Online account → Delete account (App Review 5.1.1(v)).
+
+### What's new in 1.0.2
+
+Paste into "What's New in This Version" (≤ 4000 characters). App Store Connect has no Persian
+localization (see the rules above); the fa text is for the website / release notes.
+
+**en**
+```
+Online play now runs on our own server, no Game Center needed.
+• Sign in with Apple or Google
+• Choose your name and find friends by theirs
+• Recent opponents first: challenge them with one tap
+• See who's online
+Games started in Game Center can't be continued in this version.
+```
+
+**de**
+```
+Online spielst du jetzt über unseren eigenen Server, ganz ohne Game Center.
+• Anmelden mit Apple oder Google
+• Wähle deinen Namen und finde Freunde über ihren
+• Letzte Gegner zuerst: fordere sie mit einem Tipp heraus
+• Sieh, wer gerade online ist
+In Game Center begonnene Partien lassen sich in dieser Version nicht fortsetzen.
+```
+
+**nl**
+```
+Online spelen gaat nu via onze eigen server, zonder Game Center.
+• Inloggen met Apple of Google
+• Kies je naam en vind vrienden op hun naam
+• Recente tegenstanders bovenaan: daag ze uit met één tik
+• Zie wie er online is
+Potjes die in Game Center zijn begonnen, kun je in deze versie niet voortzetten.
+```
+
+**el** (needs a native-speaker check)
+```
+Το online παιχνίδι γίνεται πλέον μέσω του δικού μας server, χωρίς Game Center.
+• Σύνδεση με Apple ή Google
+• Διάλεξε το όνομά σου και βρες φίλους με το δικό τους
+• Πρώτα οι πρόσφατοι αντίπαλοι: προκάλεσέ τους με ένα άγγιγμα
+• Δες ποιος είναι online
+Παρτίδες που ξεκίνησαν στο Game Center δεν συνεχίζονται σε αυτή την έκδοση.
+```
+
+**fa** (needs a native-speaker check)
+```
+بازی آنلاین حالا از طریق سرور خود ما انجام می‌شود، بدون Game Center.
+• ورود با Apple یا Google
+• نامت را انتخاب کن و دوستانت را با نامشان پیدا کن
+• اول حریفان اخیر: با یک لمس به بازی دعوتشان کن
+• ببین چه کسی آنلاین است
+بازی‌هایی که در Game Center شروع شده‌اند در این نسخه ادامه پیدا نمی‌کنند.
+```
 
 ---
 
@@ -50,7 +145,7 @@ Greek needs a native-speaker check, like the in-app texts.
 **Subtitle:** Plakoto, Fevga & Portes
 
 **Promotional text:**
-Free and open source, with no ads and no account. Play Plakoto, Fevga and Portes against the computer, a friend or family online, then drill the moves you got wrong.
+Free and open source, with no ads and no tracking. Play Plakoto, Fevga and Portes against the computer, a friend or family online, then drill the moves you got wrong.
 
 **Keywords:**
 tavla,τάβλι,tawla,narde,mahbusa,tapa,long nardy,board game,dice,strategy,two player,offline,classic
@@ -58,7 +153,7 @@ tavla,τάβλι,tawla,narde,mahbusa,tapa,long nardy,board game,dice,strategy,tw
 **Description:**
 
 ```
-Tavtav is free, open-source tavli. No ads, no tracking, no account, nothing to buy. Play online or offline, on iPhone and iPad.
+Tavtav is free, open-source tavli. No ads, no tracking, nothing to buy. Play offline without an account, or online, on iPhone and iPad.
 
 Three games: Plakoto, Fevga and Portes. You may know them by other names: Portes is close to backgammon (tavla), Plakoto to tapa and mahbusa, Fevga to long nardy.
 
@@ -87,7 +182,7 @@ Dark mode. English, Greek, German and Dutch.
 **Subtitle:** Πλακωτό, Φεύγα και Πόρτες
 
 **Promotional text:**
-Δωρεάν και ανοιχτού κώδικα, χωρίς διαφημίσεις και λογαριασμό. Παίξε Πλακωτό, Φεύγα και Πόρτες με τον υπολογιστή, με φίλο ή online, και μετά εξασκήσου στα λάθη σου.
+Δωρεάν και ανοιχτού κώδικα, χωρίς διαφημίσεις και παρακολούθηση. Παίξε Πλακωτό, Φεύγα και Πόρτες με τον υπολογιστή, με φίλο ή online, και μετά εξασκήσου στα λάθη σου.
 
 **Keywords:**
 tavli,ταβλι,πλακωτο,φευγα,πορτες,επιτραπέζιο,ζάρια,στρατηγική,δύο παίκτες,offline,tavla,mahbusa,tapa
@@ -95,7 +190,7 @@ tavli,ταβλι,πλακωτο,φευγα,πορτες,επιτραπέζιο,�
 **Description:**
 
 ```
-Το Tavtav είναι δωρεάν τάβλι ανοιχτού κώδικα. Χωρίς διαφημίσεις, χωρίς παρακολούθηση, χωρίς λογαριασμό, χωρίς αγορές. Παίξε online ή offline, σε iPhone και iPad.
+Το Tavtav είναι δωρεάν τάβλι ανοιχτού κώδικα. Χωρίς διαφημίσεις, χωρίς παρακολούθηση, χωρίς αγορές. Παίξε offline χωρίς λογαριασμό ή online, σε iPhone και iPad.
 
 Τρία παιχνίδια: Πλακωτό, Φεύγα και Πόρτες. Ίσως τα ξέρεις και με άλλα ονόματα: οι Πόρτες μοιάζουν με το backgammon (tavla), το Πλακωτό με το tapa και το mahbusa, η Φεύγα με το long nardy.
 
@@ -126,7 +221,7 @@ tavli,ταβλι,πλακωτο,φευγα,πορτες,επιτραπέζιο,�
 **Subtitle:** Plakoto, Fevga und Portes
 
 **Promotional text:**
-Kostenlos und Open Source, ohne Werbung und ohne Konto. Spiele Plakoto, Fevga und Portes gegen den Computer, zu zweit oder online – und übe danach deine Fehler.
+Kostenlos und Open Source, ohne Werbung und ohne Tracking. Spiele Plakoto, Fevga und Portes gegen den Computer, zu zweit oder online – und übe danach deine Fehler.
 
 **Keywords:**
 tavla,τάβλι,puff,brettspiel,würfelspiel,strategie,zwei spieler,offline,mahbusa,tapa,long nardy
@@ -134,7 +229,7 @@ tavla,τάβλι,puff,brettspiel,würfelspiel,strategie,zwei spieler,offline,mah
 **Description:**
 
 ```
-Tavtav ist kostenloses Open-Source-Tavli. Keine Werbung, kein Tracking, kein Konto, nichts zu kaufen. Spiele online oder offline, auf iPhone und iPad.
+Tavtav ist kostenloses Open-Source-Tavli. Keine Werbung, kein Tracking, nichts zu kaufen. Spiele offline ohne Konto oder online, auf iPhone und iPad.
 
 Drei Spiele: Plakoto, Fevga und Portes. Vielleicht kennst du sie unter anderen Namen: Portes ähnelt Backgammon (Tavla), Plakoto Tapa und Mahbusa, Fevga Long Nardy.
 
@@ -163,7 +258,7 @@ Dark Mode. Auf Englisch, Griechisch, Deutsch und Niederländisch.
 **Subtitle:** Plakoto, Fevga en Portes
 
 **Promotional text:**
-Gratis en open source, zonder advertenties en zonder account. Speel Plakoto, Fevga en Portes tegen de computer, met z'n tweeën of online, en oefen daarna je fouten.
+Gratis en open source, zonder advertenties en zonder tracking. Speel Plakoto, Fevga en Portes tegen de computer, met z'n tweeën of online, en oefen daarna je fouten.
 
 **Keywords:**
 tavla,τάβλι,bordspel,dobbelstenen,strategie,twee spelers,offline,klassiek,triktrak,mahbusa,tapa
@@ -171,7 +266,7 @@ tavla,τάβλι,bordspel,dobbelstenen,strategie,twee spelers,offline,klassiek,t
 **Description:**
 
 ```
-Tavtav is gratis, opensource tavli. Geen advertenties, geen tracking, geen account, niets te koop. Speel online of offline, op iPhone en iPad.
+Tavtav is gratis, opensource tavli. Geen advertenties, geen tracking, niets te koop. Speel offline zonder account of online, op iPhone en iPad.
 
 Drie spellen: Plakoto, Fevga en Portes. Misschien ken je ze onder andere namen: Portes lijkt op backgammon (tavla), Plakoto op tapa en mahbusa, Fevga op long nardy.
 

@@ -4,9 +4,9 @@ import TavliEngine
 
 private typealias SColor = SwiftUI.Color
 
-/// Online play through our own server (#286; the real lobby #287), behind the developer
-/// switch (Settings → Online account → "Play online via the server"), and wherever an
-/// invite link or a tapped push leads. Presentation only over `ServerOnlineCoordinator` and
+/// Online play through our own server (#286; the real lobby #287; the only online mode since
+/// #288): "Play Online", invite links and tapped pushes all lead here. Signed out it shows
+/// the sign-in card, with no name yet "Choose your name". Presentation only over `ServerOnlineCoordinator` and
 /// the engine's `ServerLobby` (sections, row states + actions, invites, auto-match): the
 /// lobby (Your turn / Their turn / Finished, swipe or long-press actions), "New game"
 /// (variant + length + Invite a friend / Random opponent), the invite sheet (code + link +
@@ -136,18 +136,26 @@ private struct ServerLobbyPage: View {
         .frame(maxWidth: ServerLobbyMetrics.column)
     }
 
+    /// Signed out (#288): the sign-in card itself (Apple / Google); once signed in the lobby
+    /// (or "Choose your name") takes over.
     private var signInPrompt: some View {
         VStack(spacing: 14) {
-            Text(coordinator.pendingJoinCode == nil
-                 ? String(localized: "Sign in to your online account to play through the server.")
-                 : String(localized: "Sign in to your online account to join your friend’s game."))
-                .font(ChromeType.callout)
-                .foregroundStyle(ChromeTheme.ink)
-                .multilineTextAlignment(.center)
-            Button("Online account") { sheet = .account }
-                .buttonStyle(ChromeButton(role: .primary))
+            if coordinator.pendingJoinCode != nil {
+                Text("Sign in to your online account to join your friend’s game.")
+                    .font(ChromeType.callout)
+                    .foregroundStyle(ChromeTheme.ink)
+                    .multilineTextAlignment(.center)
+            }
+            if let client = store.client {
+                LobbySignIn(client: client)
+            } else {
+                Text("The online server isn't available yet.")
+                    .font(ChromeType.body)
+                    .foregroundStyle(ChromeKit.inkSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .chromeCard(padding: 20)
+            }
         }
-        .chromeCard(padding: ChromeType.isCompact ? 16 : 24)
         .frame(maxWidth: ServerLobbyMetrics.column)
     }
 
@@ -215,8 +223,22 @@ private struct NameGate<Content: View>: View {
     }
 }
 
+/// The sign-in card while signed out; a spinner for the moment between sign-in and the
+/// lobby being built.
+private struct LobbySignIn: View {
+    @ObservedObject var client: AuthClient
+
+    var body: some View {
+        if client.state.account == nil {
+            OnlineSignInCard(client: client)
+        } else {
+            ProgressView().tint(ChromeTheme.ink).padding(24)
+        }
+    }
+}
+
 enum ServerLobbyMetrics {
-    /// The column every card and row lines up in (as the Game Center lobby's 392 / 440 pt).
+    /// The column every card and row lines up in.
     static var column: CGFloat { 460 }
 }
 
@@ -614,7 +636,7 @@ private struct PeopleRows: View {
 
 // MARK: - New game
 
-/// "New online game": variant + length (remembered, as the Game Center lobby's), then the
+/// "New online game": variant + length (remembered), then the
 /// opponent (#303): recent opponents (one tap challenges them), Find player inline (a tap on
 /// a result challenges too), and Invite a friend (code + link to share) or Random opponent
 /// (auto-match) as the other ways.

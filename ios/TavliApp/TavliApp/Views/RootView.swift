@@ -14,14 +14,10 @@ private typealias EngineColor = TavliEngine.Color
 /// opening roll; the roll result (or manual override) builds the session.
 struct RootView: View {
     @StateObject private var statsStore = HumanStatsStore()
-    /// Online multiplayer (#134). Lives at the root so its lifetime spans the lobby
-    /// and a live match; inert until the player opens the online lobby.
-    @StateObject private var online = GameKitCoordinator()
-    /// Online play through our own server (#286), behind the developer switch (Settings →
-    /// Online account); inert until its lobby appears. Game Center stays the default.
+    /// Online play through our own server (#286; the only online mode since #288). Lives
+    /// at the root so its lifetime spans the lobby and a live match, and so invite links,
+    /// pushes and the incoming-challenge cards work app-wide.
     @StateObject private var serverOnline = ServerOnlineCoordinator()
-    @AppStorage(ServerOnlineCoordinator.switchKey) private var onlineViaServer = false
-    @AppStorage(SettingsKey.developerTools) private var developerToolsSetting = false
     /// Whether the online lobby/game is on screen (entered from the mode picker).
     @State private var showOnline = false
     @State private var session: GameSession?
@@ -105,16 +101,8 @@ struct RootView: View {
                 // Online multiplayer (#134) is a self-contained branch: the coordinator
                 // owns its own session, so the offline save/resume/stats wiring below is
                 // bypassed entirely (online results don't touch the vs-AI record).
-                // #287: invite links and tapped pushes are server-only, so they open the
-                // server lobby whatever the developer switch says (`routedHere`).
-                if (onlineViaServer && DeveloperTools.isEnabled(setting: developerToolsSetting)) || serverOnline.routedHere {
-                    ServerOnlineRootView(coordinator: serverOnline, onExit: {
-                        showOnline = false
-                        serverOnline.didExit()
-                    })
-                } else {
-                    OnlineRootView(coordinator: online, onExit: { showOnline = false })
-                }
+                // Signed out it shows the sign-in prompt; with no name yet, "Choose your name".
+                ServerOnlineRootView(coordinator: serverOnline, onExit: { showOnline = false })
             } else if let session {
                 GameView(
                     session: session,
@@ -280,26 +268,16 @@ struct RootView: View {
             serverOnline.openFromPush(matchID: matchID)
             showOnline = true
         }
-        // #301: a tapped challenge notification shows the lobby with its card; with the
-        // server path on, the presence socket + incoming-challenge cards run app-wide.
+        // #301: a tapped challenge notification shows the lobby with its card; the
+        // presence socket + incoming-challenge cards run app-wide while signed in.
         .onReceive(PushRegistrar.shared.$tappedChallengeMatchID.compactMap { $0 }) { matchID in
             PushRegistrar.shared.tappedChallengeMatchID = nil
             serverOnline.showIncoming(matchID: matchID)
             showOnline = true
         }
-        .onAppear {
-            if onlineViaServer && DeveloperTools.isEnabled(setting: developerToolsSetting) { serverOnline.activate() }
-        }
+        .onAppear { serverOnline.activate() }
         .overlay(alignment: .top) {
             ChallengeOverlay(coordinator: serverOnline, onOpenOnline: { showOnline = true })
-        }
-        // Online (#134): sign in to Game Center at launch without UI, so a tapped turn
-        // notification reaches the listener; the sign-in sheet waits for Play Online.
-        .onAppear { online.authenticate(presentUI: false) }
-        .onChange(of: online.showOnlineRequested) { _, requested in
-            guard requested else { return }
-            online.showOnlineRequested = false
-            showOnline = true
         }
         // Wire each live session's game-over hook to record the human's W/L (#64).
         // Done here (keyed on session identity) rather than at the static creation

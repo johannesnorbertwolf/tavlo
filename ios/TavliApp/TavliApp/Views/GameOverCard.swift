@@ -180,7 +180,7 @@ extension GameOverCard where Extra == EmptyView {
 }
 
 /// Winner wording shared by every overlay and the status card: vs the AI or online
-/// "You win" / "<opponent> wins" ("Computer wins", or the Game Center name); in a
+/// "You win" / "<opponent> wins" ("Computer wins", or the online opponent's name); in a
 /// two-player game "White wins" / "Red wins".
 struct WinnerNaming {
     /// The local player's colour (vs AI / online), or `nil` in a two-player game.

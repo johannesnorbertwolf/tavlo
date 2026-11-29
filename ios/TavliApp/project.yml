@@ -51,13 +51,11 @@ targets:
         INFOPLIST_FILE: TavliApp/Info.plist
         # The App Store version, and the build number. `ios/scripts/release_archive.sh`
         # overrides the build number with the commit count on main (always increasing).
-        MARKETING_VERSION: "1.0.1"
+        MARKETING_VERSION: "1.0.2"
         CURRENT_PROJECT_VERSION: "1"
-        # Game Center capability (#134). Signing the entitlement needs a real
-        # DEVELOPMENT_TEAM and the app registered in App Store Connect with Game
-        # Center enabled; compile-only builds pass CODE_SIGNING_ALLOWED=NO.
-        # Sign in with Apple (#285) is in the same entitlements file; automatic signing
-        # adds the capability to the App ID.
+        # Sign in with Apple (#285), push and associated domains (#287). Signing them needs
+        # a real DEVELOPMENT_TEAM; automatic signing adds the capabilities to the App ID;
+        # compile-only builds pass CODE_SIGNING_ALLOWED=NO. Game Center is gone (#288).
         CODE_SIGN_ENTITLEMENTS: TavliApp/TavliApp.entitlements
         # Server v1 (#285, server/REFERENCE.md). Info.plist reads these: the deployed
         # Workers (subdomain `tavtav`, filled in with #287); a URL containing REPLACE would

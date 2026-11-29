@@ -37,8 +37,8 @@ Pure engine + Core ML agent live in `TavliEngine/Sources/TavliEngine/` (SwiftUI-
 | `SaveStore.swift` | File-backed JSON saves under `Documents/SavedGames`; one overwritten autosave slot (written after every move **and every roll**, #171) + named manual saves; synchronous IO; reads any schema ≤ current (v1 + v2, #104). |
 | `GameLogStore.swift` (#104) | Append-only log of **every** finished game (one JSON file per `gameId` under `Documents/GameLog`), written from `GameSession.onGameOver` regardless of outcome/manual save. Reuses `GameSave` as the wire format; `mergeAnalysis` (#243) is the background service's write (deeper wins, luck kept); `attachAnalysis` patches a game's analysis back in after review so a later review/drill loads it via `GameReview.cachedResult` instead of recomputing (keeping stored luck, #231); `attachLuck` writes the luck pass in. #146: the game-over write already carries `session.inPlayAnalysis`, so even the **first** review of a game played with analysis on loads cached and only refines. |
 | `HumanGameStats.swift` | iPad analogue of the CLI human-record summary + its file-backed log/store (`HumanStatsStore`). |
-| `OnlineMatch.swift` (#134, #145) | `OnlineMatchPayload` — the Codable blob stored in a Game Center turn-based match's `matchData`. **Schema v2** (#145): `targetWins` + `games: [GameLog]` (each game's ply log + winner) + a per-`gamePlayerID` colour map; a single game is just `targetWins == 1` with one `GameLog`, and a v1 flat-`plies` payload still decodes. Optional `liveTurn` (#269, no schema bump; older builds ignore it): the mover's turn in progress (dice, half-moves, `seq`). Optional `diceHandicap` (#272, same pattern, absent = fair): the shared two-sided weighted-dice slider, `OnlineDiceHandicap` (signed hybrid level relative to White + `rev` + `by`); `OnlineDiceRequest` = the waiting player's change (sent as a GameKit exchange) + the turn holder's acceptance rule; `PlyRecord.weighted` stamps each roll with the value it was drawn with. Encode/decode (+ version gating), `matchState`/`completedGameWinners` views, `pendingPlies(...)` game-aware diff, per-game `gameSave(forGameIndex:)`. The whole online match state is this payload, so sync/resume/reconnect stay "decode + replay". |
-| `OnlineMatchController.swift` (#134 hardening) | **All online match logic**, behind the `OnlineMatchService` seam (plain-value `OnlineMatchSnapshot`s; the app's `GameKitCoordinator` adapts `GKTurnBasedMatch`). Opens/creates/applies matches, pushes local turns, best-of-three roll-over, and the robustness rules: a player missing from the colour map takes the free colour, invites are accepted before opening, other matches' events never replace the open game, a match-ended update applies the final move, an opponent's forfeit closes the match as a local win, `close()` (back, keeps the match) vs `forfeit()`, and an unsent turn is kept, never rolled back by a stale reload, and retried (backoff). **Live turn (#269):** writes the local turn in progress with `saveTurn` (`LiveTurnTiming`: roll at once, half-moves coalesced, one write in flight, `endTurn` waits for it) and shows the opponent's via `showRemoteTurn`, with a backoff poll as fallback (`OnlineLiveTurnTests`). **Shared weighted dice (#272):** `setDiceHandicap(levelTowardsMe:)` / published `diceHandicap` + `isDiceChangePending` / `canChangeDice` (needs the `handicapAgent` provider's net); only the turn holder mints and writes a change (with its next write), the waiting player's goes out via `OnlineMatchService.sendRequest` (GameKit exchange) → `receiveRequest`, or is minted by the requester on its own turn; every roll uses the roller's agreed value and is stamped (`OnlineDiceHandicapTests`). **Server mode (#286)** when the service is an `OnlineServerDiceService`: every local roll comes from the server (`GameSession.remoteRoller`), slider changes go straight to the server from either player (adopt its answer, reload on refusal), the server's starter + dice come in the snapshot (`startingPlayer`, `serverDice`), the poll rests while the socket is live. `OnlineMatchControllerTests` drives two devices against an in-memory Game Center. |
+| `OnlineMatch.swift` (#134, #145) | `OnlineMatchPayload` — the Codable blob that is an online match's state (stored by our server; designed on Game Center's `matchData`, removed #288). **Schema v2** (#145): `targetWins` + `games: [GameLog]` (each game's ply log + winner) + a per-`gamePlayerID` colour map; a single game is just `targetWins == 1` with one `GameLog`, and a v1 flat-`plies` payload still decodes. Optional `liveTurn` (#269, no schema bump; older builds ignore it): the mover's turn in progress (dice, half-moves, `seq`). Optional `diceHandicap` (#272, same pattern, absent = fair): the shared two-sided weighted-dice slider, `OnlineDiceHandicap` (signed hybrid level relative to White + `rev` + `by`); `OnlineDiceRequest` = the waiting player's change (sent with `sendRequest`) + the turn holder's acceptance rule; `PlyRecord.weighted` stamps each roll with the value it was drawn with. Encode/decode (+ version gating), `matchState`/`completedGameWinners` views, `pendingPlies(...)` game-aware diff, per-game `gameSave(forGameIndex:)`. The whole online match state is this payload, so sync/resume/reconnect stay "decode + replay". |
+| `OnlineMatchController.swift` (#134 hardening) | **All online match logic**, behind the `OnlineMatchService` seam (plain-value `OnlineMatchSnapshot`s; implemented by `ServerMatchService`). Opens/creates/applies matches, pushes local turns, best-of-three roll-over, and the robustness rules: a player missing from the colour map takes the free colour, invites are accepted before opening, other matches' events never replace the open game, a match-ended update applies the final move, an opponent's forfeit closes the match as a local win, `close()` (back, keeps the match) vs `forfeit()`, and an unsent turn is kept, never rolled back by a stale reload, and retried (backoff). **Live turn (#269):** writes the local turn in progress with `saveTurn` (`LiveTurnTiming`: roll at once, half-moves coalesced, one write in flight, `endTurn` waits for it) and shows the opponent's via `showRemoteTurn`, with a backoff poll as fallback (`OnlineLiveTurnTests`). **Shared weighted dice (#272):** `setDiceHandicap(levelTowardsMe:)` / published `diceHandicap` + `isDiceChangePending` / `canChangeDice` (needs the `handicapAgent` provider's net); only the turn holder mints and writes a change (with its next write), the waiting player's goes out via `OnlineMatchService.sendRequest` → `receiveRequest`, or is minted by the requester on its own turn; every roll uses the roller's agreed value and is stamped (`OnlineDiceHandicapTests`). **Server mode (#286)** when the service is an `OnlineServerDiceService`: every local roll comes from the server (`GameSession.remoteRoller`), slider changes go straight to the server from either player (adopt its answer, reload on refusal), the server's starter + dice come in the snapshot (`startingPlayer`, `serverDice`), the poll rests while the socket is live. `OnlineMatchControllerTests` drives two devices against an in-memory fake turn-based service. |
 | `ServerAPI.swift` (#284) | Codable mirror of the Server v1 wire contract (`server/src/api.ts`, documented in `server/REFERENCE.md`): `ServerAPI.*` request/response bodies, `MatchSnapshot` (→ `onlineSnapshot: OnlineMatchSnapshot`, base64 `data` = the payload), `DiceHandicap`/`RollRecord` (server dice, 21 `rollValues`), invites, push tokens, `ServerMessage` (WebSocket, `type`-tagged). Unknown enum values / message types decode to a fallback. `ServerAPITests` decodes the shared `server/fixtures/*.json` straight from the repo. `onlineSnapshot` also carries the server's starter + dice (#286). |
 | `ServerMatchService.swift` (#286) | Online play through our server: `ServerMatchService` = `OnlineMatchService` + `OnlineServerDiceService` over HTTPS (`ServerMatchClient` = `AuthClient`) + one WebSocket for the open match (`ServerSocketFactory` / `URLSessionSocketFactory`, ping 30 s): revision per match (`baseRevision`; a stale write reloaded and resent once when safe), socket events newer than the cache to `controller.receive` (held while an own write is out), reconnect with backoff (4401 at once, 4403/4410 never), `deliversEventsLive` rests the controller's poll; server rolls (`roll`, `rollValuesRequired`) and the slider (`changeDice`); lobby helpers. `ServerMatchServiceTests` (fake server + sockets, two devices) / `ServerE2ETests` (`TAVTAV_E2E_SERVER`, `wrangler dev`). See `REFERENCE.md` "Online play through our server". |
 | `ServerLobby.swift` (#287) | The server lobby's logic: `InviteCode` (alphabet, `normalize` typed code / pasted link, `fromLink`), `MatchSummary` → `lobbySection` (your turn → their turn → finished) / `lobbyStatus` / `lobbyActions` (share invite, cancel, decline, remove), `ServerLobby` (`@MainActor ObservableObject`: list, sections, open, create invite, random opponent, preview + join by code, remove / cancel / decline, `onMatchStarted` = the push-permission moment), `PushSupport` (token hex, `matchID` from a push, permission + foreground rules). `ServerLobbyTests` / `ServerE2ETests`. See `REFERENCE.md` "Lobby, invites, auto-match, push". |
@@ -65,46 +65,23 @@ Appearance: System / Light / Dark, applied in `App.swift` as the windows'
 dark is the "C3 · Espresso + warm text" chrome with a walnut board (`design/dark-mode/`). Token
 tables and rules: `TavliApp/TavliApp/Views/CLAUDE.md` + its `REFERENCE.md`.
 
-**Online multiplayer (#134, #145, Game Center).** The GameKit bridge — `GameKitCoordinator`
-(`TavliApp/Online/`, app target, not covered by `swift test`) — maps a `GKTurnBasedMatch` to a
-human-vs-human `GameSession`: it pushes each completed local turn with `endTurn` and feeds the
-opponent's plies in via `applyRemoteMove` (or rebuilds from the log via `resume` on reconnect).
-The turn in progress is shared live (#269) with `saveCurrentTurn`, which raises a turn event on
-the opponent's device. The one online handicap is a shared two-sided weighted-dice slider (#272):
-the turn holder writes changes with its normal writes, the waiting player's change travels as a
-turn-based **exchange** (`sendExchange`), and every write first resolves completed exchanges
-(`saveMergedMatch`).
-**Server v1 accounts (#285)** — the replacement for Game Center sign-in, not wired into online play
-yet (#286/#287): `AuthClient` (engine) + `TavliApp/Online/AccountService.swift` (`ServerConfig`:
-server URL / Google client id from Info.plist build settings; `AccountStore.shared`; Sign in with
-Apple; Google via ASWebAuthenticationSession + PKCE, no Google SDK) + `Views/AccountViews.swift`
-(sign-in, name prompt, account page with sign out / delete), reachable from Settings → "Online
-account" only while developer tools are on. See `REFERENCE.md` "Server accounts".
-**Online play through our server (#286)** — behind the developer switch Settings → Online account →
-"Play online via the server" (`debug.onlineViaServer`): `TavliApp/Online/ServerOnlineCoordinator.swift`
-(service + controller + `ServerLobby` per signed-in account, invite links, push routing +
-token registration) + `Online/PushRegistrar.swift` (APNs, permission after the first own match,
-`AppDelegate`) + `Views/ServerLobbyView.swift` (#287: lobby your turn / their turn / finished,
-New game → Invite a friend (share sheet with link + code) or Random opponent, Join with a code);
-the server draws every roll (weighted bend from the roller's 21 values) and holds the shared
-slider. Invite links (`https://tavtav-server[-staging].tavtav.workers.dev/join/<code>`,
-Associated Domains per build config) and tapped pushes open the server lobby whatever the
-switch says. Game Center stays the default until #288. See `REFERENCE.md` "Online play through
-our server" and "Lobby, invites, auto-match, push". **#301:** People section at the top of the
-lobby (presence, one-tap challenge, Find player), incoming-challenge card anywhere in
-the app (`ChallengeOverlay`), CHALLENGE notification category (Accept / Decline),
-"Show when I'm online" + "Who can challenge me" + blocked players on the account page —
-`REFERENCE.md` "People, presence, challenges". **#303:** one self-chosen, unique name per
-player (no handles): "Choose your name" with a live available / taken check before any online
-play (also in place of the lobby), changeable any time; search by name as you type; New online
-game lists recent opponents first (one tap challenges), then Find player inline, then invite /
-random.
-**Best-of-three (#145)** runs a *sequence* of games inside one `GKTurnBasedMatch`: the score lives
-in the synced payload, and when a game ends the coordinator advances to the next game (alternating
-starter) or ends the match by match-winner. Online match length is a lobby toggle (default
-best-of-three). Needs the Game Center capability (`TavliApp.entitlements`), a real
-`DEVELOPMENT_TEAM`, and the app registered in App Store Connect with Game Center enabled. See
-`REFERENCE.md` for the full flow.
+**Online play (server only since 1.0.2, #288 — Game Center and GameKit removed).** Engine match
+model: `OnlineMatchPayload` + `OnlineMatchController` behind the `OnlineMatchService` seam,
+implemented by `ServerMatchService` (HTTPS + WebSocket to our Cloudflare Workers server, `server/`).
+App: `TavliApp/Online/ServerOnlineCoordinator.swift` (service + controller + `ServerLobby` +
+`ServerPeople` per signed-in account, activated at launch; invite links, push routing + token
+registration) + `Online/PushRegistrar.swift` (APNs, permission after the first own match) +
+`Online/AccountService.swift` (`ServerConfig`, `AccountStore.shared`, Sign in with Apple, Google via
+ASWebAuthenticationSession + PKCE) + `Views/ServerLobbyView.swift` + `Views/AccountViews.swift`.
+"Play Online" always opens the server lobby: signed out → the sign-in card, no name yet →
+"Choose your name", else the lobby (People with presence + one-tap challenges, your turn / their
+turn / finished, New game → recent opponents · Find player · Invite a friend (link + code) ·
+Random opponent, Join with a code). The server draws every roll and holds the shared weighted-dice
+slider. Settings → "Online account" is shown to everyone (name, people settings, sign out, delete).
+Debug builds talk to staging, Release to production (`project.yml`); the DEBUG Developer card on
+the account sheet switches Local / Staging / Production. Best-of-three (#145) runs inside one
+match (score in the payload). See `REFERENCE.md` "Online match model", "Server accounts", "Online
+play through our server", "Lobby, invites, auto-match, push", "People, presence, challenges".
 
 ## Build the app
 
