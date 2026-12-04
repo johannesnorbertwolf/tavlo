@@ -58,5 +58,6 @@
   "requests": [],
   "createdAt": 1795000000000,
   "updatedAt": 1795000962000,
-  "rated": true
+  "rated": true,
+  "starterRule": "loser"
 }

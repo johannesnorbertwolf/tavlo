@@ -99,4 +99,65 @@ final class MatchStateTests: XCTestCase {
         XCTAssertEqual(decoded.baseStartingPlayer, .black)
         XCTAssertEqual(decoded.targetWins, 2)
     }
+
+    // ── Loser starts (since 1.0.3) ─────────────────────────────────────────────
+
+    func testTheLoserStartsTheNextGame() {
+        var m = MatchState.bestOfThree(baseStartingPlayer: .white, loserStarts: true)
+        XCTAssertEqual(m.currentStartingPlayer, .white)
+        m.recordGame(winner: .white)            // White won game 1 → Black starts game 2
+        XCTAssertEqual(m.currentStartingPlayer, .black)
+        m.recordGame(winner: .black)            // Black won game 2 → White starts game 3
+        XCTAssertEqual(m.currentStartingPlayer, .white)
+
+        // The starter losing means they start again.
+        var n = MatchState.bestOfThree(baseStartingPlayer: .white, loserStarts: true)
+        n.recordGame(winner: .black)
+        XCTAssertEqual(n.currentStartingPlayer, .white)
+        XCTAssertEqual(n.startingPlayer(ofGame: 0), .white)
+        XCTAssertEqual(n.startingPlayer(ofGame: 1), .white)
+    }
+
+    func testADrawPassesTheStartToTheOtherSide() {
+        var m = MatchState(targetWins: 2, baseStartingPlayer: .black, results: [], loserStarts: true)
+        m.recordGame(winner: nil, points: 0)    // game 1 (Black started) drawn → White
+        XCTAssertEqual(m.currentStartingPlayer, .white)
+        m.recordGame(winner: .white, points: 1) // White won game 2 → Black
+        XCTAssertEqual(m.currentStartingPlayer, .black)
+    }
+
+    func testWithoutTheRuleGamesStillAlternate() {
+        var m = MatchState.bestOfThree(baseStartingPlayer: .white)
+        m.recordGame(winner: .black)
+        XCTAssertEqual(m.currentStartingPlayer, .black)   // alternation, not the loser (White)
+    }
+
+    func testTheRuleRoundTripsAndOlderDataAlternates() throws {
+        let m = MatchState.bestOfThree(baseStartingPlayer: .white, gameWinners: [.black], loserStarts: true)
+        let data = try JSONEncoder().encode(m)
+        XCTAssertEqual(try JSONDecoder().decode(MatchState.self, from: data), m)
+        let old = try JSONEncoder().encode(MatchState.bestOfThree(baseStartingPlayer: .white))
+        XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("loserStarts"), "absent unless on")
+        XCTAssertFalse(try JSONDecoder().decode(MatchState.self, from: old).loserStarts)
+    }
+
+    func testAnOnlinePayloadCarriesTheRuleToBothDevices() throws {
+        var p = OnlineMatchPayload(targetWins: 2, startingPlayer: .white,
+                                   colorByPlayerID: ["a": .white, "b": .black],
+                                   games: [GameLog(plies: [], result: .win(.white)), GameLog()],
+                                   loserStarts: true)
+        let back = try OnlineMatchPayload.decoded(from: try p.encoded())
+        XCTAssertTrue(back.loserStarts)
+        XCTAssertEqual(back.matchState.currentStartingPlayer, .black)   // White won game 1
+        p.loserStarts = false
+        XCTAssertFalse(String(decoding: try p.encoded(), as: UTF8.self).contains("loserStarts"))
+        XCTAssertEqual(p.matchState.currentStartingPlayer, .black)      // alternation agrees here
+    }
+
+    func testFullTavliLegsStartWithThePreviousLegsLoser() {
+        XCTAssertNil(FullTavliSession().loserOfLastLeg)                              // leg 1: the usual rules
+        XCTAssertEqual(FullTavliSession(results: [.win(.white)]).loserOfLastLeg, .black)
+        XCTAssertEqual(FullTavliSession(results: [.win(.white), .win(.black, points: 2)]).loserOfLastLeg, .white)
+        XCTAssertNil(FullTavliSession(results: [.draw]).loserOfLastLeg)              // a draw: the usual rules
+    }
 }

@@ -82,6 +82,10 @@ public struct FullTavliSession: Codable, Equatable, Sendable {
         return s.isActive ? s : nil
     }
 
+    /// Who starts the next leg by the loser-starts rule: the previous leg's loser, `nil`
+    /// before the first leg or after a drawn one (then the single-game rules decide).
+    public var loserOfLastLeg: Color? { results.last?.winner?.opponent }
+
     /// The starter of the current leg: the "moves first" side in every leg, else
     /// `defaultStarter` (the opening roll, the First-move setting, or the variant's rule).
     public func startingPlayer(default defaultStarter: Color) -> Color {

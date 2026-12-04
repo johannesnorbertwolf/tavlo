@@ -379,8 +379,9 @@ struct RootView: View {
     }
 
     /// Start `ft`'s current leg with that leg's variant (and its own model vs the AI).
-    /// The starter follows the same rules as a single game: vs the AI the
-    /// starting-player setting (fixed starter or the opening-roll ceremony); two
+    /// Legs 2–3: the previous leg's loser starts (`FullTavliSession.loserOfLastLeg`).
+    /// Leg 1 (and after a drawn leg) follows the same rules as a single game: vs the AI
+    /// the starting-player setting (fixed starter or the opening-roll ceremony); two
     /// players `variant.startingPlayer(default: .white)`. A handicap's "moves first"
     /// side starts every leg (#246), with no opening roll.
     private func startFullTavliLeg(_ ft: FullTavliSession) {
@@ -390,7 +391,7 @@ struct RootView: View {
         let handicap = ft.setupForCurrentLeg
         humanColor = human
         if ft.aiColor != nil {
-            if let starter = handicap?.forcedStarter
+            if let starter = handicap?.forcedStarter ?? ft.loserOfLastLeg
                 ?? AppSettings.startingPlayer.startingPlayer(humanColor: human) {
                 fullTavliScreen = nil
                 session = Self.makeSession(humanColor: human, startingPlayer: starter, variant: setting,
@@ -402,7 +403,8 @@ struct RootView: View {
         } else {
             fullTavliScreen = nil
             session = Self.makeSession(humanColor: .white,
-                                       startingPlayer: ft.startingPlayer(default: variant.startingPlayer(default: .white)),
+                                       startingPlayer: ft.startingPlayer(
+                                           default: ft.loserOfLastLeg ?? variant.startingPlayer(default: .white)),
                                        variant: setting, vsAI: false, handicap: handicap)
         }
     }
@@ -456,11 +458,11 @@ struct RootView: View {
     }
 
     /// A fresh best-of-three `MatchState` when match mode is selected (#145), else
-    /// `nil` for a single game. The base starter is game 1's starter; later games
-    /// alternate from it.
+    /// `nil` for a single game. The base starter is game 1's starter; the loser of each
+    /// game starts the next.
     private static func newMatch(baseStartingPlayer: EngineColor) -> MatchState? {
         AppSettings.matchLength == .bestOfThree
-            ? MatchState.bestOfThree(baseStartingPlayer: baseStartingPlayer)
+            ? MatchState.bestOfThree(baseStartingPlayer: baseStartingPlayer, loserStarts: true)
             : nil
     }
 
@@ -470,13 +472,13 @@ struct RootView: View {
     }
 
     /// Start the next game of the current match (#145), without an opening-roll
-    /// ceremony — the starter alternates deterministically from the match's base.
+    /// ceremony — the previous game's loser starts (`MatchState.loserStarts`).
     private func startNextMatchGame() {
         guard let match else { return }
         // A handicap match (#148) keeps the setup the match started with — its final
         // values if it was adjusted during the game (#236) — every game gets fresh tokens
-        // and is not "adjusted" itself, and "moves first" overrides the alternating
-        // starter. A setup adjusted down to nothing makes the next game a normal one.
+        // and is not "adjusted" itself, and "moves first" overrides the loser-starts
+        // rule. A setup adjusted down to nothing makes the next game a normal one.
         let handicap = session?.record.handicap?.forNextGame
         autosaveName = Self.newAutosaveName()
         session = Self.makeSession(humanColor: humanColor,

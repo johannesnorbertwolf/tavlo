@@ -522,8 +522,11 @@ describe("WebSocket", () => {
     send(2);
     send(3, { dropped: true });
     send(4, { slot: null, x: undefined, y: undefined });
+    const seqs = () => sb.messages.flatMap((m) => (m.type === "hand" ? [m.hand.seq] : []));
+    // Wait for the last one (emptied hands always pass), however slow the run is.
+    for (let i = 0; i < 100 && !seqs().includes(4); i++) await settle();
     await settle();
-    expect(sb.messages.flatMap((m) => (m.type === "hand" ? [m.hand.seq] : []))).toEqual([1, 3, 4]);
+    expect(seqs()).toEqual([1, 3, 4]);
     sa.ws.close(1000);
     sb.ws.close(1000);
   });

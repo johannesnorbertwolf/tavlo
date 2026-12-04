@@ -28,6 +28,7 @@ import {
 } from "./api";
 import { cryptoRandom, type DiceRandom, drawRoll } from "./dice";
 import { applyMatchRating, type RatedSide, ratingOf, type SideResult } from "./rating";
+import { starterRuleFor } from "./client-version";
 import { Logger } from "./log";
 import { checkPayloadSize, PayloadError, type PlyDice, readPlyDice } from "./payload";
 import { SERVICE_NAME } from "./version";
@@ -101,6 +102,8 @@ export const ROOM_MIGRATIONS: readonly string[][] = [
     "ALTER TABLE seats ADD COLUMN rating_after INTEGER",
     "UPDATE match SET rating_state = 'unrated', rating_note = 'before_ratings' WHERE is_ended = 1",
   ],
+  // 4: who starts games 2+ ('loser' or NULL = alternate), fixed at creation.
+  ["ALTER TABLE match ADD COLUMN starter_rule TEXT"],
 ];
 
 export interface RoomInfo {
@@ -174,6 +177,7 @@ interface MatchRow extends Record<string, SqlStorageValue> {
   updated_at: number;
   rating_state: string | null;
   rating_note: string | null;
+  starter_rule: string | null;
 }
 
 interface SeatRow extends Record<string, SqlStorageValue> {
@@ -236,6 +240,8 @@ export class MatchRoom extends DurableObject<Env> {
   /** Test seams (set inside `runInDurableObject`). */
   random: DiceRandom = cryptoRandom;
   now: () => number = () => Date.now();
+  /** New matches' starter rule: "loser" while a minimum app version is set (client-version.ts). */
+  starterRule: () => "loser" | null = () => starterRuleFor(this.env.MIN_CLIENT_VERSION);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -378,6 +384,7 @@ export class MatchRoom extends DurableObject<Env> {
       createdAt: m.created_at,
       updatedAt: m.updated_at,
       ...(m.is_ended && m.rating_state !== null ? { rated: m.rating_state === "rated" } : {}),
+      ...(m.starter_rule === "loser" ? { starterRule: "loser" as const } : {}),
     };
   }
 
@@ -412,14 +419,15 @@ export class MatchRoom extends DurableObject<Env> {
       const starter: Color = input.variant === "plakoto" ? "W" : this.random.die() <= 3 ? "W" : "B";
       this.ctx.storage.transactionSync(() => {
         this.sql.exec(
-          "INSERT INTO match (id, match_id, variant, target_wins, starting_player, current_seat, created_at, updated_at) " +
-            "VALUES (1, ?, ?, ?, ?, 0, ?, ?)",
+          "INSERT INTO match (id, match_id, variant, target_wins, starting_player, current_seat, created_at, updated_at, starter_rule) " +
+            "VALUES (1, ?, ?, ?, ?, 0, ?, ?, ?)",
           input.matchID,
           input.variant,
           input.targetWins,
           starter,
           now,
           now,
+          this.starterRule(),
         );
         const mine = ratings.get(input.creator.id);
         const theirs = input.opponent ? ratings.get(input.opponent.id) : undefined;

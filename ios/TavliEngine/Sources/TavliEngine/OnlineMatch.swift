@@ -234,8 +234,9 @@ public struct OnlineDiceRequest: Codable, Equatable, Sendable {
 /// Colour assignment is carried explicitly (`colorByPlayerID`) rather than inferred
 /// from turn order, so each device computes its own side from its Game Center
 /// `gamePlayerID` no matter who created the match or who is currently active. The
-/// per-game starting player alternates from `startingPlayer` (the game-1 starter), so
-/// both devices agree without an opening-roll ceremony for games 2+.
+/// per-game starting player follows from `startingPlayer` (the game-1 starter) and the
+/// results — the loser starts (`loserStarts`), else alternating — so both devices agree
+/// without an opening-roll ceremony for games 2+.
 public struct OnlineMatchPayload: Codable, Equatable, Sendable {
     /// Bump when the wire shape changes; decoding rejects anything newer than this.
     /// v2 (#145) replaced the single `plies` field with `games` + `targetWins`; a v1
@@ -269,6 +270,10 @@ public struct OnlineMatchPayload: Codable, Equatable, Sendable {
     /// match that never used it encodes exactly as before. Unlike `liveTurn` it is in
     /// **every** write (it is match state, not a preview).
     public var diceHandicap: OnlineDiceHandicap?
+    /// Games 2+ start with the previous game's loser (`MatchState.loserStarts`). Set by the
+    /// creator only when our server says so (`OnlineMatchSnapshot.loserStarts`: its
+    /// minimum app version keeps older builds, which alternate, out). Absent = alternate.
+    public var loserStarts: Bool
 
     public init(schemaVersion: Int = OnlineMatchPayload.currentSchemaVersion,
                 targetWins: Int = 1,
@@ -277,8 +282,10 @@ public struct OnlineMatchPayload: Codable, Equatable, Sendable {
                 games: [GameLog] = [GameLog()],
                 variant: String = GameVariants.defaultID,
                 liveTurn: LiveTurn? = nil,
-                diceHandicap: OnlineDiceHandicap? = nil) {
+                diceHandicap: OnlineDiceHandicap? = nil,
+                loserStarts: Bool = false) {
         self.schemaVersion = schemaVersion
+        self.loserStarts = loserStarts
         self.variant = variant
         self.liveTurn = liveTurn
         self.diceHandicap = (diceHandicap?.rev ?? 0) > 0 ? diceHandicap : nil
@@ -302,7 +309,7 @@ public struct OnlineMatchPayload: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, targetWins, startingPlayer, colorByPlayerID, games, plies, variant, liveTurn
-        case diceHandicap
+        case diceHandicap, loserStarts
     }
 
     public init(from decoder: Decoder) throws {
@@ -313,6 +320,7 @@ public struct OnlineMatchPayload: Codable, Equatable, Sendable {
         variant = try c.decodeIfPresent(String.self, forKey: .variant) ?? GameVariants.defaultID
         liveTurn = (try? c.decodeIfPresent(LiveTurn.self, forKey: .liveTurn)) ?? nil
         diceHandicap = (try? c.decodeIfPresent(OnlineDiceHandicap.self, forKey: .diceHandicap)) ?? nil
+        loserStarts = (try? c.decodeIfPresent(Bool.self, forKey: .loserStarts)) ?? false
         if let games = try c.decodeIfPresent([GameLog].self, forKey: .games) {
             self.games = games.isEmpty ? [GameLog()] : games
             self.targetWins = max(1, try c.decodeIfPresent(Int.self, forKey: .targetWins) ?? 1)
@@ -334,6 +342,7 @@ public struct OnlineMatchPayload: Codable, Equatable, Sendable {
         try c.encode(variant, forKey: .variant)
         try c.encodeIfPresent(liveTurn, forKey: .liveTurn)
         try c.encodeIfPresent(diceHandicap, forKey: .diceHandicap)
+        if loserStarts { try c.encode(true, forKey: .loserStarts) }
     }
 }
 
@@ -372,15 +381,16 @@ public extension OnlineMatchPayload {
     var matchState: MatchState {
         MatchState(targetWins: targetWins,
                    baseStartingPlayer: startingColor,
-                   results: completedGameResults)
+                   results: completedGameResults,
+                   loserStarts: loserStarts)
     }
 
     /// 0-based index of the current (in-progress or last) game.
     var currentGameIndex: Int { max(0, games.count - 1) }
 
-    /// The starting player for game `index`, alternating from the game-1 starter.
+    /// The starting player for game `index` (`MatchState.startingPlayer(ofGame:)`).
     func startingPlayer(forGameIndex index: Int) -> Color {
-        index % 2 == 0 ? startingColor : startingColor.opponent
+        matchState.startingPlayer(ofGame: index)
     }
 
     /// A `GameSave` view of one game's plies (human-vs-human, no AI side), so a device

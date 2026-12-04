@@ -49,10 +49,15 @@ public struct OnlineMatchSnapshot: Equatable, Sendable {
     /// The shared dice as a server holds them (#286: the server is their single writer);
     /// `nil` = they live in the payload (Game Center, #272).
     public var serverDice: OnlineDiceHandicap?
+    /// Our server says games 2+ start with the loser (its minimum app version keeps older
+    /// builds out); the creator writes it into the payload (`OnlineMatchPayload.loserStarts`).
+    public var loserStarts: Bool
 
     public init(matchID: String, data: Data?, participants: [OnlineParticipant],
                 currentPlayerID: String?, isEnded: Bool = false,
-                startingPlayer: Color? = nil, serverDice: OnlineDiceHandicap? = nil) {
+                startingPlayer: Color? = nil, serverDice: OnlineDiceHandicap? = nil,
+                loserStarts: Bool = false) {
+        self.loserStarts = loserStarts
         self.matchID = matchID
         self.data = data
         self.participants = participants
@@ -901,7 +906,7 @@ public final class OnlineMatchController: ObservableObject {
 
         let payload = OnlineMatchPayload(targetWins: targetWins, startingPlayer: starter,
                                          colorByPlayerID: colors, games: [GameLog()],
-                                         variant: variantID)
+                                         variant: variantID, loserStarts: snapshot.loserStarts)
         rebuild(from: payload)
         guard let data = try? payload.encoded() else { return }
         send(starter == localColor ? .saveTurn(data) : .endTurn(data), matchID: snapshot.matchID)
@@ -1150,7 +1155,8 @@ public final class OnlineMatchController: ObservableObject {
                            games: games,
                            variant: variantID,
                            liveTurn: liveTurn,
-                           diceHandicap: confirmedDice)
+                           diceHandicap: confirmedDice,
+                           loserStarts: matchState.loserStarts)
     }
 
     /// (games, plies in the last game) — how far a log has got.

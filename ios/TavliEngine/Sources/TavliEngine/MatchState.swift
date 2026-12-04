@@ -60,27 +60,37 @@ public extension GameRecord {
 public struct MatchState: Codable, Equatable, Sendable {
     /// Points a side must reach to take the match (best-of-three → 2; a single game → 1).
     public let targetWins: Int
-    /// The side that starts game 1; subsequent games alternate from this.
+    /// The side that starts game 1; who starts the later games: `loserStarts`.
     public let baseStartingPlayer: Color
+    /// Who starts games 2+: the previous game's **loser** (true — the app's rule since
+    /// 1.0.3; after a draw the other side of that game's starter), or alternating from
+    /// `baseStartingPlayer` (false — online matches made before the switch, whose
+    /// devices must keep agreeing).
+    public var loserStarts: Bool
     /// Result of each completed game, in play order (draws included).
     public private(set) var results: [MatchGameResult]
 
-    public init(targetWins: Int, baseStartingPlayer: Color, results: [MatchGameResult]) {
+    public init(targetWins: Int, baseStartingPlayer: Color, results: [MatchGameResult],
+                loserStarts: Bool = false) {
         self.targetWins = max(1, targetWins)
         self.baseStartingPlayer = baseStartingPlayer
         self.results = results
+        self.loserStarts = loserStarts
     }
 
     /// Legacy form: every listed game a 1-point win.
-    public init(targetWins: Int, baseStartingPlayer: Color, gameWinners: [Color] = []) {
+    public init(targetWins: Int, baseStartingPlayer: Color, gameWinners: [Color] = [],
+                loserStarts: Bool = false) {
         self.init(targetWins: targetWins, baseStartingPlayer: baseStartingPlayer,
-                  results: gameWinners.map { .win($0) })
+                  results: gameWinners.map { .win($0) }, loserStarts: loserStarts)
     }
 
     /// Best-of-three: first to two points (games, in Plakoto).
     public static func bestOfThree(baseStartingPlayer: Color,
-                                   gameWinners: [Color] = []) -> MatchState {
-        MatchState(targetWins: 2, baseStartingPlayer: baseStartingPlayer, gameWinners: gameWinners)
+                                   gameWinners: [Color] = [],
+                                   loserStarts: Bool = false) -> MatchState {
+        MatchState(targetWins: 2, baseStartingPlayer: baseStartingPlayer, gameWinners: gameWinners,
+                   loserStarts: loserStarts)
     }
 
     /// A single game (`targetWins` 1) — the non-match case, modelled uniformly so the
@@ -93,13 +103,14 @@ public struct MatchState: Codable, Equatable, Sendable {
     // ── Codable (raw "W"/"B"; `results` added by #143, `gameWinners` kept) ────────
 
     private enum CodingKeys: String, CodingKey {
-        case targetWins, baseStartingPlayer, gameWinners, results
+        case targetWins, baseStartingPlayer, gameWinners, results, loserStarts
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         targetWins = max(1, try c.decode(Int.self, forKey: .targetWins))
         baseStartingPlayer = Color(rawValue: try c.decode(String.self, forKey: .baseStartingPlayer)) ?? .black
+        loserStarts = try c.decodeIfPresent(Bool.self, forKey: .loserStarts) ?? false
         if let results = try c.decodeIfPresent([MatchGameResult].self, forKey: .results) {
             self.results = results
         } else {
@@ -114,6 +125,7 @@ public struct MatchState: Codable, Equatable, Sendable {
         try c.encode(baseStartingPlayer.rawValue, forKey: .baseStartingPlayer)
         try c.encode(gameWinners.map(\.rawValue), forKey: .gameWinners)
         try c.encode(results, forKey: .results)
+        if loserStarts { try c.encode(true, forKey: .loserStarts) }
     }
 
     // ── Derived status ───────────────────────────────────────────────────────────
@@ -161,11 +173,20 @@ public struct MatchState: Codable, Equatable, Sendable {
     /// Whether this is a multi-game match (vs a single game), for UI gating.
     public var isMatch: Bool { targetWins > 1 }
 
-    /// Who starts the current game: the base starter when an even number of games are
-    /// complete, their opponent when odd — a deterministic alternation both online
-    /// devices agree on without an opening-roll ceremony for games 2+.
-    public var currentStartingPlayer: Color {
-        completedGames % 2 == 0 ? baseStartingPlayer : baseStartingPlayer.opponent
+    /// Who starts the current game (`startingPlayer(ofGame:)`), deterministic so both
+    /// online devices agree without an opening roll for games 2+.
+    public var currentStartingPlayer: Color { startingPlayer(ofGame: completedGames) }
+
+    /// Who starts game `index` (0-based): `baseStartingPlayer` for the first; then the
+    /// previous game's loser (`loserStarts`; a draw passes the start to the other side of
+    /// that game's starter), else alternating from `baseStartingPlayer`.
+    public func startingPlayer(ofGame index: Int) -> Color {
+        guard loserStarts else { return index % 2 == 0 ? baseStartingPlayer : baseStartingPlayer.opponent }
+        var starter = baseStartingPlayer
+        for result in results.prefix(max(0, index)) {
+            starter = result.winner?.opponent ?? starter.opponent
+        }
+        return starter
     }
 
     /// Record a finished game. No-op once the match is already decided, so a stray

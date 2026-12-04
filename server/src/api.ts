@@ -323,6 +323,12 @@ export const MatchSnapshot = object({
    * participant's `ratingChange`). Absent while running or not settled yet.
    */
   rated: optional(bool()),
+  /**
+   * Who starts games 2+: "loser" (the previous game's loser), set at creation while the
+   * server has a minimum app version (every device then knows the rule). Absent = the
+   * games alternate from `startingPlayer` (older matches, older builds).
+   */
+  starterRule: optional(literal("loser")),
 });
 export type MatchSnapshot = Infer<typeof MatchSnapshot>;
 
