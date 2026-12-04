@@ -12,6 +12,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import {
+  ClientMessage,
   type Color,
   type DiceHandicap,
   type ErrorCode,
@@ -203,6 +204,11 @@ function randomID(prefix: string, bytes: number): string {
   const b = crypto.getRandomValues(new Uint8Array(bytes));
   return prefix + btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+
+/** #280: at most one relayed hand per socket per this many ms (≈ 25/s); the app sends ~12/s. */
+export const HAND_MIN_INTERVAL_MS = 40;
+/** #280: longest client message the room reads (a hand is ~120 bytes). */
+const MAX_CLIENT_MESSAGE = 1024;
 
 export class MatchRoom extends DurableObject<Env> {
   /** Test seams (set inside `runInDurableObject`). */
@@ -920,8 +926,47 @@ export class MatchRoom extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  /** Clients send only pings (answered by the runtime); anything else is ignored. */
-  override async webSocketMessage(): Promise<void> {}
+  /**
+   * Pings are answered by the runtime. The one message that wakes the room is the turn
+   * holder's `hand` (#280): relayed at once to the other participant's sockets, never
+   * stored. Dropped quietly: anything malformed, from anyone but the turn holder, while
+   * the match is not running, or closer than `HAND_MIN_INTERVAL_MS` to the sender's last
+   * one — except a hand that empties or drops (a state change is never lost).
+   */
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message !== "string" || message.length > MAX_CLIENT_MESSAGE) return;
+    let parsed: ClientMessage;
+    try {
+      parsed = ClientMessage.parse(JSON.parse(message));
+    } catch {
+      return;
+    }
+    if (parsed.type !== "hand") return;
+    const tag = ws.deserializeAttachment() as SocketTag | null;
+    if (!tag) return;
+    const now = this.now();
+    if (tag.exp && tag.exp <= now) {
+      this.closeWith(ws, 4401, "token_expired", "Access token expired; reconnect.");
+      return;
+    }
+    const m = this.matchRow();
+    if (!m || m.is_ended || m.current_seat === null) return;
+    const seats = this.seats();
+    const holder = seats.find((s) => s.seat === m.current_seat);
+    if (!holder || holder.player_id !== tag.accountID || holder.status !== "active" || holder.deleted) return;
+    const hand = parsed.hand;
+    const isChange = hand.slot === null || hand.dropped === true;
+    const last = this.lastHandAt.get(ws);
+    if (!isChange && last !== undefined && now - last < HAND_MIN_INTERVAL_MS) return;
+    this.lastHandAt.set(ws, now);
+    const message_ = { type: "hand", matchID: m.match_id, playerID: tag.accountID, hand };
+    for (const seat of seats) {
+      if (seat.player_id && seat.player_id !== tag.accountID && !seat.deleted) this.sendTo(seat.player_id, message_);
+    }
+  }
+
+  /** When each socket last had a hand relayed (in memory: a cap, not a record). */
+  private readonly lastHandAt = new WeakMap<WebSocket, number>();
 
   override async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
     try {

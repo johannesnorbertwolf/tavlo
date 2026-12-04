@@ -1026,6 +1026,34 @@ server is idempotent per ply). A late answer for a turn that moved on is dropped
 (not prefetched at turn start), so a slider change before the tap still counts for that roll;
 one round trip (~10–100 ms) sits inside the tumble.
 
+**Real-time hand (#280).** The waiting player sees the mover's hand as it happens: which
+checker is picked (by a tap: ringed, its targets marked from the previewed roll), where it is
+dragged (a lifted checker glides between the reported spots), and where it is let go.
+- **Types** (`LiveHand.swift`): `HandPoint` = a spot in **canonical unit coordinates** (0…1
+  across the board square as an unflipped board shows it; `BoardGeometry.unitPoint(forScreen:)` /
+  `screenPoint(forUnit:)` convert, the flip being a 180° turn), `LocalHand` (display slot or nil,
+  spot while dragging, `dropped`), `RemoteHand` (+ `plyIndex`), `LiveHand` = the wire form
+  (`gameIndex`, `plyIndex`, `seq`, `slot`, `x`, `y`, `dropped`; `ServerAPI.HandMessage`).
+- **Sender:** `PlayableBoardView` calls `session.reportLocalHand` on every drag move, selection
+  change and drop (a drop on a legal target reports `dropped` with the spot, before the
+  commit; a failed drop reports empty). The session passes changes to `onLocalHand` only in
+  `.picking`/`.moving`, never repeats, and swallows the empty hand right after a drop (the
+  drop already says what follows). The controller (`relayLocalHand`, only on the local turn)
+  fixes the turn (`gameIndex`, `plyIndex`) at once and sends the latest state at most every
+  `handInterval` (0.08 s, trailing) via `OnlineMatchService.sendHand` — `ServerMatchService`
+  writes it to the open socket (dropped while the socket is down; never queued or retried).
+- **Receiver:** `ServerMessage.hand` → `controller.receiveHand` (this match, the opponent, not
+  the local turn, the synced game) → `session.showRemoteHand(_, plyIndex:)` (human-vs-human
+  only, the turn on the board only, slots 0…27). An emptied hand keeps a **dropped** checker:
+  it waits at the drop spot until the hop that moves it starts — preview (`driveRemoteTurn`) or
+  final ply (`animateAITurn`) — and that hop's `AIAnimatedHop.start` = the spot, so the flight
+  settles from there; or until `droppedHandWait` (2.5 s). `visibleRemoteHand` filters by turn;
+  `clearRemoteTurn` puts it away. The view hides one checker at the slot while it is in the air,
+  like a local drag. `LiveHandTests`, `ServerMatchServiceTests` (two devices: pick, coalesced
+  drag, empty; only the turn holder relayed), `BoardGeometryTests` (unit space, both
+  orientations). DEBUG: `-debugRemoteHand` loops a scripted opponent turn in the
+  `-debugOnlineDice` scene.
+
 **App.** `TavliApp/Online/ServerOnlineCoordinator.swift` (inert until `activate()`: then
 one service + controller per signed-in account of `AccountStore.shared`, the lobby list,
 challenge by player id, open/close/forfeit, foreground reload + socket reconnect;

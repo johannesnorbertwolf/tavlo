@@ -446,6 +446,71 @@ describe("WebSocket", () => {
     sb.ws.close(1000);
   });
 
+  it("relays the turn holder's hand to the opponent only, never stored (#280)", async () => {
+    const { a, b, id } = await started();
+    const sa = await socket(a, id);
+    const sb = await socket(b, id);
+    await settle();
+    const hand = (seq: number, extra: Record<string, unknown> = {}) =>
+      JSON.stringify({ type: "hand", hand: { gameIndex: 0, plyIndex: 0, seq, slot: 1, x: 0.5, y: 0.25, ...extra } });
+
+    sa.ws.send(hand(1));
+    await settle();
+    const got = sb.messages.filter((m) => m.type === "hand");
+    expect(got).toEqual([
+      { type: "hand", matchID: id, playerID: a.id, hand: { gameIndex: 0, plyIndex: 0, seq: 1, slot: 1, x: 0.5, y: 0.25 } },
+    ]);
+    expect(sa.messages.some((m) => m.type === "hand")).toBe(false);
+
+    // Not the turn holder, malformed, out of range or an unknown type: dropped quietly.
+    sb.ws.send(hand(2));
+    sa.ws.send(hand(3, { slot: 99 }));
+    sa.ws.send(hand(4, { x: 1.5 }));
+    sa.ws.send("not json");
+    sa.ws.send(JSON.stringify({ type: "shout", text: "hi" }));
+    await settle();
+    expect(sa.messages.some((m) => m.type === "hand")).toBe(false);
+    expect(sb.messages.filter((m) => m.type === "hand")).toHaveLength(1);
+
+    // Nothing stored: the snapshot's revision is untouched.
+    const snap = await ok(await call("GET", `/v1/matches/${id}`, undefined, b.token), MatchSnapshot);
+    expect(snap.revision).toBe(0);
+    sa.ws.close(1000);
+    sb.ws.close(1000);
+  });
+
+  it("caps the hand rate but never drops an emptied or dropped hand (#280)", async () => {
+    const { a, b, id } = await started();
+    const sa = await socket(a, id);
+    const sb = await socket(b, id);
+    await settle();
+    await runInDurableObject(env.MATCH_ROOM.getByName(id), async (room: MatchRoom) => {
+      room.now = () => 1_000_000;   // every message at the same instant
+    });
+    const send = (seq: number, extra: Record<string, unknown> = {}) =>
+      sa.ws.send(JSON.stringify({ type: "hand", hand: { gameIndex: 0, plyIndex: 0, seq, slot: 1, x: 0.5, y: 0.5, ...extra } }));
+    send(1);
+    send(2);
+    send(3, { dropped: true });
+    send(4, { slot: null, x: undefined, y: undefined });
+    await settle();
+    expect(sb.messages.flatMap((m) => (m.type === "hand" ? [m.hand.seq] : []))).toEqual([1, 3, 4]);
+    sa.ws.close(1000);
+    sb.ws.close(1000);
+  });
+
+  it("drops hands once the match is over (#280)", async () => {
+    const { a, b, id } = await started();
+    const sb = await socket(b, id);
+    const sa = await socket(a, id);
+    await settle();
+    await ok(await call("POST", `/v1/matches/${id}/quit`, { inTurn: false }, b.token), MatchSnapshot);
+    await settle();
+    sa.ws.send(JSON.stringify({ type: "hand", hand: { gameIndex: 0, plyIndex: 0, seq: 1, slot: 1 } }));
+    await settle();
+    expect(sb.messages.some((m) => m.type === "hand")).toBe(false);
+  });
+
   it("refuses a non-participant with an error and close code 4403", async () => {
     const { id } = await started();
     const c = await player("Eve");

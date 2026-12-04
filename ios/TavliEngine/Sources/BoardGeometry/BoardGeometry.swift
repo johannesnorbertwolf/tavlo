@@ -238,6 +238,27 @@ public struct BoardGeometry {
         return nil
     }
 
+    // ── Canonical unit space (#280, real-time online play) ─────────────────
+
+    /// A screen location as **canonical unit coordinates**: (0, 0) top-left … (1, 1)
+    /// bottom-right of the board square as an unflipped board shows it, so two boards
+    /// with different orientations (each player sees their own side at the bottom)
+    /// agree on a spot. Clamped to the board.
+    public func unitPoint(forScreen p: CGPoint) -> CGPoint {
+        guard boardRect.width > 0, boardRect.height > 0 else { return CGPoint(x: 0.5, y: 0.5) }
+        var u = CGPoint(x: (p.x - boardRect.minX) / boardRect.width,
+                        y: (p.y - boardRect.minY) / boardRect.height)
+        if flipped { u = CGPoint(x: 1 - u.x, y: 1 - u.y) }   // the flip is a 180° turn
+        return CGPoint(x: min(1, max(0, u.x)), y: min(1, max(0, u.y)))
+    }
+
+    /// The screen location of canonical unit coordinates (`unitPoint(forScreen:)`'s inverse).
+    public func screenPoint(forUnit u: CGPoint) -> CGPoint {
+        let v = flipped ? CGPoint(x: 1 - u.x, y: 1 - u.y) : u
+        return CGPoint(x: boardRect.minX + v.x * boardRect.width,
+                       y: boardRect.minY + v.y * boardRect.height)
+    }
+
     // ── Internals ──────────────────────────────────────────────────────────
 
     /// Whether the tray at *physical* slot 0 / 25 sits on the left frame strip.

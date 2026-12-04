@@ -183,7 +183,7 @@ final class ServerAPITests: XCTestCase {
 
     func testWebSocketMessages() throws {
         let messages = try decode([ServerAPI.ServerMessage].self, "ws-messages.json")
-        XCTAssertEqual(messages.count, 5)
+        XCTAssertEqual(messages.count, 6)
         guard case .hello(_, let revision, _) = messages[0] else { return XCTFail("hello first") }
         XCTAssertEqual(revision, 5)
         guard case .match(let event, let match) = messages[1] else { return XCTFail("match second") }
@@ -191,7 +191,10 @@ final class ServerAPITests: XCTestCase {
         XCTAssertEqual(match.revision, revision)
         guard case .roll(_, let roll) = messages[2] else { return XCTFail("roll third") }
         XCTAssertEqual(roll.die1 + roll.die2, 6)
-        guard case .error(let code, _) = messages[4] else { return XCTFail("error last") }
+        guard case .hand(_, let playerID, let hand) = messages[4] else { return XCTFail("hand fifth (#280)") }
+        XCTAssertEqual(playerID, "acc_alice0001")
+        XCTAssertEqual(hand.local, LocalHand(slot: 8, location: HandPoint(x: 0.4125, y: 0.8371)))
+        guard case .error(let code, _) = messages[5] else { return XCTFail("error last") }
         XCTAssertEqual(ServerAPI.ErrorCode(rawValue: code), .forbidden)
     }
 

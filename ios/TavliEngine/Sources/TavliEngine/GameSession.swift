@@ -61,6 +61,9 @@ public struct AIAnimatedHop: Equatable, Sendable {
     /// Flight time, copied from `AnimationTimings.aiMoveAnimationDuration` so
     /// the view needs no second source of truth.
     public let duration: TimeInterval
+    /// Where the flight starts instead of the source stack (#280): the spot where the
+    /// online opponent let this checker go, so it settles from there.
+    public var start: HandPoint? = nil
 }
 
 /// A pending choice between routes of one checker that end in different positions
@@ -192,6 +195,18 @@ public final class GameSession: ObservableObject {
     /// `.animating` meanwhile (every input guard holds); `applyRemoteMove` takes over
     /// from the previewed position when the finished ply arrives.
     @Published public private(set) var isShowingRemoteTurn = false
+    /// The online opponent's hand right now (#280): the checker they picked up and,
+    /// while dragging, where. Read through `visibleRemoteHand`. Set by `showRemoteHand`.
+    @Published public private(set) var remoteHand: RemoteHand?
+    /// Clears a dropped `remoteHand` whose half-move never came (#280).
+    private var droppedHandTimeout: Task<Void, Never>?
+    /// How long a dropped checker waits for its half-move before it is put back (#280).
+    public var droppedHandWait: TimeInterval = 2.5
+    /// Told about every change of the local player's hand (#280: the board view reports
+    /// it with `reportLocalHand`); the online controller relays it. `nil` = nobody.
+    public var onLocalHand: ((LocalHand) -> Void)?
+    /// The last hand reported, so repeats are not relayed.
+    private var lastLocalHand = LocalHand.empty
     /// The latest live-turn state to show (#269); the preview driver chases it.
     private var remoteTurnTarget: RemoteTurnTarget?
     /// The preview driver's animated loop is running (it re-reads `remoteTurnTarget`
@@ -1144,7 +1159,8 @@ public final class GameSession: ObservableObject {
                                                 from: hop.from.position,
                                                 to: hop.to.position,
                                                 color: mover,
-                                                duration: timings.aiMoveAnimationDuration)
+                                                duration: timings.aiMoveAnimationDuration,
+                                                start: s.takeDroppedHand(fromSource: hop.from.position))
                 await Self.sleep(timings.aiMoveAnimationDuration)
                 guard let landed = live() else { return }
                 landed.game.variant.applyHalfMove(hop, on: landed.game.board)
@@ -1723,6 +1739,76 @@ public final class GameSession: ObservableObject {
     /// nothing is previewed.
     public func clearRemoteTurn() {
         endRemoteTurnPreview()
+        clearRemoteHand()
+    }
+
+    // ── Live hand (online real-time play, #280) ──────────────────────────────────
+
+    /// The opponent's hand to draw now: only for the turn being shown (`plyIndex` =
+    /// `record.plies.count`) while the game runs, and only on a slot of this board.
+    public var visibleRemoteHand: RemoteHand? {
+        guard let hand = remoteHand, hand.plyIndex == record.plies.count,
+              !isTerminal, (0..<BoardLayout.slotCount).contains(hand.slot) else { return nil }
+        return hand
+    }
+
+    /// Show the online opponent's hand (#280), the latest state each time. `slot == nil`
+    /// empties it — except a dropped checker, which waits for its half-move (it then
+    /// flies the rest of the way from where it was let go, `AIAnimatedHop.start`) or
+    /// `droppedHandTimeout`. Only in a human-vs-human game; the caller (the online
+    /// controller) passes only the opponent's hands for the turn on the board.
+    public func showRemoteHand(_ hand: LocalHand, plyIndex: Int) {
+        guard aiColor == nil, onMoveAttempt == nil, plyIndex == record.plies.count else { return }
+        guard let slot = hand.slot, (0..<BoardLayout.slotCount).contains(slot) else {
+            if remoteHand?.dropped != true { clearRemoteHand() }
+            return
+        }
+        let next = RemoteHand(slot: slot, location: hand.location, dropped: hand.dropped,
+                              plyIndex: plyIndex)
+        guard next != remoteHand else { return }
+        droppedHandTimeout?.cancel()
+        droppedHandTimeout = nil
+        remoteHand = next
+        if hand.dropped {
+            let wait = droppedHandWait
+            droppedHandTimeout = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                guard let self, !Task.isCancelled, self.remoteHand == next else { return }
+                self.remoteHand = nil
+            }
+        }
+    }
+
+    /// Put the opponent's hand away (the turn ended, the match closed).
+    public func clearRemoteHand() {
+        droppedHandTimeout?.cancel()
+        droppedHandTimeout = nil
+        if remoteHand != nil { remoteHand = nil }
+    }
+
+    /// A dropped checker taken off the opponent's hand by the hop that moves it: the
+    /// spot it was let go at, or `nil` when the hand held no dropped checker there.
+    private func takeDroppedHand(fromSource position: Int) -> HandPoint? {
+        guard let hand = remoteHand, hand.dropped,
+              hand.slot == BoardLayout.displaySlot(forSource: position, variant: game.variant,
+                                                   boardSize: game.board.boardSize)
+        else { return nil }
+        let spot = hand.location
+        clearRemoteHand()
+        return spot
+    }
+
+    /// The board view reports the local player's hand (#280): the checker picked by a
+    /// tap or a drag, the finger while dragging, a drop on a legal target. Relayed to
+    /// `onLocalHand` while a human may move here (picking / moving); repeats are not.
+    public func reportLocalHand(_ hand: LocalHand) {
+        guard let onLocalHand else { return }
+        let next = (phase == .picking || phase == .moving) ? hand : .empty
+        // An emptied hand after a drop: the drop already said what happens next.
+        if next.slot == nil, lastLocalHand.dropped { lastLocalHand = next; return }
+        guard next != lastLocalHand else { return }
+        lastLocalHand = next
+        onLocalHand(next)
     }
 
     /// The previewed half-moves on the board now (`[from, to]` pairs), empty when none.
@@ -1820,7 +1906,8 @@ public final class GameSession: ObservableObject {
                     s.aiHopInFlight = AIAnimatedHop(id: s.remoteHopCounter,
                                                     from: hop.from.position, to: hop.to.position,
                                                     color: hop.color,
-                                                    duration: timings.aiMoveAnimationDuration)
+                                                    duration: timings.aiMoveAnimationDuration,
+                                                    start: s.takeDroppedHand(fromSource: hop.from.position))
                     await Self.sleep(timings.aiMoveAnimationDuration)
                     guard let landed = live() else { return }
                     landed.aiHopInFlight = nil
