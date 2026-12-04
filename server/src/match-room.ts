@@ -710,7 +710,12 @@ export class MatchRoom extends DurableObject<Env> {
     return result;
   }
 
-  /** The turn holder's dice for (gameIndex, plyIndex): drawn once, then the same answer. */
+  /**
+   * The turn holder's dice for (gameIndex, plyIndex): drawn once, then the same answer.
+   * A game's **first** roll may also be asked for by the waiting player (either player
+   * starts the game, both see it): it is still drawn for — and recorded as — the turn
+   * holder's roll, so the bend and the ratings' "who moved" are the holder's.
+   */
   async roll(accountID: string, input: RollRequest): Promise<RoomResult<RollRecord>> {
     const fx: { fresh?: RollRecord } = {};
     const result = await this.run("roll", () => {
@@ -720,11 +725,12 @@ export class MatchRoom extends DurableObject<Env> {
         .exec<RollRow>("SELECT * FROM rolls WHERE game_index = ? AND ply_index = ?", input.gameIndex, input.plyIndex)
         .toArray()[0];
       if (existing) {
-        if (existing.player !== seat.color) throw new RoomError("bad_request", "That ply is not yours.", "plyIndex");
+        if (existing.player !== seat.color && input.plyIndex !== 0) {
+          throw new RoomError("bad_request", "That ply is not yours.", "plyIndex");
+        }
         return this.rollRecord(existing);
       }
       if (m.is_ended) throw new RoomError("match_ended", "The match is over.");
-      if (m.current_seat !== seat.seat) throw new RoomError("not_your_turn", "Not your turn.");
       if (seat.status !== "active") throw new RoomError("forbidden", "Accept the match first.");
       // Only the ply the game waits for: the next ply of the stored current game, or the
       // first ply of a game the caller is starting (its write may still be on the way).
@@ -733,14 +739,23 @@ export class MatchRoom extends DurableObject<Env> {
       const isNext =
         (input.gameIndex === g - 1 && input.plyIndex === stored[g - 1]!.length) ||
         (input.gameIndex === g && input.plyIndex === 0);
+      // The waiting player: only a game's first roll, and only once the server knows that
+      // game (the match's first, or a next game already in the payload), so the turn
+      // holder is surely its starter.
+      const opensKnownGame =
+        input.plyIndex === 0 &&
+        ((g === 0 && input.gameIndex === 0) || (input.gameIndex === g - 1 && stored[g - 1]!.length === 0));
+      if (m.current_seat !== seat.seat && !opensKnownGame) throw new RoomError("not_your_turn", "Not your turn.");
       if (!isNext) throw new RoomError("bad_request", "Not the ply the game is waiting for.", "plyIndex");
+      const mover = this.seats().find((s) => s.seat === m.current_seat);
+      if (!mover || mover.status !== "active") throw new RoomError("not_your_turn", "Not your turn.");
       const dice = this.dice(m);
       if (dice.whiteLevel !== 0 && !input.rollValues) {
         throw new RoomError("bad_request", "Weighted dice need the 21 roll values.", "rollValues");
       }
       const drawn = drawRoll(
         dice.whiteLevel,
-        seat.color as Color,
+        mover.color as Color,
         dice.whiteLevel === 0 ? undefined : input.rollValues,
         VARIANT_MAX_POINTS[m.variant as VariantID] ?? 1,
         this.random,
@@ -751,7 +766,7 @@ export class MatchRoom extends DurableObject<Env> {
           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(max(seq), 0) + 1 FROM rolls))",
         input.gameIndex,
         input.plyIndex,
-        seat.color,
+        mover.color,
         drawn.die1,
         drawn.die2,
         drawn.weighted ?? null,

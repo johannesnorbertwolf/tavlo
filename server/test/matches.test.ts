@@ -199,7 +199,7 @@ describe("create, load, accept, decline", () => {
 describe("turns, revisions, server rolls", () => {
   it("plays turns: only the turn holder rolls and writes; dice must be the server's", async () => {
     const { a, b, id } = await started();
-    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 0, plyIndex: 0 }, b.token), 409, "not_your_turn");
+    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 0, plyIndex: 1 }, b.token), 409, "not_your_turn");
     await fails(await write(b, id, "end-turn", 0, payload([[]])), 409, "not_your_turn");
 
     // Opening write, then A's first roll; asking again never rerolls.
@@ -209,6 +209,8 @@ describe("turns, revisions, server rolls", () => {
     expect(r0).toMatchObject({ gameIndex: 0, plyIndex: 0, player: "W" });
     expect(r0.weighted).toBeUndefined();
     expect(await roll(a, id, 0, 0)).toEqual(r0);
+    // The waiting player may ask for a game's first roll too: the same answer (A's roll).
+    expect(await roll(b, id, 0, 0)).toEqual(r0);
     expect((await load(b, id)).lastRoll).toEqual(r0);
 
     // Only the ply the game waits for.
@@ -228,10 +230,10 @@ describe("turns, revisions, server rolls", () => {
     const again = await ok(await write(a, id, "end-turn", 1, payload([[[r0.die1, r0.die2]]])), MatchSnapshot);
     expect(again.revision).toBe(2);
 
-    // B can't rewrite A's ply, nor claim A's roll as its own.
+    // B can't rewrite A's ply, nor claim A's later rolls as its own.
     const r1 = await roll(b, id, 0, 1);
     expect(r1.player).toBe("B");
-    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 0, plyIndex: 0 }, b.token), 400, "bad_request", "plyIndex");
+    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 0, plyIndex: 1 }, a.token), 400, "bad_request", "plyIndex");
     await fails(await write(b, id, "end-turn", 2, payload([[wrong, [r1.die1, r1.die2]]])), 400, "bad_request", "data");
     const b1 = await ok(await write(b, id, "end-turn", 2, payload([[[r0.die1, r0.die2], [r1.die1, r1.die2]]])), MatchSnapshot);
     expect(b1).toMatchObject({ revision: 3, currentPlayerID: a.id });
@@ -255,6 +257,33 @@ describe("turns, revisions, server rolls", () => {
     expect(next).toMatchObject({ gameIndex: 1, plyIndex: 0 });
     // Game 0's first ply now has no roll: a payload with it is refused, game 1's is fine.
     await fails(await write(a, id, "save-turn", 1, payload([[[1, 1]], []])), 400, "bad_request", "data");
+  });
+
+  it("lets either player draw a game's first roll, always as the starter's", async () => {
+    // The match's first game, before any write: B (waiting) rolls it, for A (White).
+    const first = await started();
+    const r0 = await roll(first.b, first.id, 0, 0);
+    expect(r0).toMatchObject({ gameIndex: 0, plyIndex: 0, player: "W" });
+    expect(await roll(first.a, first.id, 0, 0)).toEqual(r0);
+    // A's write with that roll is accepted (it is A's ply).
+    await ok(await write(first.a, first.id, "end-turn", 0, payload([[[r0.die1, r0.die2]]])), MatchSnapshot);
+
+    // A next game already in the payload (empty, A to start): B may roll its first ply.
+    const { a, b, id } = await started();
+    const g0 = await roll(a, id, 0, 0);
+    await ok(await write(a, id, "end-turn", 0, payload([[[g0.die1, g0.die2]]])), MatchSnapshot);
+    const g1 = await roll(b, id, 0, 1);
+    // B ends game 0 and hands game 1 (empty, in the payload) to A.
+    await ok(
+      await write(b, id, "end-turn", 1, payload([[[g0.die1, g0.die2], [g1.die1, g1.die2]], []])),
+      MatchSnapshot,
+    );
+    const opening = await roll(b, id, 1, 0);
+    expect(opening).toMatchObject({ gameIndex: 1, plyIndex: 0, player: "W" });
+    expect(await roll(a, id, 1, 0)).toEqual(opening);
+    // Not a later ply, and not a game the server doesn't know yet.
+    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 1, plyIndex: 1 }, b.token), 409, "not_your_turn");
+    await fails(await call("POST", `/v1/matches/${id}/roll`, { gameIndex: 2, plyIndex: 0 }, b.token), 409, "not_your_turn");
   });
 
   it("checks the body and the payload", async () => {

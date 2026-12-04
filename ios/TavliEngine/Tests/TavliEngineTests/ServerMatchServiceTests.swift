@@ -180,7 +180,11 @@ final class FakeTavtavServer {
             let key = "\(r.gameIndex)/\(r.plyIndex)"
             if let existing = m.rolls[key] { return try enc.encode(existing) }
             guard !m.snap.isEnded else { throw AuthError.server(code: "match_ended", status: 409) }
-            guard m.snap.currentPlayerID == account else { throw AuthError.server(code: "not_your_turn", status: 409) }
+            // A game's first roll: either player (drawn as the turn holder's), like the server.
+            guard m.snap.currentPlayerID == account || r.plyIndex == 0 else {
+                throw AuthError.server(code: "not_your_turn", status: 409)
+            }
+            let roller = m.snap.participants.first { $0.playerID == m.snap.currentPlayerID }?.color ?? color
             let level = m.snap.diceHandicap.whiteLevel
             if level != 0 {
                 guard let values = r.rollValues, values.count == 21 else {
@@ -189,7 +193,7 @@ final class FakeTavtavServer {
                 m.rollValues[key] = values
             }
             let (d1, d2) = scriptedDice.isEmpty ? (Int.random(in: 1...6), Int.random(in: 1...6)) : scriptedDice.removeFirst()
-            let record = ServerAPI.RollRecord(gameIndex: r.gameIndex, plyIndex: r.plyIndex, player: color,
+            let record = ServerAPI.RollRecord(gameIndex: r.gameIndex, plyIndex: r.plyIndex, player: roller,
                                               die1: d1, die2: d2, weighted: level == 0 ? nil : level,
                                               beta: level == 0 ? nil : Double(level) / 10, rolledAt: now())
             m.rolls[key] = record
@@ -774,6 +778,38 @@ final class ServerMatchServiceTests: XCTestCase {
                 && bobController.session?.game.dice.die1.value == 6
                 && bobController.session?.game.dice.die2.value == 4
         }
+    }
+
+    func testEitherPlayerRollsTheGamesFirstRollAndBothSeeIt() async throws {
+        try await startMatch()
+        server.scriptedDice = [(6, 4)]
+        let bobSession = bobController.session!
+        let aliceSession = aliceController.session!
+        // Bob waits, yet may roll Alice's opening roll; later rolls are hers alone.
+        XCTAssertFalse(bobController.isLocalTurn)
+        XCTAssertTrue(bobSession.canRollForRemoteMover)
+        bobSession.rollForRemoteMover()
+        await bobSession.awaitRemoteRollForTesting()
+        await until("Bob shows the dice as Alice's") {
+            bobSession.isShowingRemoteTurn
+                && bobSession.game.dice.die1.value == 6 && bobSession.game.dice.die2.value == 4
+        }
+        // Alice's device rolls on its own when the server announces it: the same dice.
+        await until("Alice's turn begins with them") {
+            aliceSession.phase != .awaitingRoll
+                && Set([aliceSession.game.dice.die1.value, aliceSession.game.dice.die2.value]) == [6, 4]
+        }
+        XCTAssertEqual(server.matches[matchID]?.rolls["0/0"]?.player, "W", "drawn as the starter's roll")
+        XCTAssertFalse(bobSession.canRollForRemoteMover)
+
+        // Alice plays it; it reaches Bob as usual.
+        while aliceSession.record.plies.isEmpty, let hop = anyHop(aliceSession) {
+            aliceSession.commitHalfMove(from: hop.0, to: hop.1)
+        }
+        await until("Alice's turn reaches Bob") {
+            bobSession.record.plies.count == 1 && bobController.isLocalTurn
+        }
+        XCTAssertEqual(Set([bobSession.record.plies[0].die1, bobSession.record.plies[0].die2]), [6, 4])
     }
 
     // MARK: - Real-time hand (#280)

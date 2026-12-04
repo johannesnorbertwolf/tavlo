@@ -59,6 +59,10 @@ struct PlayableBoardView: View {
     /// this to lock the board on the opponent's turn.
     var interactive: Bool = true
 
+    /// Online, the opponent's turn: the dice alone stay tappable while the game's first roll
+    /// is open — either player starts a game (`GameSession.rollForRemoteMover`).
+    var rollsForOpponent: Bool = false
+
     /// Told when a checker is lifted by a drag (`true`) and when it is let go
     /// (`false`). The drag lives in this view's gesture state, not the session, so a
     /// caller that reacts to "a checker is picked" (the drill's ghost, #232) needs this
@@ -196,8 +200,10 @@ struct PlayableBoardView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(boardGesture(geo: geo))
+                .allowsHitTesting(interactive)
 
-                BoardDiceView(session: session, interactive: interactive)
+                BoardDiceView(session: session, interactive: interactive,
+                              rollsForOpponent: !interactive && rollsForOpponent)
 
                 // Floating checker follows the finger above all board layers.
                 if let drag = liveDrag, let topColor = boardStacks[drag.sourcePoint].last {
@@ -276,7 +282,9 @@ struct PlayableBoardView: View {
         .onChange(of: liveDrag != nil) { _, lifted in onLiftChange?(lifted) }
         // Online (#134): lock the board on the opponent's turn — blocks tap-to-roll
         // and tap/drag while letting the incoming move animate.
-        .disabled(!interactive)
+        // The dice stay live for the opponent's opening roll (`rollsForOpponent`); the board
+        // layer above is locked by its own hit-testing.
+        .disabled(!interactive && !rollsForOpponent)
         // #185: the physical board never mirrors under a right-to-left language — point
         // numbering, drag gestures and hit-testing all assume LTR geometry.
         .boardLayoutDirection()

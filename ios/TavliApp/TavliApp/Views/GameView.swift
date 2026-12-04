@@ -175,6 +175,12 @@ struct GameView: View {
     /// Whether the local player may touch the board: always offline, only on the
     /// local player's turn online (#134).
     private var boardInteractive: Bool { online?.isLocalTurn ?? true }
+    /// Online, the opponent's turn: either player may roll a game's first roll (the session
+    /// checks the rest, `canRollForRemoteMover`).
+    private var rollsForOpponent: Bool {
+        guard let online else { return false }
+        return !online.isLocalTurn && !online.isMatchOver
+    }
 
     /// Whether the match transition / match-over overlay should show (#145). Online
     /// drives it via the context flag (its session has advanced behind the overlay);
@@ -263,7 +269,8 @@ struct GameView: View {
                     // nothing floats over the board's frame.
                     HStack(spacing: 0) {
                         PlayableBoardView(session: session, flipped: flipped,
-                                          interactive: boardInteractive)
+                                          interactive: boardInteractive,
+                                          rollsForOpponent: rollsForOpponent)
                             .padding(8)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         sidePanel
@@ -306,7 +313,8 @@ struct GameView: View {
                         }
                         .padding(.horizontal, 16)
                         PlayableBoardView(session: session, flipped: flipped,
-                                          interactive: boardInteractive)
+                                          interactive: boardInteractive,
+                                          rollsForOpponent: rollsForOpponent)
                             .padding(.horizontal, 8)
                             .layoutPriority(1)
                     }
@@ -672,7 +680,8 @@ struct GameView: View {
     /// the safe area, no padding.
     private func compactBoard(_ layout: ChromeLayout) -> some View {
         PlayableBoardView(session: session, flipped: flipped,
-                          interactive: boardInteractive)
+                          interactive: boardInteractive,
+                                          rollsForOpponent: rollsForOpponent)
             .frame(width: layout.boardSide, height: layout.boardSide)
     }
 

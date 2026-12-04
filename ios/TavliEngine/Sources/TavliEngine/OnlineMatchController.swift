@@ -808,6 +808,17 @@ public final class OnlineMatchController: ObservableObject {
         session.showRemoteHand(hand.local, plyIndex: hand.plyIndex)
     }
 
+    /// A roll the server drew (its `roll` event). Either player may roll a game's first roll
+    /// (the server draws it as the starter's): when the opponent did, ours shows up here and
+    /// we roll too — the server answers the same dice, with the usual tumble.
+    public func receiveRoll(matchID: String, roll: ServerAPI.RollRecord) {
+        guard matchID == activeMatchID, !isMatchOver, let session, isLocalTurn,
+              roll.player == localColor.rawValue, roll.gameIndex == syncedGameIndex,
+              roll.plyIndex == 0, session.record.plies.isEmpty,
+              session.phase == .awaitingRoll, !session.humanDiceRolling else { return }
+        session.roll()
+    }
+
     private func relayLocalHand(_ hand: LocalHand) {
         guard activeMatchID != nil, isLocalTurn, let session else { return }
         // The turn it belongs to is fixed now: the last drop of a turn may go out after

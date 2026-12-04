@@ -311,7 +311,11 @@ match running (409 `match_ended`) → holds the turn (409 `not_your_turn`) → s
 The roller asks the server for its dice; no client can choose them.
 
 - `POST /v1/matches/{id}/roll {gameIndex, plyIndex, rollValues?}` — only the turn holder,
-  only while the match runs. `plyIndex` = the current game's `plies.count`. **Idempotent per
+  only while the match runs; **except a game's first roll** (`plyIndex` 0), which the waiting
+  player may ask for too, once the server knows that game (the match's first, or a next game
+  already in the payload with no plies): either player starts a game, both see it. It is
+  still drawn for — and recorded as (`player`) — the turn holder's roll (the holder's bend,
+  the ratings' "who moved"), and either player asking again gets it. `plyIndex` = the current game's `plies.count`. **Idempotent per
   `(gameIndex, plyIndex)`**: asking again returns the recorded roll (a reconnect never
   rerolls; another player's roll for that ply → 400 `path: plyIndex`). A new roll only for
   the ply the game waits for: the next ply of the stored last game

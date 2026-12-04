@@ -437,8 +437,12 @@ public final class ServerMatchService: OnlineServerDiceService {
             controller?.receiveRequest(matchID: matchID, data: request.data)
         case .hand(let matchID, let playerID, let hand):
             controller?.receiveHand(matchID: matchID, playerID: playerID, hand: hand)
-        case .roll, .error, .unknown:
-            break   // the roll shows with the mover's live write; the close follows an error
+        case .roll(let matchID, let roll):
+            // The opponent may roll our game's first roll: we then roll too (same dice).
+            // Otherwise the roll shows with the mover's live write.
+            controller?.receiveRoll(matchID: matchID, roll: roll)
+        case .error, .unknown:
+            break   // the close follows an error
         }
     }
 
