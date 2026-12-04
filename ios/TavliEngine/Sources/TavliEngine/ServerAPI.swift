@@ -372,6 +372,9 @@ public enum ServerAPI {
         public var updatedAt: Int64
         /// #281, ended matches: whether the result counted for the ratings (nil = running / not settled).
         public var rated: Bool?
+        /// Who starts games 2+: "loser" (set at creation while the server's minimum app
+        /// version is on, so every device knows the rule) or absent = alternate.
+        public var starterRule: String?
 
         /// The seat of `playerID` (nil when not a participant).
         public func participant(_ playerID: String?) -> Participant? {
@@ -391,7 +394,8 @@ public enum ServerAPI {
                                 participants: participants.map(\.online),
                                 currentPlayerID: currentPlayerID, isEnded: isEnded,
                                 startingPlayer: Color(rawValue: startingPlayer),
-                                serverDice: diceHandicap.online)
+                                serverDice: diceHandicap.online,
+                                loserStarts: starterRule == "loser")
         }
     }
 

@@ -23,6 +23,8 @@ final class FakeGameCenter {
         var seats: [Seat]
         var current: Int?
         var isEnded = false
+        /// Our server's starter rule for the match (`OnlineMatchSnapshot.loserStarts`).
+        var loserStarts = false
     }
 
     var matches: [String: Match] = [:]
@@ -51,7 +53,8 @@ final class FakeGameCenter {
                                   status: $0.status, outcome: $0.outcome)
             },
             currentPlayerID: m.current.flatMap { m.seats[$0].playerID },
-            isEnded: m.isEnded)
+            isEnded: m.isEnded,
+            loserStarts: m.loserStarts)
     }
 
     func seatIndex(_ player: String, _ id: String) -> Int? {
@@ -359,6 +362,33 @@ final class OnlineMatchControllerTests: XCTestCase {
         XCTAssertEqual(alice.controller.matchState, bob.controller.matchState)
         XCTAssertTrue(alice.controller.matchState.isComplete)
         XCTAssertTrue(server.matches[id]!.isEnded)
+    }
+
+    /// The server's loser-starts rule: the creator writes it into the payload, both devices
+    /// start each next game with the previous game's loser and still agree to the end.
+    func testLoserStartsBestOfThreeStaysInStepOnBothDevices() async {
+        for seed in [UInt64(11), 12, 13] {
+            let id = server.createMatch(creator: "alice", opponent: "bob", opponentKnown: false)
+            server.matches[id]!.loserStarts = true
+            alice.controller.open(server.snapshot(id), newMatchTargetWins: 2)
+            var rng = LCG(state: seed)
+            await playOneTurn(alice, rng: &rng)
+            bob.controller.open(server.snapshot(id))
+            await playOut(rng: &rng, cap: 12000)
+
+            let final = server.snapshot(id).payload!
+            XCTAssertTrue(final.loserStarts, "seed \(seed)")
+            XCTAssertTrue(final.matchState.isComplete, "seed \(seed)")
+            XCTAssertEqual(alice.controller.matchState, bob.controller.matchState, "seed \(seed)")
+            XCTAssertTrue(server.matches[id]!.isEnded, "seed \(seed)")
+            // Each later game began with the previous game's loser.
+            let winners = final.games.compactMap(\.winner)
+            for g in 1..<final.games.count {
+                XCTAssertEqual(final.matchState.startingPlayer(ofGame: g), winners[g - 1].opponent, "seed \(seed) game \(g)")
+            }
+            alice.controller.close()
+            bob.controller.close()
+        }
     }
 
     // MARK: - Leaving, quitting, other matches

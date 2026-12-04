@@ -53,6 +53,7 @@ import { registerPushToken, unregisterPushToken } from "./push";
 import { checkUsage } from "./usage";
 import { appSiteAssociation, joinFallback } from "./web";
 import { SERVER_VERSION, SERVICE_NAME } from "./version";
+import { isBelowMinimum } from "./client-version";
 
 export { MatchQueue } from "./match-queue";
 export { MatchRoom } from "./match-room";
@@ -147,6 +148,10 @@ async function dispatch(rc: RouteContext): Promise<Response> {
   }
   const { route, params } = found;
   if (route.path !== "/health") await enforceRateLimit(env, { kind: "ip", ip: clientIP(request) });
+  // An app below the minimum version (REFERENCE.md "Minimum app version"): "please update".
+  if (route.path.startsWith("/v1/") && isBelowMinimum(request.headers.get("x-tavtav-client"), env.MIN_CLIENT_VERSION)) {
+    throw new HttpError("upgrade_required", `This app version is too old; ${env.MIN_CLIENT_VERSION} or newer is needed.`);
+  }
   if (!route.handler) {
     throw new HttpError("not_implemented", `${route.method} ${route.path} arrives with ${route.ticket}.`, {
       ticket: route.ticket,

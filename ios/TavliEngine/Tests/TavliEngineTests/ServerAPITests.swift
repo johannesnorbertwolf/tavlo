@@ -138,6 +138,8 @@ final class ServerAPITests: XCTestCase {
     func testRatings() throws {
         let rated = try decode(ServerAPI.MatchSnapshot.self, "match-snapshot-rated.json")
         XCTAssertEqual(rated.rated, true)
+        XCTAssertEqual(rated.starterRule, "loser")
+        XCTAssertTrue(rated.onlineSnapshot.loserStarts)
         let me = try XCTUnwrap(rated.participant("acc_alice0001"))
         XCTAssertEqual(me.ratingChange, ServerAPI.RatingChange(before: 1518, after: 1532, delta: 14))
         XCTAssertEqual(me.ratingChange?.deltaLabel, "+14")

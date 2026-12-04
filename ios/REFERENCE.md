@@ -697,7 +697,8 @@ persistence, and reconnection are all "decode + replay", with no board state to 
   current/just-finished game; every earlier game is complete (has a `winner`). A **single game is just
   `targetWins == 1` with one `GameLog`**, so the #134 and #145 paths share one shape. Helpers:
   `completedGameWinners`, `matchState` (a `MatchState` view of the score), `currentGameIndex`,
-  `startingPlayer(forGameIndex:)` (alternates from the base), `gameSave(forGameIndex:)` (a `GameSave`
+  `startingPlayer(forGameIndex:)` (`MatchState.startingPlayer(ofGame:)`: the loser starts when
+  `loserStarts`, else alternating from the base), `gameSave(forGameIndex:)` (a `GameSave`
   view for the rebuild path), and `pendingPlies(fromGameIndex:plyCount:)` (the diff applied during
   live play, which may cross a game boundary). `encoded()`/`decoded(from:)` rejects a newer
   `schemaVersion`; **a v1 payload still decodes** — its flat `plies` map to one `GameLog`, `targetWins`
@@ -707,9 +708,17 @@ persistence, and reconnection are all "decode + replay", with no board state to 
 - **Match score — `MatchState` (`MatchState.swift`, engine).** A pure `Codable` value type shared by
   the offline (vs-AI) and online surfaces: `{ targetWins, baseStartingPlayer, gameWinners: [Color] }`
   with derived `wins(for:)`, `completedGames`, `currentGameNumber`, `maxGames`, `matchWinner` /
-  `isComplete` (a 2–0 short-circuits the third game), and `currentStartingPlayer` (alternates from the
-  base so games 2+ need no opening-roll ceremony and both online devices agree). `recordGame(winner:)`
-  is a no-op once decided. Covered by `MatchStateTests`.
+  `isComplete` (a 2–0 short-circuits the third game), and `currentStartingPlayer` /
+  `startingPlayer(ofGame:)` — deterministic, so games 2+ need no opening-roll ceremony and both
+  online devices agree. **Who starts games 2+ (since 1.0.3): the previous game's loser** when
+  `loserStarts` (after a draw: the other side of that game's starter); without it the games
+  alternate from the base. `loserStarts` is an additive key, written only when true. Offline
+  best-of-three matches always set it; online it comes from our server (`OnlineMatchSnapshot.
+  loserStarts` ← snapshot `starterRule: "loser"`, set only while the server's minimum app version
+  keeps older, alternating builds out), the creator writes it into the payload
+  (`OnlineMatchPayload.loserStarts`), and matches made before keep alternating. Full Tavli legs 2–3
+  start with the previous leg's loser too (`FullTavliSession.loserOfLastLeg`; after a drawn leg the
+  single-game rules decide). `recordGame(winner:)` is a no-op once decided. Covered by `MatchStateTests`.
 
 - **Applying a remote ply — `GameSession.applyRemoteMove(_:) -> Bool` (#134).** An online game is an
   ordinary **human-vs-human** session (`aiColor == nil`); a networked move is structurally the AI
@@ -870,7 +879,7 @@ persistence, and reconnection are all "decode + replay", with no board state to 
 - **Best-of-three flow (#145).** When a local move wins the current game, the controller appends the
   winner to `matchState` and the finished `GameLog` to its history. If the **match** is now decided it
   `endMatchInTurn`s with each participant's outcome set by the **match** winner; otherwise it starts
-  the next game locally (empty log, alternating starter), raises `pendingGameResult`, and hands the
+  the next game locally (empty log, starter per `MatchState`: the loser, or alternating), raises `pendingGameResult`, and hands the
   turn to that starter — `endTurn` when the opponent starts, or `saveCurrentTurn` (keep the turn) when
   the local player does. On the receiving side, a finished current game with the match still going
   advances the local session to the next game behind the between-games overlay, so subsequent incoming
@@ -1376,7 +1385,7 @@ for m = 0…8 both sides. Every replay from the start goes through
   turns are not refunded. A reroll still tumbling is discarded (`handicapEpoch`).
 - **Best-of-three (#148 follow-up)** — every game of an offline best-of-three gets the match's
   setup with fresh tokens (a new session per game); `HandicapSetup.startingPlayer(for:default:)`
-  lets "moves first" override the match's alternating starter. A resumed autosave is still a
+  lets "moves first" override the match's loser-starts starter. A resumed autosave is still a
   standalone game, with its handicap restored.
 - **Hints** — `canHint` / `requestHint()`: full-strength `getBestMove` (`SearchConfig.standard`,
   2-ply) on a board copy off the main actor; publishes `hint` (`[from, to]` pairs) without playing;
