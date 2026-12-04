@@ -355,6 +355,23 @@ The roller asks the server for its dice; no client can choose them.
   stored data must be the caller's own roll; else `400 bad_request`, `path: "data"`. Forced
   passes are plies too and need a roll. Rewriting an older ply's dice fails the same way.
 
+### Slider recommendation from Elo (#282, groundwork — not wired to an endpoint yet)
+
+`src/elo-handicap.ts` (pure; port of the app's `EloHandicap`): which slider level best cancels
+a rating gap. `eloWinChance(d) = 1/(1+10^(−d/400))` (log-odds `d·ln10/400`, `eloLogOdds`);
+`matchWinChance(p, k)` / `gameWinChance(m, k)` convert between a per-game chance and a
+first-to-k match; `recommendSliderLevel(eloDiff, levelLogOdds, gamesToWin = 1)` →
+`{level (signed: + favours A = the first rating), gameWinChanceA, adjustedGameWinChanceA}` —
+the level whose measured log-odds shift is nearest the gap's per-game log-odds (ties → lower),
+always towards the lower-rated player; `recommendForVariant(variant, eloDiff, k)` uses
+`SLIDER_LOG_ODDS` from `src/slider-calibration.json` (per variant `[0, s1..s4]` + win rates,
+points per game, CIs). The data is **generated**: gold self-play per variant
+(`scripts/slider_calibration.py`, method in `ai/REFERENCE.md` "Slider calibration") →
+`ios/scripts/make_slider_calibration.py`, which also writes the app's `HandicapTable.json`
+cells and the shared fixture `test/data/elo-handicap-cases.json` (Python reference results)
+that `test/elo-handicap.test.ts` and the Swift `EloHandicapTests` both check. The measurement
+is per game; ratings per best-of-3 match pass `gamesToWin = 2`.
+
 ### WebSocket (#286)
 
 `GET /v1/matches/{id}/socket` with `Upgrade: websocket` and the bearer header
@@ -671,6 +688,7 @@ ended, rated match (#281). Change the TS schema, the Swift type and the fixture 
 | `src/matches.ts` | #286 match handlers (validate → room → response), lobby list from D1 (+ #287 open invites), socket hand-off, the account-deletion hook; #287 pushes after create / accept / end-turn / end-match / quit, `removeMatch`, `autoMatch` |
 | `src/rating.ts` | #281 Elo: `eloExpected`, `kFactor`, `ratingDelta`, `computeMatchRating` (pure), `ratingOf` (wire form), `applyMatchRating` (one guarded D1 batch, exactly once) |
 | `src/dice.ts` | #286 server dice: crypto fair dice, the hybrid bend port (`turnBeta`, `mirroredBeta`, `rollBeta`, `weightedFaces`), `drawRoll` |
+| `src/elo-handicap.ts` · `src/slider-calibration.json` | #282 Elo ↔ slider: Elo win chance, match ↔ game chance, recommended slider level per variant (generated calibration data) |
 | `src/payload.ts` | #286 reads the plies' dice from a base64 payload (the only payload read) + size check |
 | `src/accounts.ts` | #285 handlers: sign-in (Apple/Google/dev), refresh, logout, account get/update/delete, display-name rule, session pruning |
 | `src/identity.ts` | Apple/Google identity-token verification (JWKS cache, claims, nonce); `identityDeps` = test seam for `fetch`/`now` |

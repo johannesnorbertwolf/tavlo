@@ -1,0 +1,513 @@
+{
+ "source": "scripts/slider_calibration.py (gold self-play, 1-ply, paired duplicate dice)",
+ "mode": "weighted_hybrid",
+ "mirrored": true,
+ "strengths_pp": [
+  0.1,
+  0.2,
+  0.35,
+  0.5
+ ],
+ "variants": {
+  "plakoto": {
+   "model": "models/gold_v11.pth",
+   "levels": [
+    {
+     "level": 0,
+     "strength_pp": 0.0,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.5,
+     "ci95": [
+      0.5,
+      0.5
+     ],
+     "se": 0.0,
+     "log_odds_shift": 0.0,
+     "log_odds_se": 0.0,
+     "points_per_game": 0.0,
+     "points_ci95": [
+      0.0,
+      0.0
+     ],
+     "points_se": 0.0,
+     "mean_plies": 106.278,
+     "capped_games": 0
+    },
+    {
+     "level": 1,
+     "strength_pp": 0.1,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.57825,
+     "ci95": [
+      0.5646318632561506,
+      0.5918681367438495
+     ],
+     "se": 0.006948028950943593,
+     "log_odds_shift": 0.315593579685471,
+     "log_odds_se": 0.02848989749571377,
+     "points_per_game": 0.1565,
+     "points_ci95": [
+      0.1292637265123011,
+      0.1837362734876989
+     ],
+     "points_se": 0.013896057901887186,
+     "mean_plies": 106.31775,
+     "capped_games": 0
+    },
+    {
+     "level": 2,
+     "strength_pp": 0.2,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.64375,
+     "ci95": [
+      0.6296153594746314,
+      0.6578846405253687
+     ],
+     "se": 0.007211551288453346,
+     "log_odds_shift": 0.5916777203950858,
+     "log_odds_se": 0.03144536075360342,
+     "points_per_game": 0.2875,
+     "points_ci95": [
+      0.25923071894926286,
+      0.3157692810507371
+     ],
+     "points_se": 0.014423102576906693,
+     "mean_plies": 106.23625,
+     "capped_games": 0
+    },
+    {
+     "level": 3,
+     "strength_pp": 0.35,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.7425,
+     "ci95": [
+      0.7297610559563332,
+      0.7552389440436669
+     ],
+     "se": 0.00649946124676877,
+     "log_odds_shift": 1.0590031505730642,
+     "log_odds_se": 0.033994109361675115,
+     "points_per_game": 0.485,
+     "points_ci95": [
+      0.4595221119126664,
+      0.5104778880873335
+     ],
+     "points_se": 0.01299892249353754,
+     "mean_plies": 104.876,
+     "capped_games": 0
+    },
+    {
+     "level": 4,
+     "strength_pp": 0.5,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.814,
+     "ci95": [
+      0.8022653566680934,
+      0.8257346433319065
+     ],
+     "se": 0.0059870629244421075,
+     "log_odds_shift": 1.4762136922893387,
+     "log_odds_se": 0.03954362450425422,
+     "points_per_game": 0.628,
+     "points_ci95": [
+      0.6045307133361869,
+      0.6514692866638131
+     ],
+     "points_se": 0.011974125848884215,
+     "mean_plies": 104.087,
+     "capped_games": 0
+    }
+   ],
+   "fit": {
+    "log_odds_per_pp": 2.985435376825512,
+    "fitted_log_odds": [
+     0.0,
+     0.2985435376825512,
+     0.5970870753651024,
+     1.0449023818889291,
+     1.492717688412756
+    ]
+   }
+  },
+  "plakoto_standard": {
+   "model": "models/plakoto_standard_gold_v7.pth",
+   "levels": [
+    {
+     "level": 0,
+     "strength_pp": 0.0,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.5,
+     "ci95": [
+      0.5,
+      0.5
+     ],
+     "se": 0.0,
+     "log_odds_shift": 0.0,
+     "log_odds_se": 0.0,
+     "points_per_game": 0.0,
+     "points_ci95": [
+      0.0,
+      0.0
+     ],
+     "points_se": 0.0,
+     "mean_plies": 93.801,
+     "capped_games": 0
+    },
+    {
+     "level": 1,
+     "strength_pp": 0.1,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.554375,
+     "ci95": [
+      0.5407782119230126,
+      0.5679717880769873
+     ],
+     "se": 0.00693713677397315,
+     "log_odds_shift": 0.21836356189528333,
+     "log_odds_se": 0.02808064459422651,
+     "points_per_game": 0.17775,
+     "points_ci95": [
+      0.1383256211872353,
+      0.2171743788127647
+     ],
+     "points_se": 0.02011447898610444,
+     "mean_plies": 93.984,
+     "capped_games": 0
+    },
+    {
+     "level": 2,
+     "strength_pp": 0.2,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.571125,
+     "ci95": [
+      0.5569302194844571,
+      0.5853197805155429
+     ],
+     "se": 0.00724223495690966,
+     "log_odds_shift": 0.2864425987048218,
+     "log_odds_se": 0.029567234669120458,
+     "points_per_game": 0.248,
+     "points_ci95": [
+      0.20589516981197292,
+      0.2901048301880271
+     ],
+     "points_se": 0.021482056218381163,
+     "mean_plies": 93.45775,
+     "capped_games": 0
+    },
+    {
+     "level": 3,
+     "strength_pp": 0.35,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.631125,
+     "ci95": [
+      0.6170541299245628,
+      0.6451958700754373
+     ],
+     "se": 0.007179015344610847,
+     "log_odds_shift": 0.5370461079159764,
+     "log_odds_se": 0.030836868969097375,
+     "points_per_game": 0.45425,
+     "points_ci95": [
+      0.4119054102902283,
+      0.49659458970977166
+     ],
+     "points_se": 0.021604382504985562,
+     "mean_plies": 92.92425,
+     "capped_games": 0
+    },
+    {
+     "level": 4,
+     "strength_pp": 0.5,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.69075,
+     "ci95": [
+      0.6771019086774608,
+      0.7043980913225392
+     ],
+     "se": 0.006963311899254711,
+     "log_odds_shift": 0.8036279525309286,
+     "log_odds_se": 0.03259757149726694,
+     "points_per_game": 0.64225,
+     "points_ci95": [
+      0.6006989393965854,
+      0.6838010606034146
+     ],
+     "points_se": 0.021199520716027882,
+     "mean_plies": 92.54925,
+     "capped_games": 0
+    }
+   ],
+   "fit": {
+    "log_odds_per_pp": 1.5833931376689332,
+    "fitted_log_odds": [
+     0.0,
+     0.15833931376689334,
+     0.31667862753378667,
+     0.5541875981841266,
+     0.7916965688344666
+    ]
+   }
+  },
+  "portes": {
+   "model": "models/portes_gold_v5.pth",
+   "levels": [
+    {
+     "level": 0,
+     "strength_pp": 0.0,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.5,
+     "ci95": [
+      0.5,
+      0.5
+     ],
+     "se": 0.0,
+     "log_odds_shift": 0.0,
+     "log_odds_se": 0.0,
+     "points_per_game": 0.0,
+     "points_ci95": [
+      0.0,
+      0.0
+     ],
+     "points_se": 0.0,
+     "mean_plies": 55.7465,
+     "capped_games": 0
+    },
+    {
+     "level": 1,
+     "strength_pp": 0.1,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.52525,
+     "ci95": [
+      0.511918130689222,
+      0.538581869310778
+     ],
+     "se": 0.006801974138152056,
+     "log_odds_shift": 0.10108599003271444,
+     "log_odds_se": 0.027277460897261466,
+     "points_per_game": 0.0685,
+     "points_ci95": [
+      0.03282371761572722,
+      0.10417628238427279
+     ],
+     "points_se": 0.018202184889935094,
+     "mean_plies": 55.36875,
+     "capped_games": 0
+    },
+    {
+     "level": 2,
+     "strength_pp": 0.2,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.55625,
+     "ci95": [
+      0.5419296332029309,
+      0.5705703667970692
+     ],
+     "se": 0.007306309590341407,
+     "log_odds_shift": 0.2259564926908245,
+     "log_odds_se": 0.02959986160986549,
+     "points_per_game": 0.1595,
+     "points_ci95": [
+      0.12097475288680745,
+      0.19802524711319255
+     ],
+     "points_se": 0.01965573832305742,
+     "mean_plies": 55.25825,
+     "capped_games": 0
+    },
+    {
+     "level": 3,
+     "strength_pp": 0.35,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.58925,
+     "ci95": [
+      0.5748661307223091,
+      0.603633869277691
+     ],
+     "se": 0.007338708815148473,
+     "log_odds_shift": 0.36086578489886323,
+     "log_odds_se": 0.030320928256948865,
+     "points_per_game": 0.28475,
+     "points_ci95": [
+      0.24577265362142586,
+      0.32372734637857414
+     ],
+     "points_se": 0.01988640121355823,
+     "mean_plies": 55.46175,
+     "capped_games": 0
+    },
+    {
+     "level": 4,
+     "strength_pp": 0.5,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.641,
+     "ci95": [
+      0.6264858170759433,
+      0.6555141829240567
+     ],
+     "se": 0.007405195369416666,
+     "log_odds_shift": 0.5797070684323913,
+     "log_odds_se": 0.03217985203054362,
+     "points_per_game": 0.423,
+     "points_ci95": [
+      0.3834225877225247,
+      0.4625774122774753
+     ],
+     "points_se": 0.020192557284426184,
+     "mean_plies": 55.029,
+     "capped_games": 0
+    }
+   ],
+   "fit": {
+    "log_odds_per_pp": 1.1122591057086542,
+    "fitted_log_odds": [
+     0.0,
+     0.11122591057086542,
+     0.22245182114173084,
+     0.38929068699802893,
+     0.5561295528543271
+    ]
+   }
+  },
+  "fevga": {
+   "model": "models/fevga_gold_v4.pth",
+   "levels": [
+    {
+     "level": 0,
+     "strength_pp": 0.0,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.5,
+     "ci95": [
+      0.5,
+      0.5
+     ],
+     "se": 0.0,
+     "log_odds_shift": 0.0,
+     "log_odds_se": 0.0,
+     "points_per_game": 0.0,
+     "points_ci95": [
+      0.0,
+      0.0
+     ],
+     "points_se": 0.0,
+     "mean_plies": 92.0955,
+     "capped_games": 0
+    },
+    {
+     "level": 1,
+     "strength_pp": 0.1,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.56325,
+     "ci95": [
+      0.5510954005951102,
+      0.5754045994048899
+     ],
+     "se": 0.006201326226984606,
+     "log_odds_shift": 0.25436263029818795,
+     "log_odds_se": 0.02520870084097085,
+     "points_per_game": 0.15925,
+     "points_ci95": [
+      0.13036137926875177,
+      0.18813862073124824
+     ],
+     "points_se": 0.01473909220982052,
+     "mean_plies": 91.85425,
+     "capped_games": 0
+    },
+    {
+     "level": 2,
+     "strength_pp": 0.2,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.61725,
+     "ci95": [
+      0.6040165142716569,
+      0.630483485728343
+     ],
+     "se": 0.006751778432828067,
+     "log_odds_shift": 0.4778920936874956,
+     "log_odds_se": 0.028578661470225326,
+     "points_per_game": 0.2915,
+     "points_ci95": [
+      0.2601849585964022,
+      0.32281504140359774
+     ],
+     "points_se": 0.0159770619406111,
+     "mean_plies": 91.88175,
+     "capped_games": 0
+    },
+    {
+     "level": 3,
+     "strength_pp": 0.35,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.7075,
+     "ci95": [
+      0.694704609579696,
+      0.720295390420304
+     ],
+     "se": 0.006528260418522418,
+     "log_odds_shift": 0.8832729628454816,
+     "log_odds_se": 0.03154606224407559,
+     "points_per_game": 0.528,
+     "points_ci95": [
+      0.49671755462732736,
+      0.5592824453726727
+     ],
+     "points_se": 0.01596043131258809,
+     "mean_plies": 91.629,
+     "capped_games": 0
+    },
+    {
+     "level": 4,
+     "strength_pp": 0.5,
+     "pairs": 2000,
+     "games": 4000,
+     "favoured_win_rate": 0.7705,
+     "ci95": [
+      0.7582897695081404,
+      0.7827102304918595
+     ],
+     "se": 0.006229709434622217,
+     "log_odds_shift": 1.2111366252595703,
+     "log_odds_se": 0.035229984969283826,
+     "points_per_game": 0.714,
+     "points_ci95": [
+      0.6829259522845713,
+      0.7450740477154286
+     ],
+     "points_se": 0.015854105977259517,
+     "mean_plies": 90.9975,
+     "capped_games": 0
+    }
+   ],
+   "fit": {
+    "log_odds_per_pp": 2.455107379531704,
+    "fitted_log_odds": [
+     0.0,
+     0.24551073795317044,
+     0.4910214759063409,
+     0.8592875828360964,
+     1.227553689765852
+    ]
+   }
+  }
+ }
+}

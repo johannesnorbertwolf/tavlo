@@ -407,6 +407,22 @@ final class HandicapAdjustTests: XCTestCase {
         XCTAssertNil(side(both))
     }
 
+    /// #282: measured hybrid dice are in the estimate already, so `favouredSide` must not add
+    /// their rough strength again (unmeasured lean / fixed gain still get it).
+    func testFavouredSideCountsMeasuredWeightedDiceOnce() {
+        let table = HandicapTable(cells: ["weighted_hybrid:0.5": .init(logOddsShift: 0.2),
+                                          "rerolls:1": .init(logOddsShift: 0.25)])
+        // White: hybrid level 4 (measured +0.2); Black: one reroll (+0.25). Black is favoured;
+        // adding hybrid's rough shift (≈ logit(0.78) ≈ 1.27) on top would flip it to White.
+        let both = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .hybrid, level: 4)),
+                                 black: HandicapItems(rerolls: 1))
+        XCTAssertEqual(HandicapEstimator.favouredSide(setup: both, estimate: nil, table: table), .black)
+        let lean = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .lean, level: 4)),
+                                 black: HandicapItems(rerolls: 1))
+        XCTAssertEqual(HandicapEstimator.favouredSide(setup: lean, estimate: nil, table: table), .white,
+                       "unmeasured lean keeps its rough strength")
+    }
+
     func testFavouredSideFallsBackToTheTable() throws {
         let data = Data(#"{"version":1,"cells":{"rerolls:2":{"logOddsShift":0.32}}}"#.utf8)
         guard let table = HandicapTable.decode(data) else { throw XCTSkip("table format differs") }

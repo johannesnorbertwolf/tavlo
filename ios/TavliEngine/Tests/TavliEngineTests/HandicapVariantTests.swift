@@ -366,6 +366,29 @@ final class HandicapVariantTests: XCTestCase {
         XCTAssertTrue(HandicapEstimator.isMeasured(variantID: "plakoto"))
     }
 
+    /// #282: the other variants' slider cells (`variants`) are what `forVariant` returns there,
+    /// so `combine` counts their measured hybrid weighted dice; house Plakoto keeps its own.
+    func testVariantSliderCellsAreMeasured() throws {
+        let data = Data(#"""
+        {"version":1,"cells":{"rerolls:2":{"logOddsShift":0.25},"weighted_hybrid:0.2":{"logOddsShift":0.3}},
+         "variants":{"portes":{"cells":{"weighted_hybrid:0.2":{"logOddsShift":0.4,"pointsPerGame":0.5}}}}}
+        """#.utf8)
+        let table = try XCTUnwrap(HandicapTable.decode(data))
+        XCTAssertEqual(table.forVariant("plakoto").cells.keys.sorted(), ["rerolls:2", "weighted_hybrid:0.2"])
+        XCTAssertNil(table.forVariant("plakoto").variants)
+        XCTAssertEqual(table.forVariant("portes").cells.keys.sorted(), ["weighted_hybrid:0.2"])
+        XCTAssertEqual(table.forVariant("fevga"), .unmeasured)
+        let setup = HandicapSetup(black: HandicapItems(weightedDice: WeightedDice(mode: .hybrid, level: 2)))
+        for (id, shift) in [("plakoto", 0.3), ("portes", 0.4)] {
+            let e = HandicapEstimator.combine(positionWhite: 0.5, setup: setup, table: table.forVariant(id))
+            XCTAssertTrue(e.unmeasured.isEmpty, id)
+            XCTAssertEqual(e.whiteWinChance, 1 / (1 + exp(shift)), accuracy: 1e-9, id)
+        }
+        let lean = HandicapSetup(black: HandicapItems(weightedDice: WeightedDice(mode: .lean, level: 2)))
+        XCTAssertEqual(HandicapEstimator.combine(positionWhite: 0.5, setup: lean,
+                                                 table: table.forVariant("portes")).unmeasured, ["weighted_lean"])
+    }
+
     // MARK: - Full Tavli
 
     private let ftSetup = HandicapSetup(

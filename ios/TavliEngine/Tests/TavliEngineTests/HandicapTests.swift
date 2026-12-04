@@ -439,16 +439,27 @@ final class HandicapTests: XCTestCase {
     }
 
     /// Every reroll step the app offers has a measured, positive and monotone shift (E1);
-    /// no weighted-dice mode is measured yet (#261: "not measured yet").
+    /// hybrid weighted dice (the online slider) are measured per variant (#282), lean and fixed
+    /// gain are not ("not measured yet").
     func testBundledTableCoversEveryAppStep() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("TavliApp/TavliApp/Resources/HandicapTable.json")
         let table = try XCTUnwrap(HandicapTable.decode(try Data(contentsOf: url)))
-        XCTAssertFalse(table.cells.keys.contains { $0.contains("weighted") }, "old fixed-β cells are gone")
-        for mode in WeightedDiceMode.allCases {
-            for x in mode.strengths { XCTAssertNil(table.cells[HandicapTable.label(mode.harnessKind, x)]) }
+        XCTAssertFalse(table.cells.keys.contains { $0.hasPrefix("weighted_dice") }, "old fixed-β cells are gone")
+        for id in ["plakoto", "plakoto_standard", "portes", "fevga"] {
+            let t = table.forVariant(id)
+            for mode in [WeightedDiceMode.lean, .fixedGain] {
+                for x in mode.strengths { XCTAssertNil(t.cells[HandicapTable.label(mode.harnessKind, x)], id) }
+            }
+            var previous = 0.0
+            for x in WeightedDiceMode.hybrid.strengths {
+                let shift = try XCTUnwrap(t.cells[HandicapTable.label("weighted_hybrid", x)]?.logOddsShift, id)
+                XCTAssertGreaterThan(shift, 0, "\(id) hybrid \(x)")
+                XCTAssertGreaterThanOrEqual(shift, previous, "\(id) hybrid \(x)")
+                previous = shift
+            }
         }
         var last = 0.0
         for n in 1...HandicapSetup.maxRerolls {

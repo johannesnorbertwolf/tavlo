@@ -131,7 +131,118 @@
       "logOddsShift": 1.8878,
       "favouredWinRate": 0.8685,
       "games": 2000
+    },
+    "weighted_hybrid:0.1": {
+      "logOddsShift": 0.3156,
+      "favouredWinRate": 0.5783,
+      "pointsPerGame": 0.1565,
+      "games": 4000
+    },
+    "weighted_hybrid:0.2": {
+      "logOddsShift": 0.5917,
+      "favouredWinRate": 0.6438,
+      "pointsPerGame": 0.2875,
+      "games": 4000
+    },
+    "weighted_hybrid:0.35": {
+      "logOddsShift": 1.059,
+      "favouredWinRate": 0.7425,
+      "pointsPerGame": 0.485,
+      "games": 4000
+    },
+    "weighted_hybrid:0.5": {
+      "logOddsShift": 1.4762,
+      "favouredWinRate": 0.814,
+      "pointsPerGame": 0.628,
+      "games": 4000
     }
   },
-  "tier2Source": "docs/handicap-e3-tier2.json"
+  "tier2Source": "docs/handicap-e3-tier2.json",
+  "variants": {
+    "fevga": {
+      "cells": {
+        "weighted_hybrid:0.1": {
+          "logOddsShift": 0.2544,
+          "favouredWinRate": 0.5633,
+          "pointsPerGame": 0.1593,
+          "games": 4000
+        },
+        "weighted_hybrid:0.2": {
+          "logOddsShift": 0.4779,
+          "favouredWinRate": 0.6172,
+          "pointsPerGame": 0.2915,
+          "games": 4000
+        },
+        "weighted_hybrid:0.35": {
+          "logOddsShift": 0.8833,
+          "favouredWinRate": 0.7075,
+          "pointsPerGame": 0.528,
+          "games": 4000
+        },
+        "weighted_hybrid:0.5": {
+          "logOddsShift": 1.2111,
+          "favouredWinRate": 0.7705,
+          "pointsPerGame": 0.714,
+          "games": 4000
+        }
+      }
+    },
+    "plakoto_standard": {
+      "cells": {
+        "weighted_hybrid:0.1": {
+          "logOddsShift": 0.2184,
+          "favouredWinRate": 0.5544,
+          "pointsPerGame": 0.1777,
+          "games": 4000
+        },
+        "weighted_hybrid:0.2": {
+          "logOddsShift": 0.2864,
+          "favouredWinRate": 0.5711,
+          "pointsPerGame": 0.248,
+          "games": 4000
+        },
+        "weighted_hybrid:0.35": {
+          "logOddsShift": 0.537,
+          "favouredWinRate": 0.6311,
+          "pointsPerGame": 0.4542,
+          "games": 4000
+        },
+        "weighted_hybrid:0.5": {
+          "logOddsShift": 0.8036,
+          "favouredWinRate": 0.6907,
+          "pointsPerGame": 0.6422,
+          "games": 4000
+        }
+      }
+    },
+    "portes": {
+      "cells": {
+        "weighted_hybrid:0.1": {
+          "logOddsShift": 0.1011,
+          "favouredWinRate": 0.5252,
+          "pointsPerGame": 0.0685,
+          "games": 4000
+        },
+        "weighted_hybrid:0.2": {
+          "logOddsShift": 0.226,
+          "favouredWinRate": 0.5563,
+          "pointsPerGame": 0.1595,
+          "games": 4000
+        },
+        "weighted_hybrid:0.35": {
+          "logOddsShift": 0.3609,
+          "favouredWinRate": 0.5893,
+          "pointsPerGame": 0.2848,
+          "games": 4000
+        },
+        "weighted_hybrid:0.5": {
+          "logOddsShift": 0.5797,
+          "favouredWinRate": 0.641,
+          "pointsPerGame": 0.423,
+          "games": 4000
+        }
+      }
+    }
+  },
+  "sliderSource": "docs/handicap-slider-282.json"
 }
