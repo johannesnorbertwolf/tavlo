@@ -1015,6 +1015,14 @@ against `wrangler dev`).**
   server value (`OnlineMatchSnapshot.serverDice`), adopted before the payload's. No minting by
   the turn holder, no out-of-turn requests (`receiveRequest` ignores them in server mode).
 - **Starter:** a new match's game-1 starter is the server's (`OnlineMatchSnapshot.startingPlayer`).
+- **Either player rolls a game's first roll.** On the opponent's turn the board stays locked but
+  the dice stay tappable while `GameSession.canRollForRemoteMover` (server dice, game not
+  started, nothing previewed; `PlayableBoardView.rollsForOpponent`). `rollForRemoteMover()`
+  asks the server like a local roll (same tumble), then shows the dice as the opponent's turn
+  (`showRemoteTurn`, no moves; its reveal skips a second tumble). The starter's device gets the
+  server's `roll` event (`OnlineMatchController.receiveRoll`) and simply rolls: the server
+  answers the same dice. Before any roll the board shows two blank dice; the halo only where
+  a tap rolls.
 
 **Session (`GameSession`, server dice).** `remoteRoller` set → `roll()` (and auto-roll)
 starts the tumble at once (`humanDiceRolling`), asks the roller, and reveals the dice when the

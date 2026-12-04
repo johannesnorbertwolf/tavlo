@@ -170,6 +170,9 @@ struct BoardDiceView: View {
     @ObservedObject var session: GameSession
     /// False while this device may not roll (online, the opponent's turn): no halo, no tap.
     var interactive: Bool = true
+    /// Online, the opponent's turn: this device may still roll the game's first roll for the
+    /// opponent (either player starts a game; `GameSession.rollForRemoteMover`).
+    var rollsForOpponent: Bool = false
 
     @State private var tumbling = false
     @State private var spin: Double = 0
@@ -196,7 +199,8 @@ struct BoardDiceView: View {
     private var used: [Bool] { usedDiceFlags(values: values, built: session.moveBuilder.built) }
 
     private var canRoll: Bool {
-        interactive && session.phase == .awaitingRoll
+        if rollsForOpponent { return session.canRollForRemoteMover && !session.aiDiceRolling }
+        return interactive && session.phase == .awaitingRoll
             && !session.humanDiceRolling && !session.aiDiceRolling
     }
 
@@ -238,9 +242,10 @@ struct BoardDiceView: View {
             spin += 360
             tumbling = true
         }
+        let forOpponent = rollsForOpponent
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
             tumbling = false
-            session.roll()
+            if forOpponent { session.rollForRemoteMover() } else { session.roll() }
         }
     }
 

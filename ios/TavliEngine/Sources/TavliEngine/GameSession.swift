@@ -332,6 +332,9 @@ public final class GameSession: ObservableObject {
     @Published public private(set) var remoteRollFailed = false
     /// Bumped whenever a pending server roll must be dropped (new game, scripted dice).
     private var remoteRollEpoch = 0
+    /// The next remote-turn reveal skips its tumble: this device already tumbled those dice
+    /// (`rollForRemoteMover`).
+    private var remoteRevealAlreadyTumbled = false
 
     /// Fired exactly once, when the session first enters `.gameOver`, with the
     /// winning color. The app layer uses this to record the human's win/loss
@@ -1451,11 +1454,29 @@ public final class GameSession: ObservableObject {
         }.value
     }
 
+    /// Online: may this device roll the **opponent's** first roll of the game? Either player
+    /// starts a game (the server draws it as the starter's roll, both see it). The caller
+    /// (the online view) knows it is the opponent's turn; this checks the session's side.
+    public var canRollForRemoteMover: Bool {
+        remoteRoller != nil && aiColor == nil && onMoveAttempt == nil
+            && phase == .awaitingRoll && record.plies.isEmpty
+            && !humanDiceRolling && !isShowingRemoteTurn && !preparingDice
+    }
+
+    /// Roll the opponent's first roll of the game (`canRollForRemoteMover`): the same server
+    /// roll and tumble as a local roll, but the dice then show as the opponent's turn
+    /// (`showRemoteTurn`, no moves yet) — the opponent's live turn takes it from there.
+    public func rollForRemoteMover() {
+        guard canRollForRemoteMover else { return }
+        startRemoteRoll(forRemoteMover: true)
+    }
+
     /// Ask the server for this turn's dice (#286): the tumble starts at once and the dice
     /// are revealed when the answer is in and the usual tumble time has passed, then the
     /// turn begins as after any roll. The roll is stamped with the server's bend. A late
     /// answer for a turn that moved on is dropped; a failure leaves `.awaitingRoll`.
-    private func startRemoteRoll() {
+    /// `forRemoteMover`: the waiting device rolled the opponent's opening — show, don't play.
+    private func startRemoteRoll(forRemoteMover: Bool = false) {
         guard let roller = remoteRoller else { return }
         remoteRollEpoch += 1
         let epoch = remoteRollEpoch
@@ -1482,6 +1503,14 @@ public final class GameSession: ObservableObject {
             guard self.phase == .awaitingRoll, self.record.plies.count == plyIndex,
                   self.currentPlayer == player else { return }
             switch result {
+            case .success(let roll) where forRemoteMover:
+                // Not shown yet by the opponent's own live turn: show the dice it starts with.
+                if !self.isShowingRemoteTurn {
+                    self.remoteRevealAlreadyTumbled = true
+                    if !self.showRemoteTurn(plyIndex: plyIndex, die1: roll.die1, die2: roll.die2, halfMoves: []) {
+                        self.remoteRevealAlreadyTumbled = false
+                    }
+                }
             case .success(let roll) where (1...6).contains(roll.die1) && (1...6).contains(roll.die2):
                 self.game.dice.set(roll.die1, roll.die2)
                 self.rollWeighting = roll.weighted
@@ -1833,6 +1862,7 @@ public final class GameSession: ObservableObject {
         aiDiceRolling = false
         remoteDriverRunning = false
         remoteTurnTarget = nil
+        remoteRevealAlreadyTumbled = false
         guard wasShowing else { return nil }
         // Only previewed hops are in the builder while showing (the reveal made it fresh).
         for hm in moveBuilder.built.reversed() { game.variant.undoHalfMove(hm, on: game.board) }
@@ -1894,6 +1924,11 @@ public final class GameSession: ObservableObject {
                 switch step {
                 case .reveal:
                     s.performRemoteTurnStep(step)
+                    // This device just tumbled these dice itself (`rollForRemoteMover`).
+                    if s.remoteRevealAlreadyTumbled {
+                        s.remoteRevealAlreadyTumbled = false
+                        continue
+                    }
                     s.aiDiceRolling = timings.aiDiceRollDuration > 0
                     await Self.sleep(timings.aiDiceRollDuration)
                     live()?.aiDiceRolling = false
