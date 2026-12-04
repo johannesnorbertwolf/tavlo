@@ -1228,6 +1228,33 @@ order, remove. **Not verified here** (user checks on device): the UI itself, rea
 CHALLENGE buttons (Decline in the background from the lock screen), the presence socket on a
 real network / background transitions, two devices end to end against staging.
 
+## Ratings (#281)
+
+The server keeps one overall Elo per account (rules: `server/REFERENCE.md` "Ratings"). The app
+only shows it; there is no rating logic on the device.
+
+- **Engine** (`ServerAPI.swift`): `ServerAPI.Rating {value, provisional, ratedMatches}` with
+  `label` ("1532", "1500?" while provisional) and `RatingChange {before, after, delta}` with
+  `deltaLabel` ("+14", "−14" with a real minus, "±0"). Optional everywhere, so an older server
+  decodes: `Account.rating`, `Person.rating`, `PlayerResult.rating`,
+  `MatchSummary.Opponent.rating` (current), `Participant.rating` (when the seat was taken),
+  `Participant.ratingChange` + `MatchSnapshot.rated` (ended + settled). `MatchSnapshot.participant(_:)`
+  / `opponent(of:)`. Tested by `ServerAPITests.testRatings` (shared fixtures).
+- **App** (`Views/RatingViews.swift`): `RatingCopy` (locale digits via `ChromeDigits`, VoiceOver
+  "Rating 1500, provisional"), `RatingTag` (quiet capsule beside a name), `NameWithRating`,
+  `RatingResultLine`, `OnlineRatingInfo` (the open match's opponent rating + match-over line from
+  the server snapshot). Shown in: lobby match rows (opponent), People rows, Find player
+  results, the New online game sheet's recent opponents + search, the account page
+  (`AccountRatingBlock`: "Rating 1532", "Rated matches: 14" / "Provisional: 3 of 10 rated
+  matches played", what counts), the online game chrome (variant line "PLAKOTO · Alex 1532"),
+  and the online match-over card ("Rating 1532 (+14)" or "This match was not rated.", the
+  best-of-three card only once the match is decided).
+- **Data flow**: `ServerOnlineCoordinator.openMatchSnapshot` (published from the service's
+  `onMatchChanged` for the active match) or the service's cache right after opening →
+  `OnlineGameView(serverSnapshot:)` → `GameView.Online.rating`. The ending write's answer
+  already carries the change (the server settles before answering), and so does the
+  opponent's `matchEnded` socket event.
+
 ## Human game stats (#64)
 
 `HumanGameStats.swift` is the iPad analogue of the CLI's post-game summary box / `human-stats`

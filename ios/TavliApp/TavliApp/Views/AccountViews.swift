@@ -460,6 +460,10 @@ private struct AccountPageCard: View {
                     .foregroundStyle(ChromeKit.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Divider().overlay(ChromeKit.inkDim(0.15))
+                if let rating = account.rating {
+                    AccountRatingBlock(rating: rating)
+                    Divider().overlay(ChromeKit.inkDim(0.15))
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(account.providers, id: \.self) { provider in
                         if provider == "google" {
@@ -595,6 +599,29 @@ private struct AccountSummary: View {
                 Text("Not signed in · preview for the new online server")
             }
         }
+    }
+}
+
+/// #281: the account page's rating — "Rating 1532", how many rated matches, what counts.
+private struct AccountRatingBlock: View {
+    let rating: ServerAPI.Rating
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: RatingCopy.line(rating))
+                .font(ChromeType.headline.monospacedDigit())
+                .foregroundStyle(ChromeTheme.ink)
+                .accessibilityLabel(Text(verbatim: RatingCopy.accessibility(rating)))
+                .accessibilityIdentifier("accountRating")
+            Text(verbatim: RatingCopy.detail(rating))
+                .font(ChromeType.caption)
+                .foregroundStyle(ChromeKit.inkSecondary)
+            Text("One rating for all online games. A match counts when both players are signed in and the dice stay fair.")
+                .font(ChromeType.caption)
+                .foregroundStyle(ChromeKit.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

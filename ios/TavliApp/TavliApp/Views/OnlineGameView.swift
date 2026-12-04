@@ -25,6 +25,8 @@ enum OnlineStatusText {
 struct OnlineGameView: View {
     @ObservedObject var controller: OnlineMatchController
     @ObservedObject var session: GameSession
+    /// #281: the server's newest snapshot of this match (ratings), nil when unknown.
+    var serverSnapshot: ServerAPI.MatchSnapshot? = nil
     /// Back to the lobby (the match is kept).
     let onClose: () -> Void
     /// Leave the match (forfeit).
@@ -68,7 +70,8 @@ struct OnlineGameView: View {
                 banner: banner,
                 onBack: onClose,
                 onLeave: onForfeit,
-                controller: controller   // the shared weighted dice (#272)
+                controller: controller,   // the shared weighted dice (#272)
+                rating: OnlineRatingInfo(snapshot: serverSnapshot, localColor: controller.localColor)
             ),
             match: matchContext
         )

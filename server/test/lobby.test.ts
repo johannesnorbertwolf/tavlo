@@ -97,7 +97,7 @@ describe("invites", () => {
 
     const joined = await ok(await call("POST", `/v1/invites/${inv.code}/accept`, undefined, b.token), MatchSnapshot);
     expect(joined.matchID).toBe(inv.match.matchID);
-    expect(joined.participants[1]).toEqual({ playerID: b.id, displayName: "Bob", color: "B", status: "active", outcome: "none" });
+    expect(joined.participants[1]).toEqual({ playerID: b.id, displayName: "Bob", color: "B", status: "active", outcome: "none", rating: { value: 1500, provisional: true, ratedMatches: 0 } });
     expect(await indexRow(env, joined.matchID, a.id)).toMatchObject({ state: "yourTurn", opponent_id: b.id });
     expect(await indexRow(env, joined.matchID, b.id)).toMatchObject({ state: "theirTurn", opponent_id: a.id });
     expect((await list(a)).matches.find((m) => m.matchID === joined.matchID)?.invite).toBeUndefined();

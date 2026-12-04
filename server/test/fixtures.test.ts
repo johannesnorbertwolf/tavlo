@@ -33,6 +33,7 @@ const SCHEMAS: Record<string, Schema<unknown>> = {
   "dev-sign-in-request.json": api.DevSignInRequest,
   "match-snapshot.json": api.MatchSnapshot,
   "match-snapshot-new.json": api.MatchSnapshot,
+  "match-snapshot-rated.json": api.MatchSnapshot, // #281
   "match-list.json": api.MatchListResponse,
   "create-match-request.json": api.CreateMatchRequest,
   "write-turn-request.json": api.WriteTurnRequest,

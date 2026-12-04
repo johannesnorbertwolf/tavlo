@@ -8,7 +8,7 @@ one **Durable Object per match** (SQLite storage) + **D1**, on the Free plan.
 Tickets: #284 foundation (scaffold, contract, ops) · #285 accounts · #286 matches + server
 dice + WebSocket · #287 invites/auto-match/lobby/push · #301 people, presence, challenges,
 search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Center · #280 the
-mover's hand relayed live over the match socket (`ClientMessage` → `hand`, never stored).
+mover's hand relayed live over the match socket (`ClientMessage` → `hand`, never stored) · #281 Elo.
 
 ## Files
 
@@ -23,13 +23,14 @@ mover's hand relayed live over the match socket (`ClientMessage` → `hand`, nev
 | `src/invites.ts` · `src/match-queue.ts` | #287 invite codes (create/preview/accept/decline/revoke, cron expiry; the accept is one conditional D1 UPDATE) · `MatchQueue` DO, one auto-match queue per variant + length (serialised with `blockConcurrencyWhile`) |
 | `src/push.ts` · `src/web.ts` | #287 device tokens + APNs sender (ES256 provider JWT, `loc-key` payloads, skipped without the `APNS_*` key) · AASA + `/join/{code}` fallback page (en/de/nl/el) |
 | `src/people.ts` · `src/presence-hub.ts` | #301 people list (from `match_index.played` + ⭐ adds), pin / remove / block, search by name (#303: contains, ignoring case + accents), "who can challenge me", challenge lifecycle (conditional D1 UPDATEs, cron + lazy 24 h expiry, live events), presence socket hand-off, deletion hook · `PresenceHub` DO (one, `getByName("global")`): hibernatable foreground sockets, online = keepalive < 2 min (`getWebSocketAutoResponseTimestamp`), watch lists, live presence + challenge events |
+| `src/rating.ts` | #281 Elo (one overall rating, start 1500, K 40 provisional → 20): pure math + `applyMatchRating` (one guarded D1 batch, exactly once per match); the MatchRoom decides rated/unrated when a match ends (`ratingDecision`, `settleRating`) |
 | `src/names.ts` | #303 the one self-chosen name: rule (3–20 letters of any script, digits, space, `_ - .`; reserved words), key ignoring case + accents (`name_key` UNIQUE, NULL = not chosen), choose / change any time (409 `name_taken`), `playingNames` gate (403 `name_required`), `GET /v1/names/{name}` |
 | `src/accounts.ts` · `src/sessions.ts` | #285 account handlers + the provider-name clean-up (#301: `hidePresence`, `whoCanChallenge`; #303: `nameChosen`, a name change reaches running matches) · our access/refresh tokens |
 | `src/identity.ts` · `src/jwt.ts` | Apple/Google token verification (JWKS cache, nonce) · WebCrypto JWT helpers |
 | `src/apple-revoke.ts` · `src/account-hooks.ts` | Apple token exchange/revocation (only with `APPLE_*` secrets) · deletion hooks (#286 matches + "opponent left" pushes; #301 people/challenges/presence; #287 push tokens) |
 | `src/http.ts` · `src/log.ts` · `src/rate-limit.ts` | Error format/JSON helpers · JSON-line logger · per-IP/per-account limiter |
 | `src/usage.ts` | Free-plan usage check (GraphQL Analytics) + once-a-day webhook alert |
-| `migrations/` | D1 migrations (`0001_initial.sql`: accounts, identities, match_index, ops_alerts; `0002_sessions.sql`; `0003_invites_push.sql`: invites, push_tokens; `0004_people.sql`: `match_index.played`, account privacy columns, contact_prefs, challenges, blocks; `0005_names.sql`: handles dropped, `name_key`) |
+| `migrations/` | D1 migrations (`0001_initial.sql`: accounts, identities, match_index, ops_alerts; `0002_sessions.sql`; `0003_invites_push.sql`: invites, push_tokens; `0004_people.sql`: `match_index.played`, account privacy columns, contact_prefs, challenges, blocks; `0005_names.sql`: handles dropped, `name_key`; `0006_ratings.sql`: `accounts.rating` + `rated_matches`, `match_ratings`, `account_variant_stats`) |
 | `fixtures/` | Shared JSON fixtures, decoded by `test/fixtures.test.ts` **and** Swift `ServerAPITests` |
 | `scripts/deploy.sh` · `scripts/d1-backup.sh` | Migrate + deploy + health check · D1 export |
 | `wrangler.jsonc` | Top level = local/test; `env.staging` / `env.production` |
@@ -90,4 +91,7 @@ npm run deploy:staging    # needs wrangler login or CLOUDFLARE_API_TOKEN (CI doe
   `WHERE status = 'pending'` (`transition` in people.ts) before the MatchRoom follows; live
   events go through `sendLive` (presence hub, `ctx.waitUntil`). Presence is visible only to
   people played with or mutually ⭐-added, never for `hide_presence`.
+- **Ratings** (#281): settled in `MatchRoom.changed()` once a match ends, before the broadcast,
+  and only through `applyMatchRating` (never update `accounts.rating` elsewhere). Rules
+  (fair dice = `dice_rev == 0`, both moved, one result per match) in REFERENCE.md "Ratings".
 - Dependencies are pinned exactly (no `^`), each ≥ 2 weeks old when added.

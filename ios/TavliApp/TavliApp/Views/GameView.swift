@@ -64,6 +64,9 @@ struct GameView: View {
         var onLeave: () -> Void
         /// The match controller, for the shared weighted-dice tag (#272); `nil` = no tag.
         var controller: OnlineMatchController? = nil
+        /// #281: the opponent's rating (beside the variant line) and the match-over line
+        /// ("Rating 1532 (+14)" / "This match was not rated."), from the server's snapshot.
+        var rating = OnlineRatingInfo(snapshot: nil, localColor: .white)
     }
     var online: Online? = nil
 
@@ -206,6 +209,14 @@ struct GameView: View {
                 if variant.isHouseRules {
                     HouseRulesTag()
                 }
+                if let online, let rating = online.rating.opponent {
+                    // #281: whom you play, and how strong (the name alone is in the waiting line).
+                    Text(verbatim: ChromeDigits.listSeparator.trimmingCharacters(in: .whitespaces))
+                        .font(ChromeType.caption)
+                        .foregroundStyle(ChromeKit.inkSecondary)
+                    NameWithRating(name: online.opponentName, rating: rating,
+                                   font: ChromeType.caption.weight(.semibold))
+                }
             }
             if let online, online.isMatchOver, !session.isTerminal {
                 // Ended without a final move (a forfeit): the banner says why.
@@ -339,6 +350,7 @@ struct GameView: View {
                     // transition (score + "Next game") or the match verdict once decided.
                     SColor.black.opacity(0.65).ignoresSafeArea()
                     MatchOverlayView(match: match,
+                                     ratingLine: online?.rating.resultLine,
                                      lastGameResult: lastGameResult,
                                      variant: session.game.variant,
                                      naming: naming,
@@ -362,6 +374,7 @@ struct GameView: View {
                                    onReview: hasReviewableMoves ? { showReview = true } : nil,
                                    tournamentExit: tournamentExit,
                                    onlineExit: online?.onBack,
+                                   ratingLine: online?.rating.resultLine,
                                    onMenu: onBack,
                                    // Handicap games aren't in the vs-Computer record (#148).
                                    showsStats: session.aiColor != nil && session.handicap == nil)
@@ -1182,6 +1195,8 @@ private struct WinOverlayView: View {
     /// Online (#134): when set, the primary action returns to the lobby, and the
     /// vs-AI record + Review (which needs a model the online session lacks) are hidden.
     var onlineExit: (() -> Void)? = nil
+    /// #281: online, the rating change ("Rating 1532 (+14)") or "not rated".
+    var ratingLine: String? = nil
     /// "Back to menu" — return to the start screen. Shown only when the primary action
     /// doesn't already leave the game (not online / tournament, whose primary exits).
     var onMenu: (() -> Void)? = nil
@@ -1217,6 +1232,7 @@ private struct WinOverlayView: View {
                      onReview: onlineExit == nil ? onReview : nil,
                      onHistory: onHistory,
                      exit: menuExit) {
+            if let ratingLine { RatingResultLine(text: ratingLine) }
             if showsRecord {
                 StatsPanelView(stats: stats, embedded: true,
                                condensed: chromeMode == .compactLandscape)
@@ -1305,6 +1321,8 @@ private struct MatchScoreboardView: View {
 /// only — every action is a closure supplied by the match context.
 private struct MatchOverlayView: View {
     let match: GameView.Match
+    /// #281: online, the rating line once the match is decided.
+    var ratingLine: String? = nil
     /// The just-finished game's result (offline reads it from `session.record`);
     /// a `nil` winner is a draw (#143).
     let lastGameResult: MatchGameResult?
@@ -1362,7 +1380,9 @@ private struct MatchOverlayView: View {
             onReview: onReview,
             onHistory: onHistory,
             exit: .init(label: String(localized: "Back to menu"), icon: "house",
-                        action: match.onExit))
+                        action: match.onExit)) {
+            if isComplete, let ratingLine { RatingResultLine(text: ratingLine) }
+        }
     }
 
     private var primary: GameOverAction {

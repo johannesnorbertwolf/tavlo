@@ -12,7 +12,12 @@
     "createdAt": 1794913600000,
     "hidePresence": false,
     "nameChosen": true,
-    "whoCanChallenge": "everyone"
+    "whoCanChallenge": "everyone",
+    "rating": {
+      "value": 1532,
+      "provisional": false,
+      "ratedMatches": 14
+    }
   },
   "isNewAccount": false
 }

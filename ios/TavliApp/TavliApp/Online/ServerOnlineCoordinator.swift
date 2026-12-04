@@ -28,6 +28,9 @@ final class ServerOnlineCoordinator: ObservableObject {
     @Published var pendingIncomingMatchID: String?
     /// An invite code from a link (or typed elsewhere), waiting for the lobby to show it.
     @Published var pendingJoinCode: String?
+    /// #281: the newest server snapshot of the open match (ratings for the game chrome and
+    /// the match-over card).
+    @Published private(set) var openMatchSnapshot: ServerAPI.MatchSnapshot?
 
     private(set) var service: ServerMatchService?
     private var serviceAccountID: String?
@@ -108,7 +111,10 @@ final class ServerOnlineCoordinator: ObservableObject {
         }
         let service = ServerMatchService(client: client, sockets: URLSessionSocketFactory())
         service.describeError = ServerOnlineCopy.message(for:)
-        service.onMatchChanged = { [weak self] _ in self?.scheduleListRefresh() }
+        service.onMatchChanged = { [weak self] snap in
+            self?.scheduleListRefresh()
+            if snap.matchID == self?.controller?.activeMatchID { self?.openMatchSnapshot = snap }
+        }
         // The value net per variant, for the shared weighted dice (#272): the server bends
         // the roll with the roller's 21 values.
         let controller = OnlineMatchController(service: service,

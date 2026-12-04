@@ -18,6 +18,7 @@ import { HttpError, json, readJson } from "./http";
 import { presenceHub } from "./people";
 import { appleConfig, googleConfig, identityDeps, type Provider, verifyIdentityToken } from "./identity";
 import { Logger } from "./log";
+import { ratingOf } from "./rating";
 import type { RouteContext } from "./routes";
 import { createSession, randomToken, revokeSession, rotateSession } from "./sessions";
 import { SERVICE_NAME } from "./version";
@@ -60,11 +61,13 @@ interface AccountRow {
   hide_presence: number;
   name_key: string | null;
   challenge_policy: "everyone" | "people";
+  rating: number;
+  rated_matches: number;
 }
 
 export async function loadAccount(env: Env, accountID: string): Promise<Account | null> {
   const row = await env.DB.prepare(
-    "SELECT id, display_name, created_at, hide_presence, name_key, challenge_policy FROM accounts WHERE id = ?",
+    "SELECT id, display_name, created_at, hide_presence, name_key, challenge_policy, rating, rated_matches FROM accounts WHERE id = ?",
   )
     .bind(accountID)
     .first<AccountRow>();
@@ -82,6 +85,7 @@ export async function loadAccount(env: Env, accountID: string): Promise<Account 
     hidePresence: row.hide_presence === 1,
     nameChosen: row.name_key !== null,
     whoCanChallenge: row.challenge_policy,
+    rating: ratingOf(row.rating, row.rated_matches),
   };
 }
 

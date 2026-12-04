@@ -7,7 +7,12 @@
       "state": "yourTurn",
       "opponent": {
         "playerID": "acc_bob000002",
-        "displayName": "Βασίλης"
+        "displayName": "Βασίλης",
+        "rating": {
+          "value": 1610,
+          "provisional": false,
+          "ratedMatches": 37
+        }
       },
       "outcome": "none",
       "updatedAt": 1795000062000,

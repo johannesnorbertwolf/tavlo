@@ -1,0 +1,62 @@
+{
+  "matchID": "m_7f3a9c21d4e5",
+  "revision": 41,
+  "variant": "plakoto",
+  "targetWins": 2,
+  "startingPlayer": "W",
+  "data": "eyJzY2hlbWFWZXJzaW9uIjoyLCJ0YXJnZXRXaW5zIjoyLCJzdGFydGluZ1BsYXllciI6IlciLCJjb2xvckJ5UGxheWVySUQiOnsiYWNjX2FsaWNlMDAwMSI6IlciLCJhY2NfYm9iMDAwMDAyIjoiQiJ9LCJnYW1lcyI6W3sicGxpZXMiOlt7ImRpZTEiOjMsImRpZTIiOjEsImhhbGZNb3ZlcyI6W1sxLDRdLFsxLDJdXX0seyJkaWUxIjo2LCJkaWUyIjo1LCJoYWxmTW92ZXMiOltbMjQsMThdLFsyNCwxOV1dLCJ3ZWlnaHRlZCI6LTJ9XX1dLCJ2YXJpYW50IjoicGxha290byIsImxpdmVUdXJuIjp7ImdhbWVJbmRleCI6MCwicGx5SW5kZXgiOjIsInBsYXllciI6IlciLCJkaWUxIjo0LCJkaWUyIjoyLCJoYWxmTW92ZXMiOltbNCw4XV0sInNlcSI6N30sImRpY2VIYW5kaWNhcCI6eyJ3aGl0ZUxldmVsIjotMiwicmV2IjoxLCJieSI6IkIifX0=",
+  "participants": [
+    {
+      "playerID": "acc_alice0001",
+      "displayName": "Alice",
+      "color": "W",
+      "status": "done",
+      "outcome": "won",
+      "rating": {
+        "value": 1518,
+        "provisional": false,
+        "ratedMatches": 13
+      },
+      "ratingChange": {
+        "before": 1518,
+        "after": 1532,
+        "delta": 14
+      }
+    },
+    {
+      "playerID": "acc_bob000002",
+      "displayName": "Βασίλης",
+      "color": "B",
+      "status": "done",
+      "outcome": "lost",
+      "rating": {
+        "value": 1610,
+        "provisional": false,
+        "ratedMatches": 37
+      },
+      "ratingChange": {
+        "before": 1610,
+        "after": 1596,
+        "delta": -14
+      }
+    }
+  ],
+  "currentPlayerID": null,
+  "isEnded": true,
+  "diceHandicap": {
+    "whiteLevel": 0,
+    "rev": 0
+  },
+  "lastRoll": {
+    "gameIndex": 0,
+    "plyIndex": 2,
+    "player": "W",
+    "die1": 4,
+    "die2": 2,
+    "rolledAt": 1795000060000
+  },
+  "requests": [],
+  "createdAt": 1795000000000,
+  "updatedAt": 1795000962000,
+  "rated": true
+}

@@ -131,8 +131,8 @@ describe("create, load, accept, decline", () => {
     });
     expect(snap.matchID).toMatch(/^m_[A-Za-z0-9_-]{12}$/);
     expect(snap.participants).toEqual([
-      { playerID: a.id, displayName: "Alice", color: "W", status: "active", outcome: "none" },
-      { playerID: b.id, displayName: "Bob", color: "B", status: "invited", outcome: "none" },
+      { playerID: a.id, displayName: "Alice", color: "W", status: "active", outcome: "none", rating: { value: 1500, provisional: true, ratedMatches: 0 } },
+      { playerID: b.id, displayName: "Bob", color: "B", status: "invited", outcome: "none", rating: { value: 1500, provisional: true, ratedMatches: 0 } },
     ]);
     // The creator may play its first turn before the seat is accepted (as with GameKit).
     expect(await indexRow(snap.matchID, a.id)).toEqual({ state: "yourTurn", outcome: "none", opponent_id: b.id });

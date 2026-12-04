@@ -133,6 +133,25 @@ export const ChallengePolicy = literal("everyone", "people");
 export type ChallengePolicy = Infer<typeof ChallengePolicy>;
 export const AuthProvider = literal("apple", "google");
 
+/**
+ * #281: a player's Elo — one overall rating (all variants together), a whole number, start
+ * 1500. `provisional` while `ratedMatches` < 10 (the app shows "1500?").
+ */
+export const Rating = object({
+  value: int({ min: 0, max: 10000 }),
+  provisional: bool(),
+  ratedMatches: int({ min: 0 }),
+});
+export type Rating = Infer<typeof Rating>;
+
+/** #281: one player's rating change from a rated match (the match-over card: "1532 (+14)"). */
+export const RatingChange = object({
+  before: int({ min: 0, max: 10000 }),
+  after: int({ min: 0, max: 10000 }),
+  delta: int({ min: -1000, max: 1000 }),
+});
+export type RatingChange = Infer<typeof RatingChange>;
+
 export const Account = object({
   id: ID, // = the playerID used in matches and in the payload's colorByPlayerID
   displayName: DisplayName,
@@ -148,6 +167,8 @@ export const Account = object({
   nameChosen: optional(bool()),
   /** #301: who may challenge this account (always sent). */
   whoCanChallenge: optional(ChallengePolicy),
+  /** #281: the account's Elo (always sent). */
+  rating: optional(Rating),
 });
 export type Account = Infer<typeof Account>;
 
@@ -233,6 +254,10 @@ export const Participant = object({
   color: Color,
   status: ParticipantStatus,
   outcome: MatchOutcome,
+  /** #281: the player's rating when they took the seat (absent for an unfilled seat / older matches). */
+  rating: optional(Rating),
+  /** #281: set once the ended match was rated (absent = unrated or not settled yet). */
+  ratingChange: optional(RatingChange),
 });
 export type Participant = Infer<typeof Participant>;
 
@@ -293,6 +318,11 @@ export const MatchSnapshot = object({
   requests: array(OutOfTurnRequest, { max: 50 }),
   createdAt: MILLIS,
   updatedAt: MILLIS,
+  /**
+   * #281, ended matches only: whether the result counts for the ratings (`true` with each
+   * participant's `ratingChange`). Absent while running or not settled yet.
+   */
+  rated: optional(bool()),
 });
 export type MatchSnapshot = Infer<typeof MatchSnapshot>;
 
@@ -333,7 +363,8 @@ export const MatchSummary = object({
   variant: VariantID,
   targetWins: TargetWins,
   state: LobbyState,
-  opponent: object({ playerID: nullable(ID), displayName: nullable(DisplayName) }),
+  /** #281 `rating`: the opponent's current rating (absent while the seat is open / once deleted). */
+  opponent: object({ playerID: nullable(ID), displayName: nullable(DisplayName), rating: optional(Rating) }),
   /** The caller's outcome (`none` while running). */
   outcome: MatchOutcome,
   updatedAt: MILLIS,
@@ -528,6 +559,8 @@ export const Person = object({
   /** Absent when the person hides it. */
   presence: optional(Presence),
   challenge: optional(PersonChallenge),
+  /** #281: their current rating (always sent). */
+  rating: optional(Rating),
 });
 export type Person = Infer<typeof Person>;
 
@@ -552,6 +585,8 @@ export const PlayerResult = object({
   isPerson: bool(),
   /** Their "who can challenge me" lets you. */
   canChallenge: bool(),
+  /** #281: their current rating (always sent). */
+  rating: optional(Rating),
 });
 export type PlayerResult = Infer<typeof PlayerResult>;
 

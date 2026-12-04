@@ -30,6 +30,202 @@
         }
       }
     },
+    "One rating for all online games. A match counts when both players are signed in and the dice stay fair." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Wertung für alle Online-Spiele. Eine Partie zählt, wenn beide angemeldet sind und die Würfel fair bleiben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μία βαθμολογία για όλα τα online παιχνίδια. Μια παρτίδα μετράει όταν και οι δύο παίκτες έχουν συνδεθεί και τα ζάρια μένουν δίκαια."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یک امتیاز برای همهٔ بازی‌های آنلاین. مسابقه وقتی حساب می‌شود که هر دو بازیکن وارد شده باشند و تاس‌ها منصفانه بمانند."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén rating voor alle online spellen. Een partij telt mee als beide spelers zijn ingelogd en de dobbelstenen eerlijk blijven."
+          }
+        }
+      }
+    },
+    "Provisional: %lld of 10 rated matches played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorläufig: %lld von 10 gewerteten Partien gespielt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσωρινή: %lld από 10 βαθμολογημένες παρτίδες"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موقت: %lld از ۱۰ مسابقهٔ امتیازی انجام شده"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorlopig: %lld van 10 beoordeelde partijen gespeeld"
+          }
+        }
+      }
+    },
+    "Rated matches: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewertete Partien: %lld"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βαθμολογημένες παρτίδες: %lld"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسابقه‌های امتیازی: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beoordeelde partijen: %lld"
+          }
+        }
+      }
+    },
+    "Rating %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wertung %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βαθμολογία %@"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "امتیاز %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating %@"
+          }
+        }
+      }
+    },
+    "Rating %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wertung %1$@ (%2$@)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βαθμολογία %1$@ (%2$@)"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "امتیاز %1$@ (%2$@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Rating %@, provisional" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wertung %@, vorläufig"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βαθμολογία %@, προσωρινή"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "امتیاز %@، موقت"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating %@, voorlopig"
+          }
+        }
+      }
+    },
+    "This match was not rated." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Partie wurde nicht gewertet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η παρτίδα δεν βαθμολογήθηκε."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این مسابقه امتیازی نبود."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze partij telt niet mee voor de rating."
+          }
+        }
+      }
+    },
     "—" : {
 
     },
