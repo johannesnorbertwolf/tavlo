@@ -197,7 +197,7 @@ struct PlayableBoardView: View {
                 .contentShape(Rectangle())
                 .gesture(boardGesture(geo: geo))
 
-                BoardDiceView(session: session)
+                BoardDiceView(session: session, interactive: interactive)
 
                 // Floating checker follows the finger above all board layers.
                 if let drag = liveDrag, let topColor = boardStacks[drag.sourcePoint].last {

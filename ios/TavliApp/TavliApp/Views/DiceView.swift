@@ -168,6 +168,8 @@ struct DiceView: View {
 /// roll stays hidden until the engine settles it.
 struct BoardDiceView: View {
     @ObservedObject var session: GameSession
+    /// False while this device may not roll (online, the opponent's turn): no halo, no tap.
+    var interactive: Bool = true
 
     @State private var tumbling = false
     @State private var spin: Double = 0
@@ -183,6 +185,9 @@ struct BoardDiceView: View {
     /// (always two — a pasch reveals its four dice on settle).
     private var values: [Int] {
         if let aiMaskFaces { return aiMaskFaces }
+        // Before a game's first roll: two blank dice (the engine's placeholder is 1-1,
+        // which would read as a rolled double — four dice showing one).
+        if session.record.plies.isEmpty, session.phase == .awaitingRoll { return [0, 0] }
         let d = session.game.dice
         if d.isPasch && d.die1.value != 0 { return Array(repeating: d.die1.value, count: 4) }
         return [d.die1.value, d.die2.value]
@@ -191,7 +196,7 @@ struct BoardDiceView: View {
     private var used: [Bool] { usedDiceFlags(values: values, built: session.moveBuilder.built) }
 
     private var canRoll: Bool {
-        session.phase == .awaitingRoll
+        interactive && session.phase == .awaitingRoll
             && !session.humanDiceRolling && !session.aiDiceRolling
     }
 
