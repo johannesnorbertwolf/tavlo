@@ -4,6 +4,7 @@
 // never applies it twice). The MatchRoom decides whether a match is rated and calls it.
 
 import type { Rating, VariantID } from "./api";
+import { eloWinChance, gameWinChance, matchWinChance } from "./elo-handicap";
 
 export const RATING_START = 1500;
 /** Rated matches before a rating stops being provisional ("1500?"). */
@@ -51,12 +52,31 @@ export interface SideResult {
  */
 export type Expectation = (ra: number, rb: number) => number;
 
+/**
+ * #282: the expectation of a match played with the weighted-dice slider. `shiftA` = the dice's
+ * average per-game log-odds shift in side A's favour (measured per level and variant,
+ * `slider-calibration.json`); `gamesToWin` = the match length (Elo rates once per match). The
+ * Elo gap gives A's match chance → per-game chance; the dice move that in log-odds; back to a
+ * match chance. No shift = plain Elo, exactly.
+ */
+export function diceAdjustedExpectation(shiftA: number, gamesToWin: number): Expectation {
+  if (!shiftA) return eloExpected;
+  return (ra, rb) => {
+    const p = gameWinChance(eloWinChance(ra - rb), gamesToWin);
+    const q = Math.min(Math.max(p, 1e-9), 1 - 1e-9);
+    const adjusted = 1 / (1 + Math.exp(-(Math.log(q / (1 - q)) + shiftA)));
+    return matchWinChance(adjusted, gamesToWin);
+  };
+}
+
 export interface MatchRatingInput {
   matchID: string;
   variant: VariantID;
   sides: [RatedSide, RatedSide];
   now: number;
   expected?: Expectation;
+  /** #282: the dice's per-game log-odds shift in side A's favour (stored per player). */
+  diceShift?: number;
 }
 
 /** Both sides' results from the two rows read before the update. */
@@ -115,12 +135,13 @@ export async function applyMatchRating(db: D1Database, input: MatchRatingInput):
     const applied = "EXISTS (SELECT 1 FROM match_ratings WHERE match_id = ? AND nonce = ?)";
     const insert =
       "INSERT INTO match_ratings (match_id, account_id, opponent_id, variant, score, rating_before, rating_after, " +
-      "delta, rated_matches_before, nonce, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ";
+      "delta, rated_matches_before, nonce, created_at, dice_shift) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ";
+    const shift = input.diceShift ?? 0;
     const row = (i: number) => {
       const r = out[i]!;
       const other = out[1 - i]!;
       return [input.matchID, r.accountID, other.accountID, input.variant, input.sides[i]!.score, r.before, r.after,
-        r.delta, r.ratedMatchesBefore, nonce, input.now];
+        r.delta, r.ratedMatchesBefore, nonce, input.now, shift ? (i === 0 ? shift : -shift) : null];
     };
     const unchanged = "(SELECT rating = ? AND rated_matches = ? FROM accounts WHERE id = ?)";
     const statements = [
