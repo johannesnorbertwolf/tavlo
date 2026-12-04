@@ -370,7 +370,10 @@ points per game, CIs). The data is **generated**: gold self-play per variant
 `ios/scripts/make_slider_calibration.py`, which also writes the app's `HandicapTable.json`
 cells and the shared fixture `test/data/elo-handicap-cases.json` (Python reference results)
 that `test/elo-handicap.test.ts` and the Swift `EloHandicapTests` both check. The measurement
-is per game; ratings per best-of-3 match pass `gamesToWin = 2`.
+is per game, and #281 rates once per match, so a best-of-3 match passes `gamesToWin = 2`.
+Next step (not built): recommend the level in the lobby/challenge flow, and hand `rating.ts`
+an `Expectation` adjusted by the slider level actually played (the level's log-odds added to
+the Elo log-odds, converted back to a match chance).
 
 ### WebSocket (#286)
 
