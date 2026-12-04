@@ -4,7 +4,12 @@
       "playerID": "acc_alex000004",
       "displayName": "Alex",
       "isPerson": true,
-      "canChallenge": true
+      "canChallenge": true,
+      "rating": {
+        "value": 1500,
+        "provisional": true,
+        "ratedMatches": 0
+      }
     },
     {
       "playerID": "acc_alex000006",

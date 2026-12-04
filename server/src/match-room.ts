@@ -27,6 +27,7 @@ import {
   WS_PONG,
 } from "./api";
 import { cryptoRandom, type DiceRandom, drawRoll } from "./dice";
+import { applyMatchRating, type RatedSide, ratingOf, type SideResult } from "./rating";
 import { Logger } from "./log";
 import { checkPayloadSize, PayloadError, type PlyDice, readPlyDice } from "./payload";
 import { SERVICE_NAME } from "./version";
@@ -88,6 +89,18 @@ export const ROOM_MIGRATIONS: readonly string[][] = [
       seq INTEGER NOT NULL
     )`,
   ],
+  // 3 (#281): Elo. `rating_state` null = not settled, 'rated' / 'unrated' once decided
+  // (`rating_note` = why unrated). Seats keep the rating they joined with and, once rated,
+  // before/after. Matches that ended before ratings existed are never rated.
+  [
+    "ALTER TABLE match ADD COLUMN rating_state TEXT",
+    "ALTER TABLE match ADD COLUMN rating_note TEXT",
+    "ALTER TABLE seats ADD COLUMN rating INTEGER",
+    "ALTER TABLE seats ADD COLUMN rated_matches INTEGER",
+    "ALTER TABLE seats ADD COLUMN rating_before INTEGER",
+    "ALTER TABLE seats ADD COLUMN rating_after INTEGER",
+    "UPDATE match SET rating_state = 'unrated', rating_note = 'before_ratings' WHERE is_ended = 1",
+  ],
 ];
 
 export interface RoomInfo {
@@ -137,6 +150,9 @@ export interface WriteInput {
   outcome?: "won" | "lost" | "tied";
 }
 
+/** #281: a rating whose D1 write failed is retried this much later (alarm). */
+export const RATING_RETRY_MS = 60_000;
+
 /** Max pending out-of-turn requests per match. */
 export const MAX_REQUESTS = 50;
 
@@ -156,6 +172,8 @@ interface MatchRow extends Record<string, SqlStorageValue> {
   last_write_op: string | null;
   created_at: number;
   updated_at: number;
+  rating_state: string | null;
+  rating_note: string | null;
 }
 
 interface SeatRow extends Record<string, SqlStorageValue> {
@@ -166,6 +184,10 @@ interface SeatRow extends Record<string, SqlStorageValue> {
   status: string;
   outcome: string;
   deleted: number;
+  rating: number | null;
+  rated_matches: number | null;
+  rating_before: number | null;
+  rating_after: number | null;
 }
 
 interface RollRow extends Record<string, SqlStorageValue> {
@@ -334,13 +356,20 @@ export class MatchRoom extends DurableObject<Env> {
       targetWins: m.target_wins,
       startingPlayer: m.starting_player as Color,
       data: m.data,
-      participants: seats.map((s) => ({
-        playerID: s.player_id,
-        displayName: s.display_name,
-        color: s.color as Color,
-        status: s.status as MatchSnapshot["participants"][number]["status"],
-        outcome: s.outcome as MatchSnapshot["participants"][number]["outcome"],
-      })),
+      participants: seats.map((s) => {
+        const p: MatchSnapshot["participants"][number] = {
+          playerID: s.player_id,
+          displayName: s.display_name,
+          color: s.color as Color,
+          status: s.status as MatchSnapshot["participants"][number]["status"],
+          outcome: s.outcome as MatchSnapshot["participants"][number]["outcome"],
+        };
+        if (s.player_id !== null && s.rating !== null) p.rating = ratingOf(s.rating, s.rated_matches);
+        if (m.rating_state === "rated" && s.rating_before !== null && s.rating_after !== null) {
+          p.ratingChange = { before: s.rating_before, after: s.rating_after, delta: s.rating_after - s.rating_before };
+        }
+        return p;
+      }),
       currentPlayerID: m.is_ended ? null : current,
       isEnded: m.is_ended === 1,
       diceHandicap: this.dice(m),
@@ -348,6 +377,7 @@ export class MatchRoom extends DurableObject<Env> {
       requests,
       createdAt: m.created_at,
       updatedAt: m.updated_at,
+      ...(m.is_ended && m.rating_state !== null ? { rated: m.rating_state === "rated" } : {}),
     };
   }
 
@@ -363,8 +393,9 @@ export class MatchRoom extends DurableObject<Env> {
     }
   }
 
-  /** After a committed change: lobby index + sockets. Never fails the operation. */
+  /** After a committed change: rating (#281, once ended), sockets, lobby index. Never fails the operation. */
   private async changed(event: MatchEventName): Promise<void> {
+    await this.settleRating();
     this.broadcast(event);
     await this.writeIndex();
   }
@@ -373,6 +404,7 @@ export class MatchRoom extends DurableObject<Env> {
 
   /** A new match: caller in seat 0 (White) holding the turn, `data` null, revision 0. */
   async create(input: CreateInput): Promise<RoomResult<MatchSnapshot>> {
+    const ratings = await this.ratingsOf([input.creator.id, ...(input.opponent ? [input.opponent.id] : [])]);
     const result = await this.run("create", () => {
       if (this.matchRow()) throw new RoomError("bad_request", "Match exists.");
       const now = this.now();
@@ -389,16 +421,22 @@ export class MatchRoom extends DurableObject<Env> {
           now,
           now,
         );
+        const mine = ratings.get(input.creator.id);
+        const theirs = input.opponent ? ratings.get(input.opponent.id) : undefined;
         this.sql.exec(
-          "INSERT INTO seats (seat, player_id, display_name, color, status) VALUES (0, ?, ?, 'W', 'active')",
+          "INSERT INTO seats (seat, player_id, display_name, color, status, rating, rated_matches) VALUES (0, ?, ?, 'W', 'active', ?, ?)",
           input.creator.id,
           input.creator.displayName,
+          mine?.rating ?? null,
+          mine?.rated_matches ?? null,
         );
         this.sql.exec(
-          "INSERT INTO seats (seat, player_id, display_name, color, status) VALUES (1, ?, ?, 'B', ?)",
+          "INSERT INTO seats (seat, player_id, display_name, color, status, rating, rated_matches) VALUES (1, ?, ?, 'B', ?, ?, ?)",
           input.opponent?.id ?? null,
           input.opponent?.displayName ?? null,
           input.opponent ? "invited" : (input.openSeat ?? "matching"),
+          theirs?.rating ?? null,
+          theirs?.rated_matches ?? null,
         );
       });
       return this.snapshot(input.creator.id);
@@ -445,6 +483,7 @@ export class MatchRoom extends DurableObject<Env> {
    */
   async join(player: PlayerRef): Promise<RoomResult<MatchSnapshot>> {
     const fx = { changed: false };
+    const rating = (await this.ratingsOf([player.id])).get(player.id);
     const result = await this.run("join", () => {
       const m = this.requireMatch();
       const seats = this.seats();
@@ -457,9 +496,11 @@ export class MatchRoom extends DurableObject<Env> {
       }
       this.ctx.storage.transactionSync(() => {
         this.sql.exec(
-          "UPDATE seats SET player_id = ?, display_name = ?, status = 'active' WHERE seat = 1",
+          "UPDATE seats SET player_id = ?, display_name = ?, status = 'active', rating = ?, rated_matches = ? WHERE seat = 1",
           player.id,
           player.displayName,
+          rating?.rating ?? null,
+          rating?.rated_matches ?? null,
         );
         this.touch();
       });
@@ -568,7 +609,11 @@ export class MatchRoom extends DurableObject<Env> {
       fx.event = op === "endTurn" ? "turnEnded" : op === "saveTurn" ? "turnSaved" : "matchEnded";
       return this.snapshot(accountID);
     });
-    if (fx.event) await this.changed(fx.event);
+    if (fx.event) {
+      await this.changed(fx.event);
+      // #281: the answer to the ending write carries the rating change.
+      if (result.ok && fx.event === "matchEnded") result.value = this.snapshot(accountID);
+    }
     return result;
   }
 
@@ -601,7 +646,10 @@ export class MatchRoom extends DurableObject<Env> {
       fx.changed = true;
       return this.snapshot(accountID);
     });
-    if (fx.changed) await this.changed("quit");
+    if (fx.changed) {
+      await this.changed("quit");
+      if (result.ok) result.value = this.snapshot(accountID);
+    }
     return result;
   }
 
@@ -759,6 +807,8 @@ export class MatchRoom extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       if (wasRunning) this.quitSeat(seat.seat);
       this.sql.exec("UPDATE seats SET display_name = NULL, deleted = 1 WHERE seat = ?", seat.seat);
+      // #281: a match ended by (or still unsettled at) a deletion never counts.
+      this.sql.exec("UPDATE match SET rating_state = 'unrated', rating_note = 'deleted' WHERE id = 1 AND rating_state IS NULL");
       this.touch();
     });
     for (const ws of this.ctx.getWebSockets(accountID)) {
@@ -853,6 +903,109 @@ export class MatchRoom extends DurableObject<Env> {
       seat,
     );
     this.endMatchRow();
+  }
+
+  // ── Ratings (#281, REFERENCE.md "Ratings") ───────────────────────────────────
+
+  /**
+   * Current ratings from D1 (a nicety for the seats: a failed read leaves them out). Holds
+   * the room's input gate meanwhile, so nothing (a load racing the create) slips in between.
+   */
+  private async ratingsOf(ids: string[]): Promise<Map<string, { rating: number; rated_matches: number }>> {
+    return this.ctx.blockConcurrencyWhile(() => this.readRatings(ids));
+  }
+
+  private async readRatings(ids: string[]): Promise<Map<string, { rating: number; rated_matches: number }>> {
+    const out = new Map<string, { rating: number; rated_matches: number }>();
+    if (!ids.length) return out;
+    try {
+      const { results } = await this.env.DB.prepare(
+        `SELECT id, rating, rated_matches FROM accounts WHERE id IN (${ids.map(() => "?").join(", ")})`,
+      )
+        .bind(...ids)
+        .all<{ id: string; rating: number; rated_matches: number }>();
+      for (const r of results) out.set(r.id, r);
+    } catch (error) {
+      this.log().warn("match.ratings_read_failed", { error });
+    }
+    return out;
+  }
+
+  /**
+   * Whether the ended match counts (REFERENCE.md "Ratings"): two real, not deleted accounts;
+   * fair dice the whole match (the slider never moved: `dice_rev` 0); a result (won / lost /
+   * tied, a quit loses); both sides made at least one move. Else the reason it doesn't.
+   */
+  ratingDecision(): { sides: [RatedSide, RatedSide] } | { unrated: string } {
+    const m = this.requireMatch();
+    const seats = this.seats();
+    if (seats.length !== 2 || seats.some((s) => s.player_id === null || s.deleted)) return { unrated: "seat" };
+    if (m.dice_rev > 0 || m.dice_level !== 0) return { unrated: "handicap" };
+    const score = (o: string) => (o === "won" ? 1 : o === "lost" || o === "quit" ? 0 : o === "tied" ? 0.5 : null);
+    const scores = seats.map((s) => score(s.outcome));
+    if (scores.some((x) => x === null) || scores[0]! + scores[1]! !== 1) return { unrated: "no_result" };
+    let plies: PlyDice;
+    try {
+      plies = readPlyDice(m.data);
+    } catch {
+      return { unrated: "no_moves" };
+    }
+    const byPly = new Map<string, string>();
+    for (const r of this.sql.exec<RollRow>("SELECT * FROM rolls").toArray()) byPly.set(`${r.game_index}/${r.ply_index}`, r.player);
+    const moved = new Set<string>();
+    plies.forEach((game, g) => game.forEach((_, p) => {
+      const who = byPly.get(`${g}/${p}`);
+      if (who) moved.add(who);
+    }));
+    if (moved.size < 2) return { unrated: "no_moves" };
+    return {
+      sides: [
+        { accountID: seats[0]!.player_id!, score: scores[0]! },
+        { accountID: seats[1]!.player_id!, score: scores[1]! },
+      ],
+    };
+  }
+
+  /**
+   * Once per ended match: decide, and for a rated one apply it in D1 (idempotent there too)
+   * and keep before/after on the seats. A D1 failure retries from an alarm.
+   */
+  private async settleRating(): Promise<void> {
+    const m = this.matchRow();
+    if (!m || !m.is_ended || m.rating_state !== null) return;
+    const decision = this.ratingDecision();
+    const log = this.log({ match: m.match_id });
+    const unrated = (why: string) => {
+      this.sql.exec("UPDATE match SET rating_state = 'unrated', rating_note = ? WHERE id = 1 AND rating_state IS NULL", why);
+      log.info("match.unrated", { why });
+    };
+    if ("unrated" in decision) return unrated(decision.unrated);
+    let results: SideResult[] | null;
+    try {
+      results = await applyMatchRating(this.env.DB, {
+        matchID: m.match_id,
+        variant: m.variant as VariantID,
+        sides: decision.sides,
+        now: this.now(),
+      });
+    } catch (error) {
+      log.warn("match.rating_failed", { error });
+      await this.ctx.storage.setAlarm(this.now() + RATING_RETRY_MS);
+      return;
+    }
+    if (!results) return unrated("account_gone");
+    this.ctx.storage.transactionSync(() => {
+      for (const r of results) {
+        this.sql.exec("UPDATE seats SET rating_before = ?, rating_after = ? WHERE player_id = ?", r.before, r.after, r.accountID);
+      }
+      this.sql.exec("UPDATE match SET rating_state = 'rated', rating_note = NULL WHERE id = 1");
+    });
+    log.info("match.rated", { deltas: results.map((r) => r.delta) });
+  }
+
+  /** Retry of a rating whose D1 write failed. */
+  override async alarm(): Promise<void> {
+    await this.settleRating();
   }
 
   // ── Lobby index (D1 match_index) ──────────────────────────────────────────────

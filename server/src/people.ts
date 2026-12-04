@@ -36,6 +36,7 @@ import type { AccountDeletionHook } from "./account-hooks";
 import { HttpError, json, readJson } from "./http";
 import type { Logger } from "./log";
 import { nameKey } from "./names";
+import { ratingOf } from "./rating";
 import { enforceRateLimit } from "./rate-limit";
 import type { RouteContext } from "./routes";
 
@@ -62,6 +63,8 @@ interface PersonRow {
   hide_presence: number;
   pinned: number;
   added_me: number;
+  rating: number;
+  rated_matches: number;
 }
 
 interface ChallengeRow {
@@ -90,7 +93,7 @@ export async function peopleRows(env: Env, accountID: string, now: number): Prom
     "WITH played AS (SELECT opponent_id AS id, MAX(updated_at) AS last FROM match_index " +
       "WHERE account_id = ?1 AND played = 1 AND opponent_id IS NOT NULL GROUP BY opponent_id), " +
       "cand AS (SELECT id FROM played UNION SELECT contact_id FROM contact_prefs WHERE account_id = ?1 AND pinned = 1) " +
-      "SELECT a.id, a.display_name, a.hide_presence, p.last AS last_played, coalesce(cp.pinned, 0) AS pinned, " +
+      "SELECT a.id, a.display_name, a.hide_presence, a.rating, a.rated_matches, p.last AS last_played, coalesce(cp.pinned, 0) AS pinned, " +
       "EXISTS (SELECT 1 FROM contact_prefs r WHERE r.account_id = a.id AND r.contact_id = ?1 AND r.pinned = 1) AS added_me " +
       "FROM cand JOIN accounts a ON a.id = cand.id LEFT JOIN played p ON p.id = a.id " +
       "LEFT JOIN contact_prefs cp ON cp.account_id = ?1 AND cp.contact_id = a.id " +
@@ -139,6 +142,7 @@ export async function listPeople(rc: RouteContext): Promise<Response> {
       displayName: r.display_name,
       pinned: r.pinned === 1,
       lastPlayedAt: r.last_played,
+      rating: ratingOf(r.rating, r.rated_matches),
     };
     const p = presence[r.id];
     if (p && presenceVisible(r)) person.presence = p;
@@ -298,14 +302,14 @@ export async function searchPlayers(rc: RouteContext): Promise<Response> {
     throw new HttpError("bad_request", `Type at least ${SEARCH_MIN_CHARS} characters of a name.`, { path: "q" });
   }
   const { results } = await rc.env.DB.prepare(
-    "SELECT a.id, a.display_name, a.challenge_policy, " +
+    "SELECT a.id, a.display_name, a.challenge_policy, a.rating, a.rated_matches, " +
       "EXISTS (SELECT 1 FROM match_index WHERE account_id = a.id AND opponent_id = ?1 AND played = 1) AS played, " +
       "EXISTS (SELECT 1 FROM contact_prefs WHERE account_id = a.id AND contact_id = ?1 AND pinned = 1) AS pinned_me " +
       "FROM accounts a WHERE a.name_key IS NOT NULL AND instr(a.name_key, ?2) > 0 AND a.id != ?1 " +
       `AND ${NOT_BLOCKED} ORDER BY (a.name_key = ?2) DESC, (instr(a.name_key, ?2) = 1) DESC, a.name_key LIMIT ?3`,
   )
     .bind(auth.accountID, q, SEARCH_LIMIT)
-    .all<{ id: string; display_name: string; challenge_policy: string; played: number; pinned_me: number }>();
+    .all<{ id: string; display_name: string; challenge_policy: string; played: number; pinned_me: number; rating: number; rated_matches: number }>();
   const mine = new Set((await peopleRows(rc.env, auth.accountID, peopleDeps.now())).map((r) => r.id));
   const body: PlayerSearchResponse = {
     players: results.map(
@@ -314,6 +318,7 @@ export async function searchPlayers(rc: RouteContext): Promise<Response> {
         displayName: r.display_name,
         isPerson: mine.has(r.id),
         canChallenge: r.challenge_policy !== "people" || r.played === 1 || r.pinned_me === 1,
+        rating: ratingOf(r.rating, r.rated_matches),
       }),
     ),
   };

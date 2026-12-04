@@ -26,6 +26,7 @@ import { inviteDeps, inviteURL } from "./invites";
 import type { RoomResult, WriteOp } from "./match-room";
 import { queueName } from "./match-queue";
 import { playingNames } from "./names";
+import { ratingOf } from "./rating";
 import { notify, type PushMessage, pushesAfter, sendPushes } from "./push";
 import type { RouteContext } from "./routes";
 import {
@@ -392,6 +393,8 @@ interface IndexRow {
   state: string;
   opponent_id: string | null;
   opponent_name: string | null;
+  opponent_rating: number | null;
+  opponent_rated_matches: number | null;
   outcome: string;
   updated_at: number;
   invite_code: string | null;
@@ -421,6 +424,7 @@ export async function listMatches(rc: RouteContext): Promise<Response> {
   // #287: the caller's open invite for a waiting match (to share it again or cancel it).
   const { results } = await rc.env.DB.prepare(
     "SELECT mi.match_id, mi.variant, mi.target_wins, mi.state, mi.opponent_id, a.display_name AS opponent_name, " +
+      "a.rating AS opponent_rating, a.rated_matches AS opponent_rated_matches, " +
       "mi.outcome, mi.updated_at, i.code AS invite_code, i.expires_at AS invite_expires_at, " +
       "c.status AS challenge_status, c.expires_at AS challenge_expires_at " +
       "FROM match_index mi LEFT JOIN accounts a ON a.id = mi.opponent_id " +
@@ -438,7 +442,11 @@ export async function listMatches(rc: RouteContext): Promise<Response> {
       variant: r.variant as MatchSummary["variant"],
       targetWins: r.target_wins,
       state: r.state as MatchSummary["state"],
-      opponent: { playerID: r.opponent_id, displayName: r.opponent_name },
+      opponent: {
+        playerID: r.opponent_id,
+        displayName: r.opponent_name,
+        ...(r.opponent_rating !== null ? { rating: ratingOf(r.opponent_rating, r.opponent_rated_matches) } : {}),
+      },
       outcome: r.outcome as MatchSummary["outcome"],
       updatedAt: r.updated_at,
     };

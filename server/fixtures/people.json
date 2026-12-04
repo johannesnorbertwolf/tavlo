@@ -8,6 +8,11 @@
       "presence": {
         "online": true,
         "lastSeenAt": 1795000100000
+      },
+      "rating": {
+        "value": 1610,
+        "provisional": false,
+        "ratedMatches": 37
       }
     },
     {
@@ -25,6 +30,11 @@
         "variant": "fevga",
         "targetWins": 2,
         "expiresAt": 1795086390000
+      },
+      "rating": {
+        "value": 1478,
+        "provisional": true,
+        "ratedMatches": 3
       }
     },
     {

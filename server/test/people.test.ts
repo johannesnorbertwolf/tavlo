@@ -434,7 +434,7 @@ describe("names (#303)", () => {
     await fails(await patchAccount(b, { displayName: `βασιλησ ${tag}` }), 409, "name_taken");
     await ok(await patchAccount(b, { displayName: `Βασίλης Π ${tag}` }), Account);
     const found = await ok(await call("GET", `/v1/players?q=${encodeURIComponent(`ΣΙΛΗΣ ${tag}`)}`, undefined, b.token), PlayerSearchResponse);
-    expect(found.players).toEqual([{ playerID: a.id, displayName: `Βασίλης ${tag}`, isPerson: false, canChallenge: true }]);
+    expect(found.players).toEqual([{ playerID: a.id, displayName: `Βασίλης ${tag}`, isPerson: false, canChallenge: true, rating: { value: 1500, provisional: true, ratedMatches: 0 } }]);
   });
 
   it("two players taking the same name at once: one gets it, the other 409", async () => {
@@ -471,7 +471,7 @@ describe("search", () => {
     await ok(await patchAccount(me, { displayName: `Zoe${tag} me` }), Account);
     const res = await ok(await call("GET", `/v1/players?q=@ZOE${tag}`, undefined, me.token), PlayerSearchResponse);
     expect(res.players.map((p) => p.playerID)).toEqual([exact.id, prefix.id, inner.id]);
-    expect(res.players[0]).toEqual({ playerID: exact.id, displayName: `Zoë${tag}`, isPerson: false, canChallenge: true });
+    expect(res.players[0]).toEqual({ playerID: exact.id, displayName: `Zoë${tag}`, isPerson: false, canChallenge: true, rating: { value: 1500, provisional: true, ratedMatches: 0 } });
     await fails(await call("GET", "/v1/players?q=a", undefined, me.token), 400, "bad_request");
     await fails(await call("GET", `/v1/players?q=${"a".repeat(21)}`, undefined, me.token), 400, "bad_request");
   });
