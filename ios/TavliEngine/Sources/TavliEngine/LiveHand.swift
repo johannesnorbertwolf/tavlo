@@ -67,6 +67,21 @@ public struct LiveHand: Codable, Equatable, Sendable {
         dropped = hand.dropped ? true : nil
     }
 
+    private enum CodingKeys: String, CodingKey { case gameIndex, plyIndex, seq, slot, x, y, dropped }
+
+    /// `slot` is always written, as `null` for an empty hand: the server's schema requires the
+    /// key (`nullable`, not `optional`), so a missing one would drop every "put it back".
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(gameIndex, forKey: .gameIndex)
+        try c.encode(plyIndex, forKey: .plyIndex)
+        try c.encode(seq, forKey: .seq)
+        try c.encode(slot, forKey: .slot)
+        try c.encodeIfPresent(x, forKey: .x)
+        try c.encodeIfPresent(y, forKey: .y)
+        try c.encodeIfPresent(dropped, forKey: .dropped)
+    }
+
     /// The hand this message describes.
     public var local: LocalHand {
         let location: HandPoint? = {
