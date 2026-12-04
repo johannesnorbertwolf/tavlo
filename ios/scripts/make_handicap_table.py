@@ -10,8 +10,8 @@ are bonus kinds (the opponent of the handicapped side is favoured), so the app's
 Only cells made purely of dice levers are kept: position levers (head start, moves first)
 are estimated on device from the net. Every app step without a measurement stays `null`
 (the builder then says "not measured yet"). #261 replaced the fixed-β `weighted_dice:β` of E1
-with the three modes `weighted_lean` / `weighted_gain` / `weighted_hybrid`; none is measured yet,
-so the old E1 weighted-dice cells are dropped and the app shows weighted dice as "not measured yet". The Swift reader is `HandicapTable` in
+with the three modes `weighted_lean` / `weighted_gain` / `weighted_hybrid`; the old E1 weighted-dice
+cells are dropped. Hybrid is measured since #282 (`--slider`); lean / fixed gain stay "not measured yet". The Swift reader is `HandicapTable` in
 `ios/TavliEngine/Sources/TavliEngine/HandicapDice.swift`.
 
 Tier 2 (#148 E3): `--tier2 <sweep.json>` merges a tier-2 sweep run with the handicap-aware
@@ -21,6 +21,12 @@ stored the same way: the rate is always the handicapped (spec `side`) colour's, 
 `logOddsShift = logit(1 - rate)` is the favoured side's shift, combined additively in log-odds
 like tier 1. (The Swift side does not read tier-2 cells yet: the engine needs the tier-2 rules
 and the new model first, P3b.)
+
+Shared slider (#282): `--slider docs/handicap-slider-282.json` re-merges the per-variant
+`weighted_hybrid` cells (`ios/scripts/make_slider_calibration.py`, which also writes the
+server's copy) — pass it on every rebuild, or they are dropped. Full rebuild:
+`make_handicap_table.py docs/handicap-e1-tier1.json --tier2 docs/handicap-e3-tier2.json
+--slider docs/handicap-slider-282.json`.
 """
 import json
 import math
@@ -51,10 +57,14 @@ def _merge(cells, sweep, kinds) -> None:
 
 def main() -> None:
     argv = sys.argv[1:]
-    tier2_src = None
+    tier2_src = slider_src = None
     if "--tier2" in argv:
         i = argv.index("--tier2")
         tier2_src = argv[i + 1]
+        del argv[i:i + 2]
+    if "--slider" in argv:
+        i = argv.index("--slider")
+        slider_src = argv[i + 1]
         del argv[i:i + 2]
     src = argv[0] if len(argv) > 0 else "docs/handicap-e1-tier1.json"
     dst = argv[1] if len(argv) > 1 else "ios/TavliApp/TavliApp/Resources/HandicapTable.json"
@@ -67,6 +77,10 @@ def main() -> None:
         with open(tier2_src) as f:
             _merge(cells, json.load(f), TIER2_KINDS)
         out["tier2Source"] = tier2_src
+    if slider_src:
+        from make_slider_calibration import calibration, merge_app_table
+        with open(slider_src) as f:
+            out = merge_app_table(out, calibration(json.load(f)), slider_src)
     with open(dst, "w") as f:
         json.dump(out, f, indent=2)
         f.write("\n")

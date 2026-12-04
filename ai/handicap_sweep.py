@@ -68,9 +68,11 @@ import time
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from domain.constants import WHITE, BLACK
+from domain.dice import Dice
 from domain.handicap import (
-    KINDS, ROLLS, TIER2_KINDS, HandicapSpec, make_handicapped_rules, parse_spec, plain_roll,
-    roll_index, tilted_roll_probs,
+    KINDS, ROLLS, TIER2_KINDS, WEIGHTED_KINDS, HandicapSpec, make_handicapped_rules,
+    mirrored_turn_beta, parse_spec, plain_roll, roll_index, tilted_roll_probs, turn_beta,
+    weighted_faces,
 )
 
 MAX_PLIES = 1500
@@ -124,8 +126,71 @@ def parse_cell(text: str) -> Cell:
     return tuple(out)
 
 
-def rules_for(cell: Cell, side: int, roll_valuer=None):
-    return make_handicapped_rules([HandicapSpec(k, x, side) for k, x in cell], roll_valuer)
+class VariantWeightedRules:
+    """Weighted dice (#261 modes, mirrored #271) over ANY variant's RuleSet (#282): the
+    online shared slider in Portes / Fevga / standard Plakoto. Everything but the dice is
+    delegated to `base`; the dice are exactly `HandicappedPlakotoRules`' (same `turn_beta` /
+    `mirrored_turn_beta` / `weighted_faces`, g and σ_floor scaled by `base.max_points`), so
+    for house Plakoto both classes draw identical rolls. Only weighted-dice kinds."""
+
+    def __init__(self, base, specs: Sequence[HandicapSpec], roll_valuer=None) -> None:
+        self.base = base
+        self.specs = tuple(specs)
+        self.roll_valuer = roll_valuer
+        self._weighting = {WHITE: None, BLACK: None}
+        for s in self.specs:
+            if s.kind not in WEIGHTED_KINDS:
+                raise ValueError(f"{base.name}: only weighted dice are supported, not {s.kind!r}")
+            if self._weighting[s.target] is not None:
+                raise ValueError("one weighted-dice mode per side")
+            self._weighting[s.target] = (s.kind, float(s.intensity))
+
+    def __getattr__(self, name):  # rules, outcome seam, max_points, ... from the variant
+        return getattr(self.base, name)
+
+    def needs_roll_values(self, color: int) -> bool:
+        return self._weighting[color] is not None or self._weighting[-color] is not None
+
+    def roll_beta(self, color: int, values) -> float:
+        if values is None:
+            return 0.0
+        beta = 0.0
+        own, opp = self._weighting[color], self._weighting[-color]
+        if own is not None:
+            beta += turn_beta(values, own[0], own[1], self.base.max_points)
+        if opp is not None:
+            beta += mirrored_turn_beta(values, opp[0], opp[1], self.base.max_points)
+        return beta
+
+    def reroll_tokens(self, color: int) -> int:
+        return 0
+
+    def roll(self, color: int, u1: float, u2: float, q1: float, q2: float,
+             board=None, values=None) -> Dice:
+        if not self.needs_roll_values(color):
+            return plain_roll(u1, u2)
+        if values is None:
+            if self.roll_valuer is None or board is None:
+                raise ValueError("weighted dice need roll values (roll_valuer + board)")
+            values = self.roll_valuer(board, color)
+        dice = Dice()
+        dice.set(*weighted_faces(u1, u2, values, self.roll_beta(color, values)))
+        return dice
+
+    def first_mover(self, default: int) -> int:
+        return default
+
+    def skips_turn(self, color: int, own_turn_no: int) -> bool:
+        return False
+
+
+def rules_for(cell: Cell, side: int, roll_valuer=None, base=None):
+    """The cell's rules with `side` handicapped. `base` = the config's RuleSet; house
+    Plakoto (or None) uses domain.handicap, any other variant `VariantWeightedRules`."""
+    specs = [HandicapSpec(k, x, side) for k, x in cell]
+    if base is None or base.name in ("plakoto", "plakoto_hc"):
+        return make_handicapped_rules(specs, roll_valuer)
+    return VariantWeightedRules(base, specs, roll_valuer) if specs else base
 
 
 def agent_roll_valuer(agent, rules):
@@ -170,7 +235,8 @@ def play_game(agent, config, rules, seed: int, trace: Optional[list] = None,
     plies = 0
     while not rules.is_over(board):
         if plies >= MAX_PLIES:
-            return {"winner": None, "plies": plies, "pin": False, "rerolls": rerolls}
+            return {"winner": None, "points": 0, "plies": plies, "pin": False,
+                    "rerolls": rerolls}
         u1, u2 = rng.random(), rng.random()
         q1, q2 = hrng.random(), hrng.random()
         own_turns[player] += 1
@@ -205,21 +271,29 @@ def play_game(agent, config, rules, seed: int, trace: Optional[list] = None,
         if trace is not None:
             trace.append((player, (dice.die1.value, dice.die2.value, dice.is_pasch()), move))
         player = -player
-    winner, _ = rules.outcome(board)
-    return {"winner": winner, "plies": plies,
-            "pin": winner is not None and not board.all_borne_off(winner), "rerolls": rerolls}
+    winner, points = rules.outcome(board)
+    return {"winner": winner, "points": points, "plies": plies,
+            "pin": (winner is not None and hasattr(board, "all_borne_off")
+                    and not board.all_borne_off(winner)), "rerolls": rerolls}
 
 
 def play_pair(agent, config, cell: Cell, seed: int,
               reroll_margin: float = REROLL_MARGIN) -> Dict:
-    """Both orientations of one seed. h = handicapped-side wins (0..2, cap-hit = 0.5)."""
+    """Both orientations of one seed. h = handicapped-side wins (0..2, cap-hit / draw = 0.5),
+    pts = the handicapped side's signed points summed over both games (2-point variants)."""
     h = 0.0
+    pts = 0
     out = {"seed": seed}
+    base = config.get_ruleset()
     for tag, side in (("a", WHITE), ("b", BLACK)):
-        g = play_game(agent, config, rules_for(cell, side), seed, reroll_margin=reroll_margin)
+        g = play_game(agent, config, rules_for(cell, side, base=base), seed,
+                      reroll_margin=reroll_margin)
         h += 0.5 if g["winner"] is None else float(g["winner"] == side)
+        if g["winner"] is not None:
+            pts += g["points"] if g["winner"] == side else -g["points"]
         out[tag] = g
     out["h"] = h
+    out["pts"] = pts
     return out
 
 
@@ -238,7 +312,7 @@ def start_estimate(agent, config, cell: Cell) -> Optional[float]:
         return None
     est = 0.0
     for side in (WHITE, BLACK):
-        rules = rules_for(cell, side)
+        rules = rules_for(cell, side, base=config.get_ruleset())
         board = rules.initial_board(config)
         first = rules.first_mover(WHITE) if hasattr(rules, "first_mover") else WHITE
         vals = agent.roll_values(board, first, rules.legal_moves)
@@ -335,7 +409,14 @@ def summarize_cell(cell: Cell, pairs: List[Dict], handicap_model: bool = False) 
         lo = hi = rate
     games = [g for p in pairs for g in (p["a"], p["b"])]
     kinds = [k for k, _ in cell]
+    # Handicapped side's signed points per game (= win/loss ±1 for 1-point variants).
+    pg = [p.get("pts", 0) / 2.0 for p in pairs]
+    ppg = sum(pg) / n if n else 0.0
+    pvar = sum((v - ppg) ** 2 for v in pg) / (n - 1) if n > 1 else 0.0
     return {
+        "points_per_game": ppg, "points_se": math.sqrt(pvar / n) if n else 0.0,
+        "two_point_frac": (sum(1 for g in games if g.get("points", 0) == 2) / len(games)
+                           if games else 0.0),
         "label": cell_label(cell),
         "cell": [[k, x_] for k, x_ in cell],
         "pairs": n, "games": 2 * n, "rate": rate, "ci_lo": lo, "ci_hi": hi, "se": se,

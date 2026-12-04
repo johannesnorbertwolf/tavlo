@@ -12,10 +12,12 @@ import tempfile
 
 from ai.handicap_sweep import (
     REROLL_MARGIN, cell_label, cell_uses_bearoff_db, default_cells, is_estimable, parse_cell,
-    play_game, play_pair, rules_for, start_estimate, summarize_cell, to_markdown, wants_reroll,
+    VariantWeightedRules, play_game, play_pair, rules_for, start_estimate, summarize_cell,
+    to_markdown, wants_reroll,
 )
 from domain.handicap import (ROLLS, hybrid_beta, mirrored_turn_beta, roll_index,
-                             weighted_faces)
+                             turn_beta, weighted_faces)
+from domain.ruleset import get_ruleset
 from config.config_loader import ConfigLoader
 from domain.constants import WHITE, BLACK
 from domain.dice import Dice
@@ -197,6 +199,64 @@ class TestHarness(unittest.TestCase):
         h4 = start_estimate(self.agent, self.config, parse_cell("pip_headstart:4"))
         self.assertLess(h4, 0.5)
         self.assertIsNone(start_estimate(self.agent, self.config, parse_cell("rerolls:1")))
+
+
+PORTES_GOLD = ROOT / "models" / "portes_gold_v5.pth"
+
+
+@unittest.skipUnless(GOLD.exists() and PORTES_GOLD.exists(), "gold checkpoints not present")
+class TestVariantSlider(unittest.TestCase):
+    """#282: the online slider (weighted_hybrid, mirrored) over any variant's RuleSet."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.config = ConfigLoader(str(ROOT / "config-test.yml"))
+        cls.agent, _ = load_agent_from_checkpoint(str(GOLD), cls.config)
+        cls.pconfig = ConfigLoader(str(ROOT / "config" / "config-portes.yml"))
+        cls.pagent, _ = load_agent_from_checkpoint(str(PORTES_GOLD), cls.pconfig)
+
+    def test_wrapper_matches_house_plakoto_rules(self):
+        """Over house Plakoto the wrapper plays the very same game as HandicappedPlakotoRules."""
+        cell = parse_cell("weighted_hybrid:0.5")
+        for side in (WHITE, BLACK):
+            t_ref, t_wrap = [], []
+            g_ref = play_game(self.agent, self.config, rules_for(cell, side), 3, t_ref)
+            wrapped = VariantWeightedRules(get_ruleset("plakoto"),
+                                           [s for s in rules_for(cell, side).specs])
+            g_wrap = play_game(self.agent, self.config, wrapped, 3, t_wrap)
+            self.assertEqual(t_ref, t_wrap)
+            self.assertEqual(g_ref, g_wrap)
+
+    def test_portes_rules_and_baseline(self):
+        base = self.pconfig.get_ruleset()
+        self.assertIs(rules_for((), WHITE, base=base), base)
+        r = rules_for(parse_cell("weighted_hybrid:0.35"), BLACK, base=base)
+        self.assertIsInstance(r, VariantWeightedRules)
+        self.assertEqual(r.max_points, 2)
+        with self.assertRaises(ValueError):
+            rules_for(parse_cell("rerolls:1"), WHITE, base=base)
+        for s in range(2):
+            p = play_pair(self.pagent, self.pconfig, (), s)
+            self.assertEqual((p["h"], p["pts"]), (1.0, 0))
+
+    def test_portes_slider_bends_both_sides(self):
+        """Favoured side: hybrid β_t ≥ 0 with g / max_points; the other side: the mirror."""
+        base = self.pconfig.get_ruleset()
+        rules = rules_for(parse_cell("weighted_hybrid:0.5"), BLACK, base=base)  # White favoured
+        board = base.initial_board(self.pconfig)
+        for color in (WHITE, BLACK):
+            vals = self.pagent.roll_values(board, color, base.legal_moves)
+            beta = rules.roll_beta(color, vals)
+            if color == WHITE:
+                self.assertEqual(beta, turn_beta(vals, "weighted_hybrid", 0.5, 2))
+                self.assertGreater(beta, 0.0)
+            else:
+                self.assertEqual(beta, mirrored_turn_beta(vals, "weighted_hybrid", 0.5, 2))
+                self.assertLess(beta, 0.0)
+        a = play_pair(self.pagent, self.pconfig, parse_cell("weighted_hybrid:0.5"), 1)
+        self.assertEqual(a, play_pair(self.pagent, self.pconfig,
+                                      parse_cell("weighted_hybrid:0.5"), 1))
+        self.assertIn(a["pts"], range(-4, 5))
 
 
 @unittest.skipUnless(GOLD.exists(), "gold_v11 checkpoint not present")
