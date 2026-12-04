@@ -33,9 +33,18 @@ private struct ServerOnlineContent: View {
     @ObservedObject var controller: OnlineMatchController
     let onExit: () -> Void
 
+    /// #281: the open match's newest server snapshot (its ratings): the published one, or
+    /// the service's cache right after opening (the load lands before the match is active).
+    private var serverSnapshot: ServerAPI.MatchSnapshot? {
+        guard let id = controller.activeMatchID else { return nil }
+        if let snap = coordinator.openMatchSnapshot, snap.matchID == id { return snap }
+        return coordinator.service?.snapshot(for: id)
+    }
+
     var body: some View {
         if let session = controller.session {
             OnlineGameView(controller: controller, session: session,
+                           serverSnapshot: serverSnapshot,
                            onClose: { coordinator.closeMatch() }, onForfeit: { coordinator.forfeitMatch() })
         } else {
             ServerLobbyPage(coordinator: coordinator, lobby: lobby, onExit: onExit)
@@ -465,11 +474,7 @@ struct ServerMatchRow: View {
                 OpponentBadge(name: match.opponent.displayName, openSeat: match.hasOpenSeat,
                               finished: match.lobbySection == .finished)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(ChromeType.callout.bold())
-                        .foregroundStyle(ChromeTheme.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    NameWithRating(name: title, rating: match.opponent.rating)
                     HStack(spacing: 6) {
                         Text(detail)
                             .font(ChromeType.caption)
@@ -759,14 +764,15 @@ private struct OpponentPicker: View {
                     .font(ChromeType.caption.weight(.semibold))
                     .foregroundStyle(ChromeKit.inkSecondary)
                 ForEach(recent, id: \.playerID) { p in
-                    row(playerID: p.playerID, name: p.displayName, online: p.isOnline, pinned: p.pinned, canChallenge: true)
+                    row(playerID: p.playerID, name: p.displayName, online: p.isOnline, pinned: p.pinned, canChallenge: true,
+                        rating: p.rating)
                 }
             }
             PlayerSearchField(query: $query, isSearching: people.isSearching, focused: $focused)
             if isSearching {
                 ForEach(people.searchResults, id: \.playerID) { r in
                     row(playerID: r.playerID, name: r.displayName, online: people.person(r.playerID)?.isOnline ?? false,
-                        pinned: false, canChallenge: r.canChallenge)
+                        pinned: false, canChallenge: r.canChallenge, rating: r.rating)
                 }
                 if !people.isSearching, people.searchResults.isEmpty {
                     Text("Nobody with that name.")
@@ -794,7 +800,8 @@ private struct OpponentPicker: View {
         }
     }
 
-    private func row(playerID: String, name: String, online: Bool, pinned: Bool, canChallenge: Bool) -> some View {
+    private func row(playerID: String, name: String, online: Bool, pinned: Bool, canChallenge: Bool,
+                     rating: ServerAPI.Rating?) -> some View {
         Button {
             Task { await challenge(playerID: playerID, name: name) }
         } label: {
@@ -802,10 +809,7 @@ private struct OpponentPicker: View {
                 PersonBadge(name: name, online: online)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(name)
-                            .font(ChromeType.callout.bold())
-                            .foregroundStyle(ChromeTheme.ink)
-                            .lineLimit(1)
+                        NameWithRating(name: name, rating: rating)
                         if pinned {
                             Image(systemName: "star.fill")
                                 .font(ChromeType.caption)

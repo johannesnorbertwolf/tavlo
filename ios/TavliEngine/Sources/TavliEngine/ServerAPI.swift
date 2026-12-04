@@ -88,6 +88,41 @@ public enum ServerAPI {
         case unavailable
     }
 
+    // ── Ratings (#281) ──────────────────────────────────────────────────────────
+
+    /// A player's Elo: one overall rating (all variants), a whole number, start 1500;
+    /// provisional for the first 10 rated matches.
+    public struct Rating: Codable, Equatable, Sendable {
+        public var value: Int
+        public var provisional: Bool
+        public var ratedMatches: Int
+        public init(value: Int, provisional: Bool, ratedMatches: Int) {
+            self.value = value
+            self.provisional = provisional
+            self.ratedMatches = ratedMatches
+        }
+
+        /// "1532", or "1500?" while provisional (digits only, never localized: Elo is a number).
+        public var label: String { provisional ? "\(value)?" : "\(value)" }
+    }
+
+    /// One player's change from a rated match (the match-over card: "1532 (+14)").
+    public struct RatingChange: Codable, Equatable, Sendable {
+        public var before: Int
+        public var after: Int
+        public var delta: Int
+        public init(before: Int, after: Int, delta: Int) {
+            self.before = before
+            self.after = after
+            self.delta = delta
+        }
+
+        /// "+14" / "−9" / "±0" (a real minus sign).
+        public var deltaLabel: String {
+            delta > 0 ? "+\(delta)" : delta < 0 ? "\u{2212}\(-delta)" : "\u{00B1}0"
+        }
+    }
+
     // ── Accounts (#285) ─────────────────────────────────────────────────────────
 
     public struct Account: Codable, Equatable, Sendable {
@@ -104,8 +139,12 @@ public enum ServerAPI {
         public var nameChosen: Bool?
         /// #301: `ChallengePolicy` raw value ("everyone" / "people").
         public var whoCanChallenge: String?
+        /// #281: the account's Elo (absent from an older server).
+        public var rating: Rating?
         public init(id: String, displayName: String, providers: [String], createdAt: Int64,
-                    hidePresence: Bool? = nil, nameChosen: Bool? = nil, whoCanChallenge: String? = nil) {
+                    hidePresence: Bool? = nil, nameChosen: Bool? = nil, whoCanChallenge: String? = nil,
+                    rating: Rating? = nil) {
+            self.rating = rating
             self.id = id
             self.displayName = displayName
             self.providers = providers
@@ -261,6 +300,10 @@ public enum ServerAPI {
         public var color: String
         public var status: ParticipantStatus
         public var outcome: MatchOutcome
+        /// #281: the rating the player took the seat with (nil: open seat / older match).
+        public var rating: Rating?
+        /// #281: set once the ended match was rated.
+        public var ratingChange: RatingChange?
 
         public var colorValue: Color? { Color(rawValue: color) }
 
@@ -327,6 +370,19 @@ public enum ServerAPI {
         public var requests: [OutOfTurnRequest]
         public var createdAt: Int64
         public var updatedAt: Int64
+        /// #281, ended matches: whether the result counted for the ratings (nil = running / not settled).
+        public var rated: Bool?
+
+        /// The seat of `playerID` (nil when not a participant).
+        public func participant(_ playerID: String?) -> Participant? {
+            guard let playerID else { return nil }
+            return participants.first { $0.playerID == playerID }
+        }
+
+        /// The other seat as `playerID` sees it.
+        public func opponent(of playerID: String?) -> Participant? {
+            participants.first { $0.playerID != playerID }
+        }
 
         /// The engine's view of the match (what `OnlineMatchController` consumes): with the
         /// server-drawn starter and the server-held dice slider (#286).
@@ -351,9 +407,12 @@ public enum ServerAPI {
         public struct Opponent: Codable, Equatable, Sendable {
             public var playerID: String?
             public var displayName: String?
-            public init(playerID: String?, displayName: String?) {
+            /// #281: their current rating.
+            public var rating: Rating?
+            public init(playerID: String?, displayName: String?, rating: Rating? = nil) {
                 self.playerID = playerID
                 self.displayName = displayName
+                self.rating = rating
             }
         }
         public var matchID: String
@@ -650,8 +709,12 @@ public enum ServerAPI {
         /// nil when they hide it or may not be seen (only people you've played or both added).
         public var presence: Presence?
         public var challenge: PersonChallenge?
+        /// #281: their current rating.
+        public var rating: Rating?
         public init(playerID: String, displayName: String, pinned: Bool = false,
-                    lastPlayedAt: Int64?, presence: Presence? = nil, challenge: PersonChallenge? = nil) {
+                    lastPlayedAt: Int64?, presence: Presence? = nil, challenge: PersonChallenge? = nil,
+                    rating: Rating? = nil) {
+            self.rating = rating
             self.playerID = playerID
             self.displayName = displayName
             self.pinned = pinned
@@ -692,7 +755,11 @@ public enum ServerAPI {
         public var displayName: String
         public var isPerson: Bool
         public var canChallenge: Bool
-        public init(playerID: String, displayName: String, isPerson: Bool, canChallenge: Bool) {
+        /// #281: their current rating.
+        public var rating: Rating?
+        public init(playerID: String, displayName: String, isPerson: Bool, canChallenge: Bool,
+                    rating: Rating? = nil) {
+            self.rating = rating
             self.playerID = playerID
             self.displayName = displayName
             self.isPerson = isPerson

@@ -34,6 +34,7 @@ final class ServerAPITests: XCTestCase {
         "dev-sign-in-request.json": { try $0.decode(ServerAPI.DevSignInRequest.self, "dev-sign-in-request.json") },
         "match-snapshot.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot.json") },
         "match-snapshot-new.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot-new.json") },
+        "match-snapshot-rated.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot-rated.json") },  // #281
         "match-list.json": { try $0.decode(ServerAPI.MatchList.self, "match-list.json") },
         "create-match-request.json": { try $0.decode(ServerAPI.CreateMatchRequest.self, "create-match-request.json") },
         "write-turn-request.json": { try $0.decode(ServerAPI.WriteTurnRequest.self, "write-turn-request.json") },
@@ -131,6 +132,31 @@ final class ServerAPITests: XCTestCase {
         XCTAssertEqual(snap.participants[1].colorValue, .black)
         XCTAssertNil(snap.lastRoll)
         XCTAssertEqual(snap.diceHandicap.online, .fair)
+    }
+
+    /// #281: ratings in the account, people, search, lobby and the rated match-over snapshot.
+    func testRatings() throws {
+        let rated = try decode(ServerAPI.MatchSnapshot.self, "match-snapshot-rated.json")
+        XCTAssertEqual(rated.rated, true)
+        let me = try XCTUnwrap(rated.participant("acc_alice0001"))
+        XCTAssertEqual(me.ratingChange, ServerAPI.RatingChange(before: 1518, after: 1532, delta: 14))
+        XCTAssertEqual(me.ratingChange?.deltaLabel, "+14")
+        XCTAssertEqual(rated.opponent(of: "acc_alice0001")?.ratingChange?.deltaLabel, "\u{2212}14")
+        XCTAssertEqual(rated.opponent(of: "acc_alice0001")?.rating?.label, "1610")
+        let running = try decode(ServerAPI.MatchSnapshot.self, "match-snapshot.json")
+        XCTAssertNil(running.rated)
+        XCTAssertNil(running.participants[0].rating)
+
+        let session = try decode(ServerAPI.AuthSession.self, "auth-session.json")
+        XCTAssertEqual(session.account.rating?.label, "1532")
+        let people = try decode(ServerAPI.PeopleResponse.self, "people.json")
+        XCTAssertEqual(people.people[1].rating?.label, "1478?")
+        XCTAssertNil(people.people[2].rating)
+        let search = try decode(ServerAPI.PlayerSearchResponse.self, "player-search.json")
+        XCTAssertEqual(search.players[0].rating, ServerAPI.Rating(value: 1500, provisional: true, ratedMatches: 0))
+        let list = try decode(ServerAPI.MatchList.self, "match-list.json")
+        XCTAssertEqual(list.matches[0].opponent.rating?.value, 1610)
+        XCTAssertEqual(ServerAPI.RatingChange(before: 1500, after: 1500, delta: 0).deltaLabel, "\u{00B1}0")
     }
 
     func testRollRequestCarriesTheTwentyOneValuesInOutcomeOrder() throws {

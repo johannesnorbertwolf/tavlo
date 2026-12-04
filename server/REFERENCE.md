@@ -562,6 +562,48 @@ migrations `0004_people.sql`, `0005_names.sql`. App side: `ServerPeople.swift` (
   challenges → live `cancelled` to the other side, `challenges` / `contact_prefs` / `blocks`
   rows of both directions deleted, `hub.forget`.
 
+### Ratings (#281, `src/rating.ts`)
+
+One overall **Elo** per account (all variants together), a whole number, start **1500**.
+Columns `accounts.rating` + `rated_matches` (migration `0006`); `account_variant_stats` counts
+rated matches per variant (for per-variant ratings later; not shown).
+
+- **Math**: E_a = 1 / (1 + 10^((R_b − R_a)/400)), E_b = 1 − E_a; each side's change is
+  `round(K · (S − E))` with its **own** K: **40 while provisional** (fewer than 10 rated
+  matches; the app shows "1500?"), then **20**. Both sides' changes come from the ratings
+  *before* the match, so they may differ by K. The expectation is a parameter
+  (`Expectation`, default `eloExpected`): #282 will pass a handicap-adjusted one.
+- **One result per match**, not per game: a best-of-three counts once. Score: `won` 1,
+  `lost` 0, `tied` 0.5, `quit` 0 (the other seat then has `won`).
+- **Rated only when** (`MatchRoom.ratingDecision`, checked once the match ends): both seats
+  are accounts and neither was deleted; the shared dice were **fair the whole match** —
+  `dice_rev == 0` (the slider never moved; any change, even back to 0, makes it unrated);
+  both seats have a result (`won`/`lost`/`tied`/`quit`; a decline or closed challenge has
+  `none`); and **both sides made at least one move** (a ply in the stored payload rolled by
+  each colour — Lichess's "abort": a quit before both players moved is unrated, whoever quits).
+  Unrated reasons are logged (`match.unrated` `why`: `seat`, `handicap`, `no_result`,
+  `no_moves`, `deleted`, `account_gone`, `before_ratings`).
+- **Exactly once** (`applyMatchRating`): one D1 batch (a transaction) inserts side A's
+  `match_ratings` row only when the match has none yet **and** both accounts still hold the
+  values just read; side B's row, both `accounts` updates and the variant counts run only if
+  the row with this attempt's `nonce` exists. A replay returns the stored rows; a lost race
+  re-reads and retries (4 attempts). So a replayed end, two concurrent ends of one match, or
+  two matches of the same player ending at once all apply correctly.
+- **The room** (`ROOM_MIGRATIONS` step 3): `match.rating_state` null → `rated` / `unrated`
+  (+ `rating_note`); seats keep the rating they joined with (`rating`, `rated_matches`, read
+  from D1 at create / join under `blockConcurrencyWhile`) and, once rated, `rating_before` /
+  `rating_after`. `changed()` settles the rating **before** the broadcast and the index write,
+  and end-match / quit answer with the fresh snapshot, so the ending player's reply and the
+  opponent's `matchEnded` event both carry it. A D1 failure retries from an alarm (60 s).
+  Matches that had ended before the migration are `unrated` (`before_ratings`).
+- **Deletion**: a match ended by an account deletion (or still unsettled then) is unrated;
+  `match_ratings` rows cascade with the account; the opponent keeps their rating.
+- **Wire** (additive): `Rating {value, provisional, ratedMatches}` in `Account.rating`,
+  `Person.rating`, `PlayerResult.rating`, `MatchSummary.opponent.rating` (current) and
+  `Participant.rating` (when the seat was taken); `Participant.ratingChange {before, after,
+  delta}` + `MatchSnapshot.rated` once an ended match is settled. Fixture
+  `match-snapshot-rated.json`.
+
 ### Universal links (#287, `src/web.ts`)
 
 - `GET /.well-known/apple-app-site-association` → `{"applinks": {"details": [{"appIDs":
@@ -588,8 +630,8 @@ message. `test/fixtures.test.ts` parses each with its schema and
 `ios/TavliEngine/Tests/TavliEngineTests/ServerAPITests.swift` decodes each with its
 `ServerAPI` type (reading the files from the repo); both fail if a fixture has no decoder.
 `match-snapshot.json`'s `data` is a real `OnlineMatchPayload` (schema v2 with `liveTurn`,
-`diceHandicap`, a weighted ply) that the engine decodes. Change the TS schema, the Swift type
-and the fixture together.
+`diceHandicap`, a weighted ply) that the engine decodes; `match-snapshot-rated.json` is an
+ended, rated match (#281). Change the TS schema, the Swift type and the fixture together.
 
 ## Code map
 
@@ -605,6 +647,7 @@ and the fixture together.
 | `src/usage.ts` | Hourly free-plan usage check + alert webhook |
 | `src/match-room.ts` | `MatchRoom` DO (#286): storage migrations, the match state + every operation (`RoomResult`), dice verification, lobby index writes, hibernatable sockets + fan-out, `accountDeleted`, keepalive auto-response, `info()`; test seams `random` / `now` |
 | `src/matches.ts` | #286 match handlers (validate → room → response), lobby list from D1 (+ #287 open invites), socket hand-off, the account-deletion hook; #287 pushes after create / accept / end-turn / end-match / quit, `removeMatch`, `autoMatch` |
+| `src/rating.ts` | #281 Elo: `eloExpected`, `kFactor`, `ratingDelta`, `computeMatchRating` (pure), `ratingOf` (wire form), `applyMatchRating` (one guarded D1 batch, exactly once) |
 | `src/dice.ts` | #286 server dice: crypto fair dice, the hybrid bend port (`turnBeta`, `mirroredBeta`, `rollBeta`, `weightedFaces`), `drawRoll` |
 | `src/payload.ts` | #286 reads the plies' dice from a base64 payload (the only payload read) + size check |
 | `src/accounts.ts` | #285 handlers: sign-in (Apple/Google/dev), refresh, logout, account get/update/delete, display-name rule, session pruning |
@@ -693,6 +736,13 @@ Also the #301 fixtures (`people.json`, `presence-messages.json`, `push-payload-c
 Swift `ServerPeopleTests`), and **every push `loc-key` in all five languages** of the app's
 `Localizable.xcstrings` (so no push can show a raw key). The test helpers' players count as
 having chosen their name (`markNameChosen`: a per-account key, so many can be "Alice").
+
+**Ratings** (`test/rating.test.ts`, #281): expectation, K 40 → 20 after 10, whole-number
+deltas, a replaceable expectation; a finished match (both ±20 at 1500, provisional, variant
+count), the lost-reply retry and replayed / concurrent applies changing nothing, a draw, a
+quit after both moved; unrated: dice moved (even back to fair), a quit before both moved,
+a decline, a deletion mid-match; a deletion after a rated match (survivor kept, rows gone);
+ratings in account, people, search and lobby.
 
 **Rate limits**: `IP_LIMITER` 120 req/min per IP on everything but `/health`;
 `ACCOUNT_LIMITER` 240 req/min per account (after token verification, #285); `SEARCH_LIMITER`

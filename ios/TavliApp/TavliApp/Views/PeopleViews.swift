@@ -27,11 +27,7 @@ struct PersonRow: View {
                 PersonBadge(name: person.displayName, online: person.isOnline)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(person.displayName)
-                            .font(ChromeType.callout.bold())
-                            .foregroundStyle(ChromeTheme.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                        NameWithRating(name: person.displayName, rating: person.rating)
                         if person.pinned {
                             Image(systemName: "star.fill")
                                 .font(ChromeType.caption)
@@ -355,10 +351,7 @@ struct FindPlayerSheet: View {
             } label: {
                 HStack(spacing: 12) {
                     PersonBadge(name: r.displayName)
-                    Text(r.displayName)
-                        .font(ChromeType.callout.bold())
-                        .foregroundStyle(ChromeTheme.ink)
-                        .lineLimit(1)
+                    NameWithRating(name: r.displayName, rating: r.rating)
                     Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
