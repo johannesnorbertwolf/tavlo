@@ -34,6 +34,12 @@ extension AuthClient: ServerMatchClient {
 @MainActor
 public protocol ServerSocket: AnyObject {
     func close()
+    /// Send a text message (#280: the local hand); dropped when the socket is down.
+    func send(_ text: String)
+}
+
+public extension ServerSocket {
+    func send(_ text: String) {}
 }
 
 /// Opens the match socket; `URLSessionSocketFactory` in the app, a fake in tests.
@@ -129,6 +135,11 @@ private final class URLSessionServerSocket: ServerSocket {
         closed = true
         pingTask?.cancel()
         task.cancel(with: .normalClosure, reason: nil)
+    }
+
+    func send(_ text: String) {
+        guard !closed else { return }
+        task.send(.string(text)) { _ in }
     }
 }
 
@@ -424,6 +435,8 @@ public final class ServerMatchService: OnlineServerDiceService {
             deliver(snap)
         case .request(let matchID, let request):
             controller?.receiveRequest(matchID: matchID, data: request.data)
+        case .hand(let matchID, let playerID, let hand):
+            controller?.receiveHand(matchID: matchID, playerID: playerID, hand: hand)
         case .roll, .error, .unknown:
             break   // the roll shows with the mover's live write; the close follows an error
         }
@@ -524,6 +537,14 @@ public final class ServerMatchService: OnlineServerDiceService {
                 completion(nil, self.wrap(error))
             }
         }
+    }
+
+    /// #280: the local hand, over the open match's socket (only while it is up and
+    /// watching that match; a hand is ephemeral, so nothing is queued or retried).
+    public func sendHand(matchID: String, hand: LiveHand) {
+        guard matchID == watchedMatchID, isSocketConnected, let socket,
+              let text = ServerAPI.HandMessage.text(hand) else { return }
+        socket.send(text)
     }
 
     public func sendRequest(matchID: String, data: Data, completion: @escaping OnlineCompletion) {

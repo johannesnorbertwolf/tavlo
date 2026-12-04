@@ -85,6 +85,19 @@
     }
   },
   {
+    "type": "hand",
+    "matchID": "m_7f3a9c21d4e5",
+    "playerID": "acc_alice0001",
+    "hand": {
+      "gameIndex": 0,
+      "plyIndex": 2,
+      "seq": 14,
+      "slot": 8,
+      "x": 0.4125,
+      "y": 0.8371
+    }
+  },
+  {
     "type": "error",
     "error": {
       "code": "forbidden",

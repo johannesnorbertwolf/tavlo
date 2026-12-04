@@ -8,7 +8,7 @@ server-side design notes, and the **ops runbook**.
 Ticket map: **#284** foundation (this scaffold, contract, ops) · **#285** accounts ·
 **#286** matches, server dice, WebSocket · **#287** invites, auto-match, lobby, push ·
 **#301** people, presence, one-tap challenges, search, blocks · **#303** one self-chosen
-name (no handles), search by name ·
+name (no handles), search by name · **#280** real-time hand over the match socket ·
 **#288** remove Game Center + release.
 
 ## Architecture
@@ -40,7 +40,8 @@ iOS app ──HTTPS /v1/…──► Worker (src/index.ts) ──► D1 "DB": ac
 
 | Resource | Free limit | How we stay under |
 |---|---|---|
-| Worker requests | 100,000 / day (account) | coalesced live-turn writes (≤1/s, 2–4 per turn), WebSocket instead of polling, poll fallback backs off 5 → 60 s |
+| Worker requests | 100,000 / day (account) | coalesced live-turn writes (≤1/s, 2–4 per turn), WebSocket instead of polling, poll fallback backs off 5 → 60 s; hands (#280) ride the open socket, no requests |
+| Hands (#280) | (DO requests, 20:1) | ≤ 12/s from the app only while dragging, ~20–40 per turn ≈ 1–2 DO requests per turn |
 | Durable Object requests | 100,000 / day; WebSocket messages count 20:1 | hibernation; auto-answered pings are free |
 | DO duration | 13,000 GB-s / day | hibernation, no timers while idle |
 | D1 | 5 M rows read, 100 k rows written / day, 5 GB | one index row per player per state change |
@@ -370,10 +371,21 @@ Server → client (JSON text, `type`-tagged, `ServerMessage`):
 | `match` | `event, match: MatchSnapshot` | after every state change: `created`, `joined` (seat filled, #287), `accepted`, `declined`, `turnEnded`, `turnSaved`, `matchEnded`, `quit` (also the deletion hook), `diceChanged` (unknown event → treat as a reload) |
 | `roll` | `matchID, roll: RollRecord` | the turn holder rolled |
 | `request` | `matchID, request: OutOfTurnRequest` | to the recipient only |
+| `hand` | `matchID, playerID, hand: LiveHand` | #280: the turn holder's hand, to the other participant only |
 | `error` | `error: {code, message}` | before the server closes the socket (e.g. `forbidden`) |
 
-Client → server: only the keepalive text `{"type":"ping"}` every ~30 s, answered
-`{"type":"pong"}` by the runtime without waking the room. Anything else is ignored.
+Client → server: the keepalive text `{"type":"ping"}` every ~30 s, answered
+`{"type":"pong"}` by the runtime without waking the room, and (#280, real-time play)
+`{"type":"hand","hand":LiveHand}` (`ClientMessage`): the mover's hand right now — `slot` (the
+picked checker's board display slot 0…27, null = empty hand), `x`/`y` (the finger while
+dragging, 0…1 across the board as White sees it; absent = picked by a tap), `dropped` (let go
+on a legal target; the half-move follows in the live-turn write), `gameIndex`/`plyIndex` (the
+turn) and `seq` (per sender). The room relays it at once to the other participant's sockets
+and **stores nothing**. Dropped quietly: malformed or > 1 KB, not from the current turn holder
+(active, not deleted), match not running, or within `HAND_MIN_INTERVAL_MS` (40 ms) of that
+socket's last relayed hand — except an emptied or dropped hand, which always goes through.
+Anything else is ignored. The app sends at most ~12 a second (trailing: the last state always
+goes out).
 Close codes: 1000 normal, 4401 auth expired (refresh + reconnect), 4403 not a participant,
 4410 match gone. The app reconnects with backoff and keeps `LiveTurnTiming`'s poll as the
 fallback while the socket is down.

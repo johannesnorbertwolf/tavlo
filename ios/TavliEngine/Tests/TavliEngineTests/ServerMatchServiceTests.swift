@@ -30,6 +30,13 @@ final class FakeTavtavServer {
     var loseNextReplyFor: String?
     let sockets = FakeSockets()
     private var nextID = 1
+
+    init() {
+        sockets.turnHolder = { [unowned self] id in
+            guard let snap = self.matches[id]?.snap, !snap.isEnded else { return nil }
+            return snap.currentPlayerID
+        }
+    }
     private var clock: Int64 = 1_800_000_000_000
 
     struct Failure: Error { let status: Int; let code: String }
@@ -544,9 +551,27 @@ final class FakeSockets: ServerSocketFactory {
             self.onClose = onClose
         }
         func close() { isOpen = false }
+        func send(_ text: String) { owner?.received(text, from: self) }
     }
 
     var open: [Socket] = []
+    /// Every client message sent (#280), and the server's turn holder per match (the
+    /// relay rule: only the turn holder's hand reaches the other sockets).
+    var clientMessages: [String] = []
+    var turnHolder: ((String) -> String?)?
+
+    func received(_ text: String, from socket: Socket) {
+        guard socket.isOpen else { return }
+        clientMessages.append(text)
+        guard let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              object["type"] as? String == "hand", let hand = object["hand"],
+              turnHolder?(socket.matchID) == socket.account else { return }
+        let relayed = FakeTavtavServer.json(["type": "hand", "matchID": socket.matchID,
+                                             "playerID": socket.account, "hand": hand])
+        for s in open where s.isOpen && s.matchID == socket.matchID && s.account != socket.account {
+            Task { @MainActor in if s.isOpen { s.onText(relayed) } }
+        }
+    }
     var opened = 0
     /// New connections fail at once (server unreachable).
     var refuse = false
@@ -749,6 +774,53 @@ final class ServerMatchServiceTests: XCTestCase {
                 && bobController.session?.game.dice.die1.value == 6
                 && bobController.session?.game.dice.die2.value == 4
         }
+    }
+
+    // MARK: - Real-time hand (#280)
+
+    func testTheWaitingDeviceSeesTheOpponentsHandLive() async throws {
+        try await startMatch()
+        server.scriptedDice = [(6, 4)]
+        let s = aliceController.session!
+        s.roll()
+        await s.awaitRemoteRollForTesting()
+        await until("Bob shows Alice's dice") { bobController.session?.isShowingRemoteTurn == true }
+        let from = s.selectableSources.sorted().first!
+        let slot = BoardLayout.displaySlot(forSource: from, variant: s.game.variant, boardSize: s.game.board.boardSize)
+
+        // Picked by a tap: Bob sees which checker, no finger.
+        s.reportLocalHand(LocalHand(slot: slot))
+        await until("Bob sees the pick") { bobController.session?.visibleRemoteHand?.slot == slot }
+        XCTAssertNil(bobController.session?.visibleRemoteHand?.location)
+
+        // Dragged: a burst ends on the last spot (throttled, never stale).
+        for i in 1...10 {
+            s.reportLocalHand(LocalHand(slot: slot, location: HandPoint(x: 0.05 * Double(i), y: 0.5)))
+        }
+        await until("Bob sees the finger's last spot") {
+            bobController.session?.visibleRemoteHand?.location == HandPoint(x: 0.5, y: 0.5)
+        }
+        let sent = server.sockets.clientMessages.count
+        XCTAssertLessThan(sent, 11, "a burst is coalesced")
+
+        // Put back: the hand empties.
+        s.reportLocalHand(.empty)
+        await until("Bob's view empties") { bobController.session?.visibleRemoteHand == nil }
+    }
+
+    func testOnlyTheTurnHoldersHandIsRelayed() async throws {
+        try await startMatch()
+        let bobSession = bobController.session!
+        // Not Bob's turn: his board never relays (the session only reports while it may move).
+        bobSession.reportLocalHand(LocalHand(slot: 1, location: HandPoint(x: 0.5, y: 0.5)))
+        await drain()
+        XCTAssertTrue(server.sockets.clientMessages.isEmpty)
+        // A message from Bob's socket anyway (a modified client) is not relayed by the server.
+        let forged = ServerAPI.HandMessage.text(LiveHand(gameIndex: 0, plyIndex: 0, seq: 1,
+                                                          hand: LocalHand(slot: 1)))!
+        server.sockets.open.first { $0.account == "acc_bob" }!.send(forged)
+        await drain()
+        XCTAssertNil(aliceController.session?.visibleRemoteHand)
     }
 
     func testARollFailsOfflineAndWorksAgain() async throws {

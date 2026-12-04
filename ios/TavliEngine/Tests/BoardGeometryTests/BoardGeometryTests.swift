@@ -304,4 +304,27 @@ final class BoardGeometryTests: XCTestCase {
         XCTAssertEqual(g.point(0).hitRect.minX, 860, accuracy: eps)
         XCTAssertEqual(g.point(25).hitRect.minX, 860, accuracy: eps)
     }
+
+    // MARK: - Canonical unit space (#280)
+
+    func testUnitPointsAgreeAcrossOrientations() {
+        let rect = CGRect(x: 0, y: 0, width: 400, height: 520)   // board square centred inside
+        let plain = BoardGeometry(rect: rect)
+        let turned = BoardGeometry(rect: rect, flipped: true)
+        // A checker's centre on point 5 means the same spot on both boards.
+        for point in [1, 5, 12, 13, 20, 24] {
+            let a = plain.unitPoint(forScreen: plain.checkerCenter(point: point, slot: 2))
+            let b = turned.unitPoint(forScreen: turned.checkerCenter(point: point, slot: 2))
+            XCTAssertEqual(a.x, b.x, accuracy: 1e-9, "point \(point)")
+            XCTAssertEqual(a.y, b.y, accuracy: 1e-9, "point \(point)")
+        }
+        // Round trip, and off-board spots clamp.
+        let spot = CGPoint(x: 123, y: 321)
+        for g in [plain, turned] {
+            let back = g.screenPoint(forUnit: g.unitPoint(forScreen: spot))
+            XCTAssertEqual(back.x, spot.x, accuracy: 1e-9)
+            XCTAssertEqual(back.y, spot.y, accuracy: 1e-9)
+        }
+        XCTAssertEqual(plain.unitPoint(forScreen: CGPoint(x: -50, y: 9999)), CGPoint(x: 0, y: 1))
+    }
 }

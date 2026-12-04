@@ -31,7 +31,7 @@ enum HighlightStyle {
 
 /// State tracked by `@GestureState` during an active drag: which point the checker
 /// came from and the current finger position in board-local coordinates.
-private struct LiveDrag {
+private struct LiveDrag: Equatable {
     var sourcePoint: Int
     var location: CGPoint
 }
@@ -126,11 +126,21 @@ struct PlayableBoardView: View {
             // the source (it's in the air, drawn by the overlay views below).
             let boardStacks = layoutStacks
             let hopFrom = session.aiHopInFlight.map { displaySlot($0.from) }
+            // The online opponent's hand (#280): picked (ringed) or in the air (drawn
+            // below, one fewer at its source like a local drag).
+            let remoteHand = liveDrag == nil ? session.visibleRemoteHand : nil
+            let remoteInAir = remoteHand.flatMap { hand -> (slot: Int, at: CGPoint)? in
+                guard let spot = hand.location, !boardStacks[hand.slot].isEmpty else { return nil }
+                return (hand.slot, geo.screenPoint(forUnit: CGPoint(x: spot.x, y: spot.y)))
+            }
             let displayStacks: [[TavliEngine.Color]] = {
                 var s = boardStacks
                 if let drag = liveDrag, drag.sourcePoint != 0, drag.sourcePoint != boardSize + 1,
                    !s[drag.sourcePoint].isEmpty {
                     s[drag.sourcePoint] = Array(s[drag.sourcePoint].dropLast())
+                }
+                if let air = remoteInAir, !s[air.slot].isEmpty {
+                    s[air.slot] = Array(s[air.slot].dropLast())
                 }
                 if let from = hopFrom, !s[from].isEmpty {
                     s[from] = Array(s[from].dropLast())
@@ -148,6 +158,10 @@ struct PlayableBoardView: View {
             // candidate intermediate points in the distinct route colour.
             let highlightTargets: Set<Int> = {
                 if let choice = session.routeChoice { return [choice.destination] }
+                // The opponent's picked checker (#280): where it may go, from their roll.
+                if liveDrag == nil, let hand = remoteHand, !hand.dropped, session.isShowingRemoteTurn {
+                    return session.moveBuilder.validDestinations(for: sourcePosition(hand.slot))
+                }
                 guard let drag = liveDrag,
                       session.selectableSources.contains(sourcePosition(drag.sourcePoint)) else {
                     return session.validTargets
@@ -157,6 +171,7 @@ struct PlayableBoardView: View {
 
             // Source ring: drag source while dragging, session selection otherwise.
             let ringPoint: Int? = liveDrag?.sourcePoint ?? session.selectedPoint.map(displaySlot)
+                ?? remoteHand.flatMap { $0.location == nil ? $0.slot : nil }
 
             ZStack {
                 ZStack {
@@ -194,13 +209,23 @@ struct PlayableBoardView: View {
                     DraggedCheckerView(geo: geo, location: sb.position, color: sb.color)
                 }
 
+                // The online opponent's checker in their hand (#280), gliding between
+                // the positions their board reports.
+                if let air = remoteInAir, let color = boardStacks[air.slot].last {
+                    RemoteHandCheckerView(geo: geo, location: air.at, color: color)
+                        .animation(.linear(duration: 0.1), value: air.at)
+                }
+
                 // The AI's checker arcs above all layers while a hop is in
                 // flight (#93). `.id` forces a fresh view per hop so the flight
                 // restarts even when consecutive hops share endpoints (a Pasch
                 // moving two checkers along the same route).
                 if let hop = session.aiHopInFlight, let from = hopFrom {
                     AIFlightCheckerView(from: from, to: hop.to, color: hop.color,
-                                        duration: hop.duration, geo: geo, stacks: boardStacks)
+                                        duration: hop.duration, geo: geo, stacks: boardStacks,
+                                        startOverride: hop.start.map {
+                                            geo.screenPoint(forUnit: CGPoint(x: $0.x, y: $0.y))
+                                        })
                         .id(hop.id)
                 }
 
@@ -217,6 +242,18 @@ struct PlayableBoardView: View {
             .accessibilityElement()
             .accessibilityIdentifier("board")
             .accessibilityValue(boardSignature)
+            // Real-time online play (#280): tell the session what is in the local hand —
+            // the dragged checker and the finger, or the checker picked by a tap. The
+            // drop itself is reported from the gesture's end (`boardGesture`).
+            .onChange(of: liveDrag) { _, drag in
+                guard let drag else { return }
+                session.reportLocalHand(LocalHand(slot: drag.sourcePoint,
+                                                  location: handPoint(drag.location, geo: geo)))
+            }
+            .onChange(of: session.selectedPoint) { _, selected in
+                guard liveDrag == nil else { return }
+                session.reportLocalHand(LocalHand(slot: selected.map(displaySlot)))
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         // Animate a hit (#143): when a colour's bar grows, fly the hit checker(s)
@@ -292,8 +329,13 @@ struct PlayableBoardView: View {
                     session.selectPoint(from)
                     if let dest = geo.hitTest(value.location,
                                               candidates: Array(session.validTargets)) {
+                        // #280: the opponent sees it let go here; the half-move follows.
+                        session.reportLocalHand(LocalHand(slot: src,
+                                                          location: handPoint(value.location, geo: geo),
+                                                          dropped: true))
                         session.commitHalfMove(from: from, to: dest)
                     } else {
+                        session.reportLocalHand(.empty)
                         // Failed drop: spring the checker back to its stack position.
                         let pieces = layoutStacks[src]
                         let topSlot = max(0, min(pieces.count, 5) - 1)
@@ -318,6 +360,12 @@ struct PlayableBoardView: View {
                     handleTap(value.location, geo: geo)
                 }
             }
+    }
+
+    /// A board location as the canonical spot the opponent's board understands (#280).
+    private func handPoint(_ location: CGPoint, geo: BoardGeometry) -> HandPoint {
+        let u = geo.unitPoint(forScreen: location)
+        return HandPoint(x: Double(u.x), y: Double(u.y))
     }
 
     /// Tap: commit when a target is tapped with a source already selected;

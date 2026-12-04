@@ -93,7 +93,7 @@ describe("shared fixtures", () => {
 
   it("tags WebSocket messages by type", () => {
     const msgs = array(api.ServerMessage).parse(fixture("ws-messages.json"));
-    expect(msgs.map((m) => m.type)).toEqual(["hello", "match", "roll", "request", "error"]);
+    expect(msgs.map((m) => m.type)).toEqual(["hello", "match", "roll", "request", "hand", "error"]);
   });
 });
 

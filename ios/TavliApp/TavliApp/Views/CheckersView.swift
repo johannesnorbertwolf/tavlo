@@ -176,6 +176,23 @@ struct DraggedCheckerView: View {
     }
 }
 
+/// The online opponent's checker in their hand (#280): a lifted checker that glides
+/// between the finger positions it is told (~12 a second), so the drag looks smooth.
+struct RemoteHandCheckerView: View, Animatable {
+    let geo: BoardGeometry
+    var location: CGPoint
+    let color: TavliEngine.Color
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(location.x, location.y) }
+        set { location = CGPoint(x: newValue.first, y: newValue.second) }
+    }
+
+    var body: some View {
+        DraggedCheckerView(geo: geo, location: location, color: color)
+    }
+}
+
 /// The AI's checker arcing from `hop.from` to `hop.to` (#93). Rendered above
 /// all board layers while `GameSession` publishes a hop in flight; the source
 /// stack shows one fewer checker meanwhile (see `PlayableBoardView`). The
@@ -193,12 +210,15 @@ struct AIFlightCheckerView: View {
     /// Pre-hop display stacks (the flying checker is still counted at `from`),
     /// used to derive the lift-off and landing slots.
     let stacks: [[TavliEngine.Color]]
+    /// Lift-off point instead of the source stack (#280): where the online opponent let
+    /// the checker go, so it settles from there.
+    var startOverride: CGPoint? = nil
 
     var body: some View {
         // Lift off from the top visible checker of the source stack; land on
         // the next visible slot of the destination (capped at the 5-stack).
-        let start = geo.checkerCenter(point: from,
-                                      slot: max(0, min(stacks[from].count, 5) - 1))
+        let start = startOverride ?? geo.checkerCenter(point: from,
+                                                       slot: max(0, min(stacks[from].count, 5) - 1))
         let end = geo.checkerCenter(point: to,
                                     slot: min(stacks[to].count, 4))
         ArcFlightView(geo: geo, color: color, start: start, end: end, duration: duration)

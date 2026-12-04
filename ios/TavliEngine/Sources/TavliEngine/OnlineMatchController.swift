@@ -93,6 +93,9 @@ public protocol OnlineMatchService: AnyObject {
     /// turn-based exchange — the waiting player cannot write the match data). Delivered
     /// to the other device's `OnlineMatchController.receiveRequest(matchID:data:)`.
     func sendRequest(matchID: String, data: Data, completion: @escaping OnlineCompletion)
+    /// Relay the local player's hand to the opponent right away (#280, real-time play):
+    /// fire and forget, no answer. Services without a live channel ignore it.
+    func sendHand(matchID: String, hand: LiveHand)
 }
 
 /// A service without an out-of-turn channel: every request fails, so a waiting player's
@@ -128,6 +131,8 @@ public extension OnlineMatchService {
     func sendRequest(matchID: String, data: Data, completion: @escaping OnlineCompletion) {
         completion(OnlineRequestUnsupported())
     }
+
+    func sendHand(matchID: String, hand: LiveHand) {}
 }
 
 /// What the online chrome should tell the player. The app maps each case to localized
@@ -261,6 +266,12 @@ public final class OnlineMatchController: ObservableObject {
     // ── Private match state ─────────────────────────────────────────────────────
 
     private let service: OnlineMatchService
+    /// #280: the local hand waiting for the end of `handInterval`, its timer, the
+    /// running message number and when the last one went out.
+    private var pendingHand: LiveHand?
+    private var handFlush: Task<Void, Never>?
+    private var handSeq = 0
+    private var lastHandSent = Date.distantPast
     private let animationTimings: AnimationTimings
     /// Seconds before a failed send is retried automatically (`nil` = only on
     /// `refresh()`); doubles per consecutive failure, capped at 5 minutes.
@@ -771,12 +782,56 @@ public final class OnlineMatchController: ObservableObject {
                 return try await self.serverRoll(request)
             }
         }
+        // Real-time play (#280): the local hand goes out as it changes.
+        next.onLocalHand = { [weak self] hand in self?.relayLocalHand(hand) }
         session = next
         syncedGameIndex = index
         syncedPlyCount = next.record.plies.count
         shownLive = nil
         next.start()
         observeLocalTurns(of: next)
+    }
+
+    // ── Real-time hand (#280) ───────────────────────────────────────────────────────
+
+    /// Shortest gap between two hand messages (≈ 12 a second); the latest state goes out
+    /// at the end of a gap, so the opponent always ends on where the checker really is.
+    public static let handInterval: TimeInterval = 0.08
+
+    /// The opponent's hand from the service: shown on the board when it is for this
+    /// match, from the opponent, and for the turn the board is on.
+    public func receiveHand(matchID: String, playerID: String, hand: LiveHand) {
+        guard matchID == activeMatchID, playerID != localPlayerID, !isMatchOver,
+              let session, !isLocalTurn, hand.gameIndex == syncedGameIndex,
+              colorByPlayerID[playerID].map({ $0 == session.currentPlayer }) ?? true
+        else { return }
+        session.showRemoteHand(hand.local, plyIndex: hand.plyIndex)
+    }
+
+    private func relayLocalHand(_ hand: LocalHand) {
+        guard activeMatchID != nil, isLocalTurn, let session else { return }
+        // The turn it belongs to is fixed now: the last drop of a turn may go out after
+        // the ply was recorded.
+        pendingHand = LiveHand(gameIndex: syncedGameIndex, plyIndex: session.record.plies.count,
+                               seq: 0, hand: hand)
+        let wait = Self.handInterval - Date().timeIntervalSince(lastHandSent)
+        guard wait > 0 else { flushHand(); return }
+        guard handFlush == nil else { return }
+        handFlush = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            self.handFlush = nil
+            self.flushHand()
+        }
+    }
+
+    private func flushHand() {
+        guard var hand = pendingHand, let id = activeMatchID else { return }
+        pendingHand = nil
+        handSeq += 1
+        hand.seq = handSeq
+        lastHandSent = Date()
+        service.sendHand(matchID: id, hand: hand)
     }
 
     /// Resolve every colour, filling in a player missing from the map (the opponent's
@@ -1115,6 +1170,9 @@ public final class OnlineMatchController: ObservableObject {
     }
 
     private func resetMatchState() {
+        handFlush?.cancel()
+        handFlush = nil
+        pendingHand = nil
         retryTask?.cancel()
         retryTask = nil
         consecutiveFailures = 0

@@ -607,15 +607,45 @@ export const MatchEvent = literal(
   "diceChanged",
 );
 
+/**
+ * The turn holder's hand right now (#280, real-time play): the checker it picked (`slot`, a
+ * board display slot 0…27, null = nothing in hand), where the finger is while dragging
+ * (`x`, `y` in [0, 1] across the board as White sees it; absent = picked by a tap, not
+ * dragged), and `dropped` = let go on a legal target (the half-move follows in the live
+ * turn write). `gameIndex` / `plyIndex` name the turn it belongs to; `seq` grows per sender.
+ * Relayed to the other participant's sockets at once and never stored.
+ */
+export const LiveHand = object({
+  gameIndex: int({ min: 0, max: 2 }),
+  plyIndex: int({ min: 0, max: 2000 }),
+  seq: int({ min: 0 }),
+  slot: nullable(int({ min: 0, max: 27 })),
+  x: optional(num({ min: 0, max: 1 })),
+  y: optional(num({ min: 0, max: 1 })),
+  dropped: optional(bool()),
+});
+export type LiveHand = Infer<typeof LiveHand>;
+
 /** Server → client messages on /v1/matches/{id}/socket. */
 export const ServerMessage = tagged("type", {
   hello: object({ matchID: ID, revision: int({ min: 0 }), serverTime: MILLIS }),
   match: object({ event: str({ max: 32 }), match: MatchSnapshot }),
   roll: object({ matchID: ID, roll: RollRecord }),
   request: object({ matchID: ID, request: OutOfTurnRequest }),
+  /** #280: the opponent's hand, to the other participant only. */
+  hand: object({ matchID: ID, playerID: ID, hand: LiveHand }),
   error: object({ error: object({ code: str({ max: 64 }), message: str({ max: 500 }) }) }),
 });
 export type ServerMessage = Infer<typeof ServerMessage>;
+
+/**
+ * Client → server on the match socket besides the keepalive (#280). Only the turn holder's
+ * `hand` is relayed; anything else (or a malformed / too frequent message) is dropped.
+ */
+export const ClientMessage = tagged("type", {
+  hand: object({ hand: LiveHand }),
+});
+export type ClientMessage = Infer<typeof ClientMessage>;
 
 /** Client → server keepalive, answered by the runtime without waking the DO. */
 export const WS_PING = '{"type":"ping"}';

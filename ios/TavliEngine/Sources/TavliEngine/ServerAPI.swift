@@ -785,18 +785,34 @@ public enum ServerAPI {
     }
 
     /// Server → client messages on `/v1/matches/{id}/socket`, tagged by `type`.
+    /// Client → server on the match socket besides the keepalive (#280): `{"type": "hand",
+    /// "hand": LiveHand}`. The server relays only the turn holder's.
+    public struct HandMessage: Encodable, Equatable, Sendable {
+        public var type = "hand"
+        public var hand: LiveHand
+        public init(hand: LiveHand) { self.hand = hand }
+
+        /// The socket text for `hand`.
+        public static func text(_ hand: LiveHand) -> String? {
+            guard let data = try? ServerAPI.encoder().encode(HandMessage(hand: hand)) else { return nil }
+            return String(decoding: data, as: UTF8.self)
+        }
+    }
+
     public enum ServerMessage: Decodable, Equatable, Sendable {
         case hello(matchID: String, revision: Int, serverTime: Int64)
         /// `event` raw value (see `MatchEvent`) + the new state.
         case match(event: String, match: MatchSnapshot)
         case roll(matchID: String, roll: RollRecord)
         case request(matchID: String, request: OutOfTurnRequest)
+        /// #280: the opponent's hand (picked / dragged checker), never stored.
+        case hand(matchID: String, playerID: String, hand: LiveHand)
         case error(code: String, message: String)
         /// A message type this build does not know: ignore it.
         case unknown(type: String)
 
         private enum Keys: String, CodingKey {
-            case type, matchID, revision, serverTime, event, match, roll, request, error
+            case type, matchID, revision, serverTime, event, match, roll, request, error, playerID, hand
         }
 
         private struct ErrorBody: Decodable { var code: String; var message: String }
@@ -818,6 +834,10 @@ public enum ServerAPI {
             case "request":
                 self = .request(matchID: try c.decode(String.self, forKey: .matchID),
                                 request: try c.decode(OutOfTurnRequest.self, forKey: .request))
+            case "hand":
+                self = .hand(matchID: try c.decode(String.self, forKey: .matchID),
+                             playerID: try c.decode(String.self, forKey: .playerID),
+                             hand: try c.decode(LiveHand.self, forKey: .hand))
             case "error":
                 let body = try c.decode(ErrorBody.self, forKey: .error)
                 self = .error(code: body.code, message: body.message)

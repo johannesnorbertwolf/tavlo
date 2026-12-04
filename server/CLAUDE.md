@@ -7,7 +7,8 @@ one **Durable Object per match** (SQLite storage) + **D1**, on the Free plan.
 
 Tickets: #284 foundation (scaffold, contract, ops) · #285 accounts · #286 matches + server
 dice + WebSocket · #287 invites/auto-match/lobby/push · #301 people, presence, challenges,
-search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Center.
+search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Center · #280 the
+mover's hand relayed live over the match socket (`ClientMessage` → `hand`, never stored).
 
 ## Files
 
@@ -17,7 +18,7 @@ search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Cen
 | `src/routes.ts` | Route table = every contract endpoint + its ticket; unbuilt ones answer 501 `not_implemented` |
 | `src/api.ts` | **Wire contract**: runtime schemas + types for every body and WebSocket message, error codes |
 | `src/schema.ts` | Mini schema kit (`parse` validates, `Infer` types; unknown keys dropped) |
-| `src/match-room.ts` | `MatchRoom` Durable Object (#286): the match (seats, turn, payload + revision, slider, roll log, requests), every operation as `RoomResult`, dice verification, `match_index` writes, hibernatable sockets, deletion hook; append-only storage migrations |
+| `src/match-room.ts` | `MatchRoom` Durable Object (#286): the match (seats, turn, payload + revision, slider, roll log, requests), every operation as `RoomResult`, dice verification, `match_index` writes, hibernatable sockets, deletion hook; append-only storage migrations; #280 `webSocketMessage` relays the turn holder's `hand` (rate cap `HAND_MIN_INTERVAL_MS`) |
 | `src/matches.ts` · `src/dice.ts` · `src/payload.ts` | #286 match handlers + lobby list + socket hand-off + deletion hook (#287: pushes, lobby removal, auto-match handler) · server dice (crypto + hybrid bend port) · reads the plies' dice from a payload |
 | `src/invites.ts` · `src/match-queue.ts` | #287 invite codes (create/preview/accept/decline/revoke, cron expiry; the accept is one conditional D1 UPDATE) · `MatchQueue` DO, one auto-match queue per variant + length (serialised with `blockConcurrencyWhile`) |
 | `src/push.ts` · `src/web.ts` | #287 device tokens + APNs sender (ES256 provider JWT, `loc-key` payloads, skipped without the `APNS_*` key) · AASA + `/join/{code}` fallback page (en/de/nl/el) |

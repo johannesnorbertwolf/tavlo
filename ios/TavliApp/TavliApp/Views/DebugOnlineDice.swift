@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import BoardGeometry
 import TavliEngine
 
 /// DEBUG-only shortcut into an online game with the shared weighted dice (#272), for
@@ -9,7 +10,13 @@ import TavliEngine
 /// first (−4…4 from your side: positive favours you), `-debugOnlineDiceCard` opens the
 /// card over the game. Nothing is saved or sent. Compiled out of release builds.
 enum DebugOnlineDice {
-    static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-debugOnlineDice") }
+    static var isRequested: Bool {
+        ProcessInfo.processInfo.arguments.contains("-debugOnlineDice") || showsRemoteHand
+    }
+    /// `-debugRemoteHand` (#280): the board plays a scripted opponent's turn in progress on
+    /// a loop — their roll, a checker picked by a tap, dragged, dropped, landing — so the
+    /// real-time hand can be checked without a second device.
+    static var showsRemoteHand: Bool { ProcessInfo.processInfo.arguments.contains("-debugRemoteHand") }
     static var opensCard: Bool { ProcessInfo.processInfo.arguments.contains("-debugOnlineDiceCard") }
 
     /// `-debugOnlineDiceVariant portes` (any registry id); house Plakoto otherwise (its
@@ -75,6 +82,48 @@ private final class DebugOnlineMatch: ObservableObject {
         controller.open(service.snapshot, newMatchTargetWins: 2,
                         newMatchVariantID: DebugOnlineDice.variantID)
         controller.setDiceHandicap(levelTowardsMe: DebugOnlineDice.level)
+        if DebugOnlineDice.showsRemoteHand, let session = controller.session {
+            Self.playRemoteHand(on: session)
+        }
+    }
+
+    /// The scripted opponent turn of `-debugRemoteHand` (#280), on a loop.
+    private static func playRemoteHand(on session: GameSession) {
+        let probe = GameSession(startingPlayer: session.currentPlayer, config: session.game.board.config,
+                                agent: nil, aiColor: nil, animationTimings: .off)
+        probe.start()
+        probe.setDice(6, 5)
+        guard let from = probe.selectableSources.sorted().first,
+              let to = probe.moveBuilder.validDestinations(for: from).sorted().last(where: {
+                  probe.moveBuilder.routeOptions(from: from, to: $0).first?.count == 1
+              }) else { return }
+        let variant = session.game.variant, size = session.game.board.boardSize
+        let slot = BoardLayout.displaySlot(forSource: from, variant: variant, boardSize: size)
+        let geo = BoardGeometry(rect: CGRect(x: 0, y: 0, width: 900, height: 900))
+        func unit(_ p: CGPoint) -> HandPoint { let u = geo.unitPoint(forScreen: p); return HandPoint(x: u.x, y: u.y) }
+        let a = unit(geo.checkerCenter(point: slot, slot: 0))
+        let b = unit(geo.checkerCenter(point: to, slot: 0))
+        Task { @MainActor in
+            func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+            while true {
+                session.clearRemoteTurn()
+                session.showRemoteTurn(plyIndex: 0, die1: 6, die2: 5, halfMoves: [])
+                await pause(1.5)
+                session.showRemoteHand(LocalHand(slot: slot), plyIndex: 0)
+                await pause(1.5)
+                for i in 0...24 {
+                    let t = Double(i) / 24
+                    let lift = sin(t * .pi) * 0.12
+                    session.showRemoteHand(LocalHand(slot: slot, location: HandPoint(
+                        x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift)), plyIndex: 0)
+                    await pause(t > 0.45 && t < 0.55 ? 0.6 : 0.08)
+                }
+                session.showRemoteHand(LocalHand(slot: slot, location: b, dropped: true), plyIndex: 0)
+                await pause(0.7)
+                session.showRemoteTurn(plyIndex: 0, die1: 6, die2: 5, halfMoves: [[from, to]])
+                await pause(2.5)
+            }
+        }
     }
 }
 
