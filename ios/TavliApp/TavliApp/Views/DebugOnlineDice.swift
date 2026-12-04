@@ -17,6 +17,8 @@ enum DebugOnlineDice {
     /// a loop — their roll, a checker picked by a tap, dragged, dropped, landing — so the
     /// real-time hand can be checked without a second device.
     static var showsRemoteHand: Bool { ProcessInfo.processInfo.arguments.contains("-debugRemoteHand") }
+    /// `-debugRemoteHandStage pick|drag|drop`: play the scripted turn once and stop there.
+    static var remoteHandStage: String? { UserDefaults.standard.string(forKey: "debugRemoteHandStage") }
     static var opensCard: Bool { ProcessInfo.processInfo.arguments.contains("-debugOnlineDiceCard") }
 
     /// `-debugOnlineDiceVariant portes` (any registry id); house Plakoto otherwise (its
@@ -105,20 +107,28 @@ private final class DebugOnlineMatch: ObservableObject {
         let b = unit(geo.checkerCenter(point: to, slot: 0))
         Task { @MainActor in
             func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+            let stage = DebugOnlineDice.remoteHandStage
             while true {
                 session.clearRemoteTurn()
                 session.showRemoteTurn(plyIndex: 0, die1: 6, die2: 5, halfMoves: [])
                 await pause(1.5)
                 session.showRemoteHand(LocalHand(slot: slot), plyIndex: 0)
+                if stage == "pick" { return }
                 await pause(1.5)
                 for i in 0...24 {
                     let t = Double(i) / 24
+                    if stage == "drag", i == 12 {
+                        session.showRemoteHand(LocalHand(slot: slot, location: HandPoint(
+                            x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 0.12)), plyIndex: 0)
+                        return
+                    }
                     let lift = sin(t * .pi) * 0.12
                     session.showRemoteHand(LocalHand(slot: slot, location: HandPoint(
                         x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift)), plyIndex: 0)
                     await pause(t > 0.45 && t < 0.55 ? 0.6 : 0.08)
                 }
                 session.showRemoteHand(LocalHand(slot: slot, location: b, dropped: true), plyIndex: 0)
+                if stage == "drop" { return }
                 await pause(0.7)
                 session.showRemoteTurn(plyIndex: 0, die1: 6, die2: 5, halfMoves: [[from, to]])
                 await pause(2.5)
