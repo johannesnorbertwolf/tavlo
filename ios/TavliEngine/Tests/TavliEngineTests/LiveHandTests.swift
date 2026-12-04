@@ -48,6 +48,15 @@ final class LiveHandTests: XCTestCase {
         XCTAssertNil(empty.x)
         XCTAssertNil(empty.dropped)
         XCTAssertEqual(empty.local, .empty)
+
+        // …but it still sends `"slot": null`: the server requires the key, and without it
+        // putting a checker back never reached the opponent.
+        let emptyText = try XCTUnwrap(ServerAPI.HandMessage.text(empty))
+        let emptyObject = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(emptyText.utf8)) as? [String: Any])
+        let emptyBody = try XCTUnwrap(emptyObject["hand"] as? [String: Any])
+        XCTAssertTrue(emptyBody["slot"] is NSNull, "slot must be present as null")
+        XCTAssertNil(emptyBody["x"])
+        XCTAssertEqual(try JSONDecoder().decode(LiveHand.self, from: try JSONEncoder().encode(empty)), empty)
     }
 
     func testSpotsAreClampedToTheBoard() {
