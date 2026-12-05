@@ -268,6 +268,32 @@ public final class OnlineMatchController: ObservableObject {
         return session.handicapAgent != nil
     }
 
+    /// The open match's variant id (`plakoto`, `plakoto_standard`, `fevga`, `portes`).
+    public var matchVariantID: String { variantID }
+
+    /// #282: nothing has been rolled in this match yet — its first game, no ply, no roll
+    /// tumbling and none of the opponent's shown. (A session observer re-reads it.)
+    public var isBeforeFirstRoll: Bool {
+        guard let session, !isMatchOver, matchState.results.isEmpty, completedGameLogs.isEmpty
+        else { return false }
+        return session.phase == .awaitingRoll && session.record.plies.isEmpty
+            && !session.humanDiceRolling && !session.isShowingRemoteTurn
+    }
+
+    /// #282: the "Fair game" note's slider level from the local side (+ favours me), or `nil`
+    /// for no note. Only before the match's first roll and while the dice can be changed;
+    /// the rest of the rule (both ratings established, best level ≠ 0, not already set) is
+    /// `EloHandicap.fairDiceSuggestion`. `levelLogOdds` = the variant's measured slider
+    /// (`EloHandicap.sliderLogOdds(table:variantID:)` of `matchVariantID`).
+    public func fairDiceSuggestion(myRating: ServerAPI.Rating?, opponentRating: ServerAPI.Rating?,
+                                   levelLogOdds: [Double]?) -> Int? {
+        guard canChangeDice, isBeforeFirstRoll else { return nil }
+        return EloHandicap.fairDiceSuggestion(mine: myRating, opponent: opponentRating,
+                                              levelLogOdds: levelLogOdds,
+                                              gamesToWin: matchState.targetWins,
+                                              currentLevelTowardsMe: diceHandicap.level(towards: localColor))
+    }
+
     // ── Private match state ─────────────────────────────────────────────────────
 
     private let service: OnlineMatchService

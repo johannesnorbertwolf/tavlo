@@ -1034,6 +1034,8 @@ too), and `match.recordGame(winner:points:)`.
     the real `OnlineMatchController` + value net, so the shared-dice tag, the card and weighted rolls
     can be checked without the server. `-debugOnlineDiceLevel N` (−4…4 from your side) sets the dice
     first, `-debugOnlineDiceCard` opens the card over the game. Nothing is saved or sent.
+    #282: `-debugOnlineDiceRatings 1350,1650` (yours, Alex's; both established) shows the
+    "Fair game" note before the first roll.
   - **`-debugHandicapBearOff`** (#236, `#if DEBUG` only, checked first): you (White) vs the
     computer in a handicap game (you: head start 2, rerolls 2, hints 3; computer: moderate weighted
     dice) seeded straight into a bear-off with 12 White / 10 Red off — for checking the two-digit
@@ -1410,6 +1412,22 @@ only when a handicap is active / exists.
   `session.recordsDiceWeighting`). Strings: `ios/scripts/add_online_dice_strings.py` (de/nl/el/fa;
   the two Game Center exchange push keys were removed with GameKit, #288). Checked (DEBUG `-debugOnlineDice`, see
   `DebugOnlineDice.swift`) on an iPhone 17 Pro light + dark and an iPad Pro 13" light.
+- **Online: the "Fair game" note (#282, `FairDiceSuggestionButton` in `HandicapOnlineViews.swift`).**
+  Before the match's first roll, a quiet `ChromeButton(role: .quiet)` with `equal.circle` +
+  "Fair game: Level 3 for <name>" / "Fair game: Level 3 for you" (`OnlineDiceCopy.fairGame`, the
+  level digit via `ChromeDigits`; VoiceOver hint "Sets the shared dice to this level."). One tap =
+  `controller.setDiceHandicap(levelTowardsMe:)`; either player can still change the slider. The
+  view only asks the engine: `controller.fairDiceSuggestion(myRating:opponentRating:levelLogOdds:)`
+  with both ratings from `OnlineRatingInfo` (`mine` / `opponent`, the snapshot participants'
+  ratings when they took their seats) and `EloHandicap.sliderLogOdds` of
+  `HandicapTableResource.table` for `controller.matchVariantID`; `nil` = nothing rendered (after
+  the first roll, the dice not changeable, either rating provisional or missing, best level 0, or
+  the slider already there). It observes the session too, so it goes when the first roll starts.
+  Places (`GameView.fairDiceNote`, nothing offline, so offline stays pixel-identical): the iPad
+  panel under the tag (a leading `VStack`), the iPad portrait bar right after the tag, the
+  phone's portrait status stack (top; no room in the icon bar) and the phone landscape rail under
+  the nav bar; also in `OnlineDiceSheet` under the slider (the tag passes `rating` through).
+  **Not checked on a simulator yet** (the user's call): wrap / fit on a 13 mini and in Persian.
 
 ## Localization (`Localizable.xcstrings`)
 

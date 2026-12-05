@@ -33,6 +33,18 @@ enum DebugOnlineDice {
         guard let i = args.firstIndex(of: "-debugOnlineDiceLevel"), i + 1 < args.count else { return 0 }
         return Int(args[i + 1]) ?? 0
     }
+
+    /// #282: `-debugOnlineDiceRatings 1350,1650` = your rating, Alex's (both established),
+    /// so the "Fair game" note shows before the first roll. None by default (no note).
+    static var ratings: OnlineRatingInfo {
+        var info = OnlineRatingInfo(snapshot: nil, localColor: .white)
+        let parts = (UserDefaults.standard.string(forKey: "debugOnlineDiceRatings") ?? "")
+            .split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 2 else { return info }
+        info.mine = ServerAPI.Rating(value: parts[0], provisional: false, ratedMatches: 20)
+        info.opponent = ServerAPI.Rating(value: parts[1], provisional: false, ratedMatches: 20)
+        return info
+    }
 }
 
 /// An in-memory turn-based service: one match, every write succeeds.
@@ -146,7 +158,8 @@ private struct DebugOnlineDiceScreen: View {
         if let session = match.controller.session {
             DebugOnlineGame(controller: match.controller, session: session, onClose: onClose)
                 .sheet(isPresented: $showCard) {
-                    OnlineDiceSheet(controller: match.controller, opponentName: "Alex")
+                    OnlineDiceSheet(controller: match.controller, opponentName: "Alex",
+                                    rating: DebugOnlineDice.ratings)
                         .presentationDetents([.medium, .large])
                         .presentationDragIndicator(.visible)
                 }
@@ -170,7 +183,8 @@ private struct DebugOnlineGame: View {
                                          isMatchOver: controller.isMatchOver,
                                          opponentName: "Alex", banner: nil,
                                          onBack: onClose, onLeave: onClose,
-                                         controller: controller),
+                                         controller: controller,
+                                         rating: DebugOnlineDice.ratings),
                  match: controller.matchState.isMatch
                     ? GameView.Match(state: controller.matchState, localColor: controller.localColor,
                                      opponentName: "Alex", lastGameResult: nil,

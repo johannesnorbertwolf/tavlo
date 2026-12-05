@@ -31,6 +31,52 @@ enum OnlineDiceCopy {
         let who = side == localColor ? String(localized: "You") : opponentName
         return "\(who)\(ChromeDigits.listSeparator)\(strength)"
     }
+
+    /// #282: "Fair game: Level 3 for Sam" / "Fair game: Level 3 for you" (`level` from the
+    /// local side: + favours you).
+    static func fairGame(levelTowardsMe level: Int, opponentName: String) -> String {
+        let digits = ChromeDigits.localized("\(abs(level))")
+        return level > 0 ? String(localized: "Fair game: Level \(digits) for you")
+                         : String(localized: "Fair game: Level \(digits) for \(opponentName)")
+    }
+}
+
+/// #282: the "Fair game" note beside the shared dice — before the match's first roll, the
+/// slider level that best evens out the two (established) ratings for this variant and match
+/// length; one tap sets it (either player can still change it). Hidden when there is
+/// nothing to suggest (`OnlineMatchController.fairDiceSuggestion`). Observes the session
+/// too, so it goes as soon as the first roll starts.
+struct FairDiceSuggestionButton: View {
+    @ObservedObject var controller: OnlineMatchController
+    @ObservedObject var session: GameSession
+    let opponentName: String
+    let rating: OnlineRatingInfo
+
+    var body: some View {
+        if let level = suggestion {
+            Button {
+                controller.setDiceHandicap(levelTowardsMe: level)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "equal.circle")
+                        .accessibilityHidden(true)
+                    Text(verbatim: OnlineDiceCopy.fairGame(levelTowardsMe: level, opponentName: opponentName))
+                        .minimumScaleFactor(0.8)
+                }
+                .font(ChromeType.caption.weight(.semibold))
+            }
+            .buttonStyle(ChromeButton(role: .quiet))
+            .accessibilityHint(Text("Sets the shared dice to this level."))
+            .accessibilityIdentifier("fairDiceSuggestion")
+        }
+    }
+
+    private var suggestion: Int? {
+        let odds = EloHandicap.sliderLogOdds(table: HandicapTableResource.table,
+                                             variantID: controller.matchVariantID)
+        return controller.fairDiceSuggestion(myRating: rating.mine, opponentRating: rating.opponent,
+                                             levelLogOdds: odds)
+    }
 }
 
 /// The ⚖ tag of an online game: opens the shared-dice card. Fair dice show the scale
@@ -40,6 +86,8 @@ struct OnlineDiceTagButton: View {
     @ObservedObject var controller: OnlineMatchController
     let opponentName: String
     var compact = false
+    /// #282: both ratings, for the sheet's "Fair game" note.
+    var rating = OnlineRatingInfo(snapshot: nil, localColor: .white)
     @State private var showSheet = false
 
     var body: some View {
@@ -71,7 +119,7 @@ struct OnlineDiceTagButton: View {
         .accessibilityLabel(Text("Weighted dice: \(OnlineDiceCopy.summary(dice, localColor: controller.localColor, opponentName: opponentName))"))
         .accessibilityIdentifier("onlineDiceTag")
         .sheet(isPresented: $showSheet) {
-            OnlineDiceSheet(controller: controller, opponentName: opponentName)
+            OnlineDiceSheet(controller: controller, opponentName: opponentName, rating: rating)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -85,6 +133,8 @@ struct OnlineDiceTagButton: View {
 struct OnlineDiceSheet: View {
     @ObservedObject var controller: OnlineMatchController
     let opponentName: String
+    /// #282: both ratings, for the "Fair game" note under the slider.
+    var rating = OnlineRatingInfo(snapshot: nil, localColor: .white)
     @Environment(\.dismiss) private var dismiss
     /// The slider while it is dragged; committed when the drag ends (one change, one
     /// message to the opponent, not one per step).
@@ -115,6 +165,10 @@ struct OnlineDiceSheet: View {
                                 .foregroundStyle(ChromeTheme.ink)
                         }
                         slider
+                        if let session = controller.session {
+                            FairDiceSuggestionButton(controller: controller, session: session,
+                                                     opponentName: opponentName, rating: rating)
+                        }
                         Text("Good rolls for one side are bad rolls for the other. Either of you can change it; it counts for both players from the next roll.")
                             .font(ChromeType.caption)
                             .foregroundStyle(ChromeKit.inkSecondary)

@@ -105,4 +105,22 @@ public enum EloHandicap {
                               gameWinChanceA: pA,
                               adjustedGameWinChanceA: 1 / (1 + exp(-adjusted)))
     }
+
+    /// The online game's "Fair game" note (#282): the shared slider level, seen from the local
+    /// player's side (+ favours me, − the opponent), that best evens out the two ratings for
+    /// this match (`recommend` with `eloDiff` = mine − theirs and the match's `gamesToWin`).
+    /// `nil` = no note: a rating is missing or provisional (not reliable yet), the variant's
+    /// slider is not measured, the ratings are close enough that the best level is 0, or the
+    /// slider already shows that level. When to ask (before the match's first roll, the dice
+    /// changeable) is `OnlineMatchController.fairDiceSuggestion`'s part.
+    public static func fairDiceSuggestion(mine: ServerAPI.Rating?, opponent: ServerAPI.Rating?,
+                                          levelLogOdds: [Double]?, gamesToWin: Int,
+                                          currentLevelTowardsMe: Int) -> Int? {
+        guard let mine, let opponent, !mine.provisional, !opponent.provisional,
+              let levelLogOdds else { return nil }
+        let level = recommend(eloDiff: Double(mine.value - opponent.value), levelLogOdds: levelLogOdds,
+                              gamesToWin: gamesToWin).level
+        guard level != 0, level != currentLevelTowardsMe else { return nil }
+        return level
+    }
 }

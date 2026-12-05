@@ -615,8 +615,11 @@ struct GameView: View {
             .chromeCard(padding: 16)
             // Handicap tag (#148): under the status card, where the narrow panel has room
             // for its label; only in a handicap game.
-            handicapTag(compact: false)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) {
+                handicapTag(compact: false)
+                fairDiceNote   // #282, online before the first roll
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let match {
                 MatchScoreboardView(state: match.state,
                                     localColor: match.localColor,
@@ -660,9 +663,19 @@ struct GameView: View {
     private func handicapTag(compact: Bool) -> some View {
         if let online, let controller = online.controller {
             OnlineDiceTagButton(controller: controller, opponentName: online.opponentName,
-                                compact: compact)
+                                compact: compact, rating: online.rating)
         } else {
             HandicapTagButton(session: session, compact: compact)
+        }
+    }
+
+    /// #282, online only: the "Fair game: Level 3 for Sam" note beside the shared-dice tag,
+    /// before the match's first roll (renders nothing otherwise).
+    @ViewBuilder
+    private var fairDiceNote: some View {
+        if let online, let controller = online.controller {
+            FairDiceSuggestionButton(controller: controller, session: session,
+                                     opponentName: online.opponentName, rating: online.rating)
         }
     }
 
@@ -675,6 +688,7 @@ struct GameView: View {
             }
             SettingsButton { showSettings = true }
             handicapTag(compact: true)   // only in a handicap game (#148) / always online (#272)
+            fairDiceNote                 // #282, online before the first roll
             if !session.isTerminal && !(online?.isMatchOver ?? false) {
                 if let online {
                     LeaveButton { showForfeitConfirm = true }
@@ -814,6 +828,7 @@ struct GameView: View {
     /// Turn status, score, win bar and Undo/Done for portrait.
     private var compactStatusStack: some View {
         VStack(spacing: 8) {
+            fairDiceNote   // #282: no room beside the tag in the phone's icon bar
             turnStatus
             compactScoreboard
             if online == nil && showWinProbability && !session.isTerminal {
@@ -830,6 +845,7 @@ struct GameView: View {
     private var compactRail: some View {
         VStack(spacing: 8) {
             compactNavBar
+            fairDiceNote   // #282, under the bar's shared-dice tag
             VStack(spacing: 8) {
                 turnStatus
                 compactScoreboard

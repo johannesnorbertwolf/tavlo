@@ -30,30 +30,30 @@
         }
       }
     },
-    "One rating for all online games. A match counts when both players are signed in and the dice stay fair." : {
+    "One rating for all online games. A match counts when both players are signed in; weighted dice are taken into account." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Wertung für alle Online-Spiele. Eine Partie zählt, wenn beide angemeldet sind und die Würfel fair bleiben."
+            "value" : "Eine Wertung für alle Online-Spiele. Eine Partie zählt, wenn beide angemeldet sind; gewichtete Würfel werden eingerechnet."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Μία βαθμολογία για όλα τα online παιχνίδια. Μια παρτίδα μετράει όταν και οι δύο παίκτες έχουν συνδεθεί και τα ζάρια μένουν δίκαια."
+            "value" : "Μία βαθμολογία για όλα τα online παιχνίδια. Μια παρτίδα μετράει όταν και οι δύο παίκτες έχουν συνδεθεί· τα ευνοϊκά ζάρια λαμβάνονται υπόψη."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "یک امتیاز برای همهٔ بازی‌های آنلاین. مسابقه وقتی حساب می‌شود که هر دو بازیکن وارد شده باشند و تاس‌ها منصفانه بمانند."
+            "value" : "یک امتیاز برای همهٔ بازی‌های آنلاین. مسابقه وقتی حساب می‌شود که هر دو بازیکن وارد شده باشند؛ تاس‌های وزن‌دار در نظر گرفته می‌شوند."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eén rating voor alle online spellen. Een partij telt mee als beide spelers zijn ingelogd en de dobbelstenen eerlijk blijven."
+            "value" : "Eén rating voor alle online spellen. Een partij telt mee als beide spelers zijn ingelogd; met gewogen dobbelstenen wordt rekening gehouden."
           }
         }
       }
@@ -15576,6 +15576,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recente tegenstanders"
+          }
+        }
+      }
+    },
+    "Fair game: Level %@ for you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faire Partie: Stufe %@ für dich"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δίκαιη παρτίδα: Επίπεδο %@ για εσένα"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازی منصفانه: سطح %@ به نفع تو"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerlijke partij: niveau %@ voor jou"
+          }
+        }
+      }
+    },
+    "Fair game: Level %@ for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faire Partie: Stufe %1$@ für %2$@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δίκαιη παρτίδα: Επίπεδο %1$@ υπέρ %2$@"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازی منصفانه: سطح %1$@ به نفع %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerlijke partij: niveau %1$@ voor %2$@"
+          }
+        }
+      }
+    },
+    "Sets the shared dice to this level." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellt die gemeinsamen Würfel auf diese Stufe."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ρυθμίζει τα κοινά ζάρια σε αυτό το επίπεδο."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تاس‌های مشترک را روی این سطح می‌گذارد."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet de gedeelde dobbelstenen op dit niveau."
           }
         }
       }

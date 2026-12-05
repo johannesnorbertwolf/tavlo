@@ -85,4 +85,62 @@ final class EloHandicapTests: XCTestCase {
         XCTAssertGreaterThan(huge.adjustedGameWinChanceA, 0.5, "the top level cannot cancel 1000 Elo")
         XCTAssertNil(EloHandicap.sliderLogOdds(table: .unmeasured, variantID: "portes"))
     }
+
+    // MARK: - The online "Fair game" note (#282)
+
+    private func rating(_ value: Int, provisional: Bool = false) -> ServerAPI.Rating {
+        ServerAPI.Rating(value: value, provisional: provisional, ratedMatches: provisional ? 3 : 25)
+    }
+
+    private func suggestion(_ mine: ServerAPI.Rating?, _ theirs: ServerAPI.Rating?,
+                            table: [Double]? = [0, 0.2, 0.4, 0.7, 1.0], gamesToWin: Int = 1,
+                            current: Int = 0) -> Int? {
+        EloHandicap.fairDiceSuggestion(mine: mine, opponent: theirs, levelLogOdds: table,
+                                       gamesToWin: gamesToWin, currentLevelTowardsMe: current)
+    }
+
+    func testFairDiceSuggestionGoesToTheWeakerPlayer() {
+        let table = [0, 0.2, 0.4, 0.7, 1.0]
+        // I'm 150 below: the note favours me, at `recommend`'s level (A = me).
+        let forMe = suggestion(rating(1450), rating(1600))
+        XCTAssertEqual(forMe, EloHandicap.recommend(eloDiff: -150, levelLogOdds: table).level)
+        XCTAssertGreaterThan(forMe ?? 0, 0)
+        // I'm 150 above: the same level, for the opponent.
+        XCTAssertEqual(suggestion(rating(1600), rating(1450)), -(forMe ?? 0))
+        // The match length counts: a best-of-3 amplifies the gap, so the per-game gap is smaller.
+        let k2 = suggestion(rating(1450), rating(1600), gamesToWin: 2)
+        XCTAssertEqual(k2, EloHandicap.recommend(eloDiff: -150, levelLogOdds: table, gamesToWin: 2).level)
+        XCTAssertLessThanOrEqual(k2 ?? 0, forMe ?? 0)
+        // Huge gap: the top level.
+        XCTAssertEqual(suggestion(rating(1100), rating(1900)), EloHandicap.levels)
+    }
+
+    func testNoFairDiceSuggestion() {
+        // Ratings close: the best level is 0 (no note).
+        XCTAssertNil(suggestion(rating(1510), rating(1500)))
+        // Either rating provisional or missing.
+        XCTAssertNil(suggestion(rating(1300, provisional: true), rating(1700)))
+        XCTAssertNil(suggestion(rating(1300), rating(1700, provisional: true)))
+        XCTAssertNil(suggestion(nil, rating(1700)))
+        XCTAssertNil(suggestion(rating(1300), nil))
+        // The variant's slider is not measured.
+        XCTAssertNil(suggestion(rating(1300), rating(1700), table: nil))
+        // The slider already shows the suggested level; any other level keeps the note.
+        let level = suggestion(rating(1300), rating(1700))!
+        XCTAssertNil(suggestion(rating(1300), rating(1700), current: level))
+        XCTAssertEqual(suggestion(rating(1300), rating(1700), current: -level), level)
+        XCTAssertEqual(suggestion(rating(1300), rating(1700), current: level == 1 ? 2 : 1), level)
+    }
+
+    /// With the real calibration: every variant suggests something for a clear gap.
+    func testFairDiceSuggestionWithTheBundledTable() throws {
+        let table = try bundledTable()
+        for id in ["plakoto", "plakoto_standard", "portes", "fevga"] {
+            let odds = EloHandicap.sliderLogOdds(table: table, variantID: id)
+            XCTAssertNotNil(odds, id)
+            let level = suggestion(rating(1350), rating(1650), table: odds)
+            XCTAssertNotNil(level, id)
+            XCTAssertGreaterThan(level ?? 0, 0, id)
+        }
+    }
 }

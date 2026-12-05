@@ -1255,8 +1255,10 @@ real network / background transitions, two devices end to end against staging.
 
 ## Ratings (#281)
 
-The server keeps one overall Elo per account (rules: `server/REFERENCE.md` "Ratings"). The app
-only shows it; there is no rating logic on the device.
+The server keeps one overall Elo per account (rules: `server/REFERENCE.md` "Ratings"; since
+#282 weighted-dice matches are rated too, with the expectation adjusted by the dice). The app
+shows it and, before a match's first roll, suggests a fair dice level from both ratings (below);
+there is no rating calculation on the device.
 
 - **Engine** (`ServerAPI.swift`): `ServerAPI.Rating {value, provisional, ratedMatches}` with
   `label` ("1532", "1500?" while provisional) and `RatingChange {before, after, delta}` with
@@ -1267,11 +1269,12 @@ only shows it; there is no rating logic on the device.
   / `opponent(of:)`. Tested by `ServerAPITests.testRatings` (shared fixtures).
 - **App** (`Views/RatingViews.swift`): `RatingCopy` (locale digits via `ChromeDigits`, VoiceOver
   "Rating 1500, provisional"), `RatingTag` (quiet capsule beside a name), `NameWithRating`,
-  `RatingResultLine`, `OnlineRatingInfo` (the open match's opponent rating + match-over line from
-  the server snapshot). Shown in: lobby match rows (opponent), People rows, Find player
+  `RatingResultLine`, `OnlineRatingInfo` (the open match's opponent rating, the local player's
+  own (`mine`, #282) + match-over line from the server snapshot). Shown in: lobby match rows (opponent), People rows, Find player
   results, the New online game sheet's recent opponents + search, the account page
   (`AccountRatingBlock`: "Rating 1532", "Rated matches: 14" / "Provisional: 3 of 10 rated
-  matches played", what counts), the online game chrome (variant line "PLAKOTO · Alex 1532"),
+  matches played", what counts — "A match counts when both players are signed in; weighted dice
+  are taken into account."), the online game chrome (variant line "PLAKOTO · Alex 1532"),
   and the online match-over card ("Rating 1532 (+14)" or "This match was not rated.", the
   best-of-three card only once the match is decided).
 - **Data flow**: `ServerOnlineCoordinator.openMatchSnapshot` (published from the service's
@@ -1279,6 +1282,19 @@ only shows it; there is no rating logic on the device.
   `OnlineGameView(serverSnapshot:)` → `GameView.Online.rating`. The ending write's answer
   already carries the change (the server settles before answering), and so does the
   opponent's `matchEnded` socket event.
+- **"Fair game" note (#282).** Engine: `EloHandicap.fairDiceSuggestion(mine:opponent:levelLogOdds:
+  gamesToWin:currentLevelTowardsMe:)` → the slider level from the local side (+ favours me) =
+  `recommend(eloDiff: mine − theirs, …, gamesToWin:)`, or `nil` when a rating is missing or
+  provisional, the variant's slider is unmeasured, the best level is 0 (ratings close) or the
+  slider already shows it. `OnlineMatchController.fairDiceSuggestion(myRating:opponentRating:
+  levelLogOdds:)` adds when: only `canChangeDice` and `isBeforeFirstRoll` (first game of the
+  match, no ply, no roll tumbling, none of the opponent's shown), with `matchState.targetWins`
+  as `gamesToWin` and the current `diceHandicap`; `matchVariantID` names the variant for the
+  table. Tests: `EloHandicapTests` (weaker side, match length, no-note cases, bundled table),
+  `OnlineDiceHandicapTests.testFairDiceSuggestionOnlyBeforeTheFirstRoll` (two devices: same
+  suggestion both sides, one tap sets it everywhere and hides it, back after a change, gone after
+  the first roll). App: `FairDiceSuggestionButton` (Views REFERENCE "Online: the "Fair game"
+  note").
 
 ## Human game stats (#64)
 
@@ -1534,7 +1550,7 @@ Full Tavli instead of a number; `combine`, `favouredSide` (the in-game button, w
 `favouredSide` adds `approximateLogOddsShift` only for weighted dice the table does not
 measure (a measured hybrid shift is already in the estimate).
 
-**Elo ↔ slider (`EloHandicap`, #282 groundwork; no UI yet).** Pure functions:
+**Elo ↔ slider (`EloHandicap`, #282).** Pure functions:
 `winChance(eloDiff:)` = 1/(1+10^(−d/400)), `logOdds(eloDiff:)` = d·ln10/400, `eloDiff(winChance:)`,
 `matchWinChance(gameWinChance:gamesToWin:)` (first to k, no draws) and its inverse
 `gameWinChance(matchWinChance:gamesToWin:)` (bisection; the slider is measured per game, ratings
@@ -1544,7 +1560,8 @@ the first rating), gameWinChanceA, adjustedGameWinChanceA}`: the level whose shi
 the gap's per-game log-odds (ties → lower), towards the lower-rated player. Port:
 `server/src/elo-handicap.ts`; both pinned to the Python reference cases in
 `server/test/data/elo-handicap-cases.json` (`EloHandicapTests` also checks the bundled table
-carries that calibration).
+carries that calibration). `fairDiceSuggestion` = the online "Fair game" note's rule (see
+"Ratings"); the server rates weighted-dice matches with the same calibration.
 The per-roll values (`rollValues`) are variant-generic: the variant's `legalMoves` (Portes bar
 entry first, hits; Fevga no hitting + the lock rule) and its `terminalValue`, a moveless roll (e.g.
 a blocked Portes entry) a pass, identical to `DiceLuck.rollValues` (pinned per variant). The
