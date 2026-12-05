@@ -391,6 +391,39 @@ final class OnlineMatchControllerTests: XCTestCase {
         }
     }
 
+    /// Resigning a game: only on your turn; the opponent gets the game, both devices go on
+    /// to the next one; resigning the deciding game ends the match for both.
+    func testResigningAGameOnlineHandsItToTheOpponentOnBothDevices() async {
+        let id = create(opponentKnown: false, targetWins: 2)
+        var rng = LCG(state: 21)
+        await playOneTurn(alice, rng: &rng)
+        bob.controller.open(server.snapshot(id))
+        XCTAssertFalse(alice.controller.canResignGame, "not on the opponent's turn")
+        XCTAssertTrue(bob.controller.canResignGame)
+
+        bob.controller.resignGame()           // Bob (Black) gives up game 1
+        await drain()
+        for c in [alice.controller!, bob.controller!] {
+            XCTAssertEqual(c.matchState.score(for: .white), 1)
+            XCTAssertEqual(c.matchState.score(for: .black), 0)
+            XCTAssertFalse(c.isMatchOver)
+            XCTAssertEqual(c.session?.record.plies.count, 0, "game 2 has started")
+            XCTAssertTrue(c.lastGameWasResigned)
+        }
+        XCTAssertEqual(server.snapshot(id).payload?.games.first?.resigned, true)
+
+        // Game 2 starts with Bob (alternation here: this fake server sets no starter rule);
+        // his second resignation decides the match 2–0 for Alice.
+        XCTAssertTrue(bob.controller.canResignGame)
+        bob.controller.resignGame()
+        await drain()
+        for c in [alice.controller!, bob.controller!] {
+            XCTAssertTrue(c.isMatchOver)
+            XCTAssertEqual(c.matchState.matchWinner, .white)
+        }
+        XCTAssertTrue(server.matches[id]!.isEnded)
+    }
+
     // MARK: - Leaving, quitting, other matches
 
     /// Going back to the lobby keeps the match; reopening restores it exactly.

@@ -70,6 +70,8 @@ struct OnlineGameView: View {
                 banner: banner,
                 onBack: onClose,
                 onLeave: onForfeit,
+                canResignGame: controller.canResignGame,
+                onResignGame: { controller.resignGame() },
                 controller: controller,   // the shared weighted dice (#272)
                 rating: OnlineRatingInfo(snapshot: serverSnapshot, localColor: controller.localColor)
             ),
