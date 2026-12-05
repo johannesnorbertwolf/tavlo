@@ -564,4 +564,95 @@ final class OnlineMatchControllerTests: XCTestCase {
         XCTAssertEqual(bob.controller.session?.history.count, 3)
         XCTAssertTrue(bob.controller.isLocalTurn)
     }
+
+    // MARK: - Reviewing finished games (#315)
+
+    /// Both devices see the same finished games, with the same stable ids, results and
+    /// plies as the server's log; each live session carried its game's id, so the
+    /// analysis that ran during play is the one the review reads.
+    func testFinishedGameRecordsAgreeOnBothDevicesWithStableIds() async {
+        let id = create(opponentKnown: false, targetWins: 2)
+        XCTAssertEqual(alice.controller.finishedGameRecords, [], "no game finished yet")
+        XCTAssertEqual(alice.controller.session?.record.gameId,
+                       OnlineMatchPayload.gameId(matchID: id, gameIndex: 0))
+        var rng = LCG(state: 31)
+        await playOneTurn(alice, rng: &rng)
+        bob.controller.open(server.snapshot(id))
+        XCTAssertEqual(bob.controller.session?.record.gameId,
+                       OnlineMatchPayload.gameId(matchID: id, gameIndex: 0),
+                       "the joiner's session has the same game id")
+
+        // Bob resigns game 1: one finished game on both devices, game 2 on the board.
+        bob.controller.resignGame()
+        await drain()
+        for c in [alice.controller!, bob.controller!] {
+            let games = c.finishedGameRecords
+            XCTAssertEqual(games.count, 1)
+            XCTAssertEqual(games.first?.gameId, OnlineMatchPayload.gameId(matchID: id, gameIndex: 0))
+            XCTAssertEqual(games.first?.outcome, .white)
+            XCTAssertNil(games.first?.aiColor, "online = human vs human")
+            XCTAssertEqual(c.session?.record.gameId, OnlineMatchPayload.gameId(matchID: id, gameIndex: 1))
+        }
+
+        await playOut(rng: &rng, cap: 12000)
+        let log = server.snapshot(id).payload!
+        let a = alice.controller.finishedGameRecords
+        XCTAssertEqual(a, bob.controller.finishedGameRecords)
+        XCTAssertEqual(a.count, log.games.count)
+        for (i, record) in a.enumerated() {
+            XCTAssertEqual(record.gameId, OnlineMatchPayload.gameId(matchID: id, gameIndex: i))
+            XCTAssertEqual(record.plies, log.games[i].plies)
+            XCTAssertEqual(record.outcome, log.games[i].winner)
+            XCTAssertEqual(record.startingPlayer, log.matchState.startingPlayer(ofGame: i))
+            XCTAssertEqual(record.variantID, log.variant)
+        }
+        // The last game is still the one on the board, under the same id.
+        XCTAssertEqual(alice.controller.session?.record.gameId, a.last?.gameId)
+        XCTAssertEqual(alice.controller.session?.record.plies, a.last?.plies)
+
+        // Reopening (relaunch / back to the lobby and in again) keeps the ids.
+        alice.controller.close()
+        XCTAssertEqual(alice.controller.finishedGameRecords, [])
+        alice.controller.open(server.snapshot(id))
+        XCTAssertEqual(alice.controller.finishedGameRecords, a)
+        XCTAssertEqual(alice.controller.session?.record.gameId, a.last?.gameId)
+    }
+
+    /// The analysis that ran during play on one device is the job its review reads; the
+    /// other device, reviewing from the log alone, reaches the same evaluations.
+    func testReviewReadsTheAnalysisThatRanDuringPlay() async throws {
+        let agent = try VariantAgentParity.agent(for: GameVariants.plakoto)
+        func service() -> AnalysisService {
+            let s = AnalysisService(agentProvider: { _ in agent })
+            s.maxDepth = 1
+            return s
+        }
+        let aliceAnalysis = service(), bobAnalysis = service()
+        let id = create(opponentKnown: false, targetWins: 2)
+        alice.controller.session?.analysisService = aliceAnalysis
+        var rng = LCG(state: 41)
+        await playOneTurn(alice, rng: &rng)
+        bob.controller.open(server.snapshot(id))
+        for _ in 0..<5 {
+            await playOneTurn(bob, rng: &rng)
+            await playOneTurn(alice, rng: &rng)
+        }
+        let during = try XCTUnwrap(alice.controller.session?.analysisJob)
+        bob.controller.resignGame()
+        await drain()
+
+        let record = try XCTUnwrap(alice.controller.finishedGameRecords.first)
+        XCTAssertTrue(aliceAnalysis.job(for: record) === during, "the review continues the in-play job")
+        let fromLog = bobAnalysis.job(for: try XCTUnwrap(bob.controller.finishedGameRecords.first))
+        for s in [aliceAnalysis, bobAnalysis] {
+            let deadline = Date().addingTimeInterval(120)
+            while s.hasPendingWork, Date() < deadline { try? await Task.sleep(nanoseconds: 10_000_000) }
+            XCTAssertFalse(s.hasPendingWork, "analysis did not finish")
+        }
+        let moved = record.plies.filter { !$0.halfMoves.isEmpty }.count
+        XCTAssertEqual(during.result.evaluations.count, moved)
+        XCTAssertEqual(during.result.evaluations.map(\.bestMove), fromLog.result.evaluations.map(\.bestMove))
+        XCTAssertEqual(during.result.evaluations.map(\.mover), fromLog.result.evaluations.map(\.mover))
+        XCTAssertNotNil(during.luck)
+    }
 }

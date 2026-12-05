@@ -494,7 +494,14 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
     verdict.)
   - **Review gating:** `hasReviewableMoves` (any ply in `session.history` with half-moves) — a
     game resigned before any move offers no "Review game" in any overlay. Full Tavli also needs
-    the leg's model; the match overlay only vs the AI; online never.
+    the leg's model; the offline match overlay only vs the AI. **Online (#315)** the single-game
+    and match overlays both offer Review through `onlineReview`, over `Online.finishedGames`
+    (the controller's `finishedGameRecords`; the session may already be on the next game):
+    games where something moved and whose variant's model is bundled. Mid-match it opens the
+    game just finished; once a match of several games is decided, an alert "Review which
+    game?" lists "Game 1" … first. The review opens on `onlineReviewRecord` with
+    `humanColor: online.localColor`, `opponentName: online.opponentName` and
+    `AnalysisService.app.agent(for: record.replayConfig)`.
   - Page background is `ChromeKit.pageColor` (`#ece6dc`; matches `RootView`'s picker).
 - **`BackButton`** — chevron + "Back", `ChromeButton(role: .secondary)`, calling the
   injected `onBack`.
@@ -540,8 +547,8 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
   (`GameView.verdict(_:)` → `naming.title`), subtitle, the human's record as an embedded
   `StatsPanelView(stats:embedded:true)` (auto-shown after every vs-AI game, #64; condensed to
   the overall line in iPhone landscape so the card fits), primary "Play Again" (or "Back to
-  lobby" online / the tournament exit), Review (hidden online or with nothing reviewable) and
-  History. The just-finished game is already counted: `session.onGameOver` records into
+  lobby" online / the tournament exit), Review (hidden with nothing reviewable; online the
+  finished game from the match log, #315) and History. The just-finished game is already counted: `session.onGameOver` records into
   `RootView`'s store, whose `@Published` change re-renders `RootView` → passes fresh `stats`
   down before the overlay paints.
 - **`MatchOverlayView`** (#145) — best-of-three on the `GameOverCard`: per-game verdict (or the
@@ -794,7 +801,7 @@ Full-screen, board-centric review reached from the game-over card ("Review game"
 
 - **Data (#243).** `GameReviewModel.run` (the view's `.task`) takes
   `AnalysisService.app.job(for: record, agent:)` — the game's background job (attached in
-  `RootView` during play), or a new one seeded from the game log / autosave — sets
+  `RootView` during play; online in `OnlineGameView`, #315), or a new one seeded from the game log / autosave — sets
   `job.focused = true` while open (its units go first) and mirrors the job on every
   `revision` (`for await _ in job.$revision.values`): `chartEvaluations` = `job.result`,
   `luck` = `job.luck`, `firstPassComplete` = every moved ply has an evaluation; phase:
@@ -810,8 +817,10 @@ Full-screen, board-centric review reached from the game-over card ("Review game"
   two-player game; the naming is `WinnerNaming` (You / Computer / name, or White / Red),
   the same as the game chrome and the Moves sheet. The reviewed side ("your" moves, the
   summary, the drill) is always `humanColor` (White in a two-player game, as before).
-  Review isn't offered online today (the online session has no model), so no caller
-  passes `opponentName` yet; it is there so an online review reads You vs the name.
+  Online (#315) `GameView` passes the local colour and the opponent's name, so the review
+  reads You vs the name (`opponentCanErr` is true: their ? / ?? are marked). A record with
+  any online weighted-dice stamp (`PlyRecord.weighted`) shows the fair-dice note
+  (`showsFairDiceNote`, like a dice-bending handicap).
 - **Board.** Always compare (no Your move / Compare toggle): on your plies with a choice the
   best move is drawn in blue next to yours in amber (`boardBestMove`); best played = blue
   only. Opponent and forced plies draw just the move played (amber). **Dice (#259):** the
@@ -891,8 +900,19 @@ Full-screen, board-centric review reached from the game-over card ("Review game"
   filter holds nothing yet (early streaming) every ply is navigable.
 - **Chrome.** Close = a neutral 44 pt circle on `ChromeKit.secondaryFill`; Prev/Next =
   `ChromeButton(.secondary, fullWidth)`; "Drill mistakes" = `ChromeButton(.secondary)`
-  in the top bar (full width on the iPhone's Game page instead, #259), shown when you have
-  any ? / ?? move; the drill covers exactly those (`severity >= .mistake`).
+  in the top bar (full width on the iPhone's Game page instead, #259), shown when there is
+  something to drill (`drillScopes`, below).
+- **Whose mistakes (#315).** `record.drillScopes(for: humanColor, in: model.result)`: vs the
+  computer only `.mine` (your ? / ??, exactly as before); with a person as the opponent
+  (online, or two players) also theirs. One scope → the button goes straight in; several →
+  `confirmationDialog` "Drill whose mistakes?" attached to the button (a popover from it on
+  iPad): "Mine (3)" · "Alex (2)" · "Both (5)" (two players: "White (3)" · "Red (2)" ·
+  "Both (5)"), Cancel. The choice goes to `DrillView(…, scope:, opponentName:)`. In the drill a
+  card of the other side's move is seen **from the mover's seat** (`flipped` = mover is Red,
+  per card; your own cards as before) and reads "Dice 6 · 5 — find a better move for Alex",
+  "Alex played" (`moverName`; two players drilling both: "White played" / "Red played") and
+  "… vs the move played"; "You tried" stays (you are the one trying). Strings:
+  `ios/scripts/add_online_review_strings.py`.
 - **Debug.** `-debugReviewSample` (+ `-debugReviewAs red`, `-debugReviewLevel N`,
   `-debugReviewVariant <id>`), see RootView. Its analysis runs live, so it also shows the
   live rating + spinner. The App Store scene `-screenshotReview` opens complete, on the
@@ -1492,7 +1512,9 @@ Online, an invite link or a tapped push all lead here. Presentation only over th
 coordinator and the engine's `ServerLobby`.
 
 - **`ServerOnlineRootView`** → `ServerOnlineContent`: the controller's `session` → the shared
-  `OnlineGameView`, else `ServerLobbyPage`.
+  `OnlineGameView`, else `ServerLobbyPage`. `OnlineGameView` attaches each game's session to
+  `AnalysisService.app` (`.task(id:)` on the session, #315) and passes the match's finished
+  games (`finishedGameRecords`) to the chrome for the post-game review.
 - **`ServerLobbyPage`**: page colour; header (Back · account button → `AccountView` sheet) and
   the "Play Online" wordmark inside the list; signed out → `LobbySignIn`: the sign-in card itself
   (`OnlineSignInCard` = Sign in with Apple / Google, #288), with "Sign in to your online account

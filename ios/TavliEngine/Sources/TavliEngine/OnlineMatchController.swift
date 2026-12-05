@@ -773,7 +773,13 @@ public final class OnlineMatchController: ObservableObject {
     }
 
     private func startGame(_ index: Int, from payload: OnlineMatchPayload) {
-        let next = GameSession.resume(from: payload.gameSave(forGameIndex: index),
+        var save = payload.gameSave(forGameIndex: index)
+        // One identity per (match, game) (#315), on every rebuild: the background analysis
+        // that follows the game during play is the one its review reads afterwards.
+        if let id = activeMatchID {
+            save.gameId = OnlineMatchPayload.gameId(matchID: id, gameIndex: index)
+        }
+        let next = GameSession.resume(from: save,
                                       animationTimings: animationTimings,
                                       handicapAgent: handicapAgent(forVariant: payload.variant))
         // The shared dice (#272): every roll is stamped, and the game starts with the
@@ -1093,6 +1099,19 @@ public final class OnlineMatchController: ObservableObject {
 
     /// The last finished game was resigned (its log says so), for the result wording.
     public var lastGameWasResigned: Bool { completedGameLogs.last?.resigned == true }
+
+    // ── Reviewing finished games (#315) ──────────────────────────────────────────
+
+    /// The open match's finished games as records, oldest first — what the post-game
+    /// review and drill read (between games the session is already on the next one).
+    /// Human-vs-human with their results, each with the stable id its live session had
+    /// (`OnlineMatchPayload.gameId(matchID:gameIndex:)`), so a review picks up the
+    /// analysis that ran during play. Empty when no game has finished (or no match is open).
+    public var finishedGameRecords: [GameRecord] {
+        guard let id = activeMatchID, !completedGameLogs.isEmpty else { return [] }
+        let log = payload(games: completedGameLogs)
+        return completedGameLogs.indices.map { log.gameRecord(forGameIndex: $0, matchID: id) }
+    }
 
     private func send(_ op: PendingOp, matchID: String) {
         pendingOp = op

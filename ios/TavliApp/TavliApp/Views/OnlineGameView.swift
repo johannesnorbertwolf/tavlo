@@ -73,9 +73,17 @@ struct OnlineGameView: View {
                 canResignGame: controller.canResignGame,
                 onResignGame: { controller.resignGame() },
                 controller: controller,   // the shared weighted dice (#272)
-                rating: OnlineRatingInfo(snapshot: serverSnapshot, localColor: controller.localColor)
+                rating: OnlineRatingInfo(snapshot: serverSnapshot, localColor: controller.localColor),
+                finishedGames: controller.finishedGameRecords   // the review + drill (#315)
             ),
             match: matchContext
         )
+        // #315: each online game is analysed in the background as it is played, like an
+        // offline one (RootView), so its review is ready at the end. The game's id is
+        // stable per match + game, so a rebuilt session (reconnect, reopen) continues
+        // the same job. In memory only: online games are not in the game log.
+        .task(id: ObjectIdentifier(session)) {
+            session.analysisService = .app
+        }
     }
 }

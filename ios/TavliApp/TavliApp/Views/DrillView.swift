@@ -20,16 +20,25 @@ struct DrillView: View {
     let precomputed: GameReviewResult?
     let agent: Agent?
     let humanColor: TavliEngine.Color
+    /// Whose mistakes (#315): yours (the default, and the only choice vs the computer),
+    /// the opponent's, or both in play order — chosen in the review.
+    let scope: DrillScope
+    /// The online opponent's name (#315), as in the review: "Alex played". `nil`
+    /// offline (vs the computer / two players: White / Red).
+    let opponentName: String?
 
     @StateObject private var model: DrillModel
     @Environment(\.dismiss) private var dismiss
 
     init(record: GameRecord, precomputed: GameReviewResult?, agent: Agent?,
-         humanColor: TavliEngine.Color) {
+         humanColor: TavliEngine.Color, scope: DrillScope = .mine,
+         opponentName: String? = nil) {
         self.record = record
         self.precomputed = precomputed
         self.agent = agent
         self.humanColor = humanColor
+        self.scope = scope
+        self.opponentName = opponentName
         _model = StateObject(wrappedValue: DrillModel())
     }
 
@@ -39,10 +48,32 @@ struct DrillView: View {
         self.precomputed = nil
         self.agent = nil
         self.humanColor = humanColor
+        self.scope = .mine
+        self.opponentName = nil
         _model = StateObject(wrappedValue: previewModel)
     }
 
-    private var flipped: Bool { humanColor == .black }
+    // ── Who's who (#315) ───────────────────────────────────────────────────────
+
+    /// The local player: you vs the computer or online; `nil` with two players.
+    private var localColor: TavliEngine.Color? {
+        record.aiColor != nil || opponentName != nil ? humanColor : nil
+    }
+    private var naming: WinnerNaming {
+        WinnerNaming(localColor: localColor, opponentName: opponentName ?? String(localized: "Computer"))
+    }
+
+    /// Who made the card's move, for its labels: `nil` = you ("You played", as before);
+    /// else the opponent's name online, or White / Red when two players drill both
+    /// sides' moves.
+    private func moverName(_ eval: PlyEvaluation) -> String? {
+        let yours = eval.mover == humanColor && (localColor != nil || scope == .mine)
+        return yours ? nil : naming.name(eval.mover)
+    }
+
+    /// The card is seen from the mover's side (#315): your own cards as before, the
+    /// opponent's from their seat, so you stand where they stood.
+    private func flipped(_ eval: PlyEvaluation) -> Bool { eval.mover == .black }
 
     var body: some View {
         GeometryReader { proxy in
@@ -60,7 +91,7 @@ struct DrillView: View {
         .background(ChromeKit.pageColor)
         .task {
             await model.start(record: record, precomputed: precomputed,
-                              agent: agent, humanColor: humanColor)
+                              agent: agent, humanColor: humanColor, scope: scope)
         }
     }
 
@@ -145,7 +176,8 @@ struct DrillView: View {
             }
         case .drilling:
             if let card = model.session, let eval = model.current {
-                DrillCard(session: card, eval: eval, flipped: flipped,
+                DrillCard(session: card, eval: eval, flipped: flipped(eval),
+                          moverName: moverName(eval),
                           feedback: model.feedback, showingSolution: model.showingSolution,
                           lastAttempt: model.lastAttempt, lastAttemptScore: model.lastAttemptScore,
                           awaitingRetry: model.awaitingRetry,
@@ -249,6 +281,7 @@ final class DrillModel: ObservableObject {
     private var blunders: [PlyEvaluation] = []
     private var agent: Agent?
     private var humanColor: TavliEngine.Color = .white
+    private var scope: DrillScope = .mine
     /// The game's rules (variant + any tier-2 handicap, #148), for the drill positions.
     private var config: GameConfig?
     private var started = false
@@ -274,11 +307,12 @@ final class DrillModel: ObservableObject {
     }
 
     func start(record: GameRecord, precomputed: GameReviewResult?, agent: Agent?,
-               humanColor: TavliEngine.Color) async {
+               humanColor: TavliEngine.Color, scope: DrillScope = .mine) async {
         guard !started else { return }
         started = true
         self.agent = agent
         self.humanColor = humanColor
+        self.scope = scope
         self.config = record.replayConfig
 
         let result: GameReviewResult
@@ -293,11 +327,13 @@ final class DrillModel: ObservableObject {
             return
         }
 
-        // Only the human's own mistakes and blunders (? and ??) are drillable — opponent
-        // plies may be in the result too (#132). The absolute severity scale (#231) puts the
-        // old relative 10% line (~5 pp in an even position) between ? and ??, so drilling
-        // both keeps the drill's volume while grading every position alike.
-        blunders = result.evaluations.filter { $0.mover == humanColor && $0.severity >= .mistake }
+        // Mistakes and blunders (? and ??) of the chosen side(s), in play order: your own
+        // by default (#132: the result holds both sides' plies); the opponent's, or both,
+        // when the review offered that choice (#315, a person as the opponent). The
+        // absolute severity scale (#231) puts the old relative 10% line (~5 pp in an even
+        // position) between ? and ??, so drilling both keeps the drill's volume while
+        // grading every position alike.
+        blunders = result.drillPositions(scope, for: humanColor)
         guard !blunders.isEmpty else { phase = .empty; return }
         loadCard(0)
         phase = .drilling
@@ -478,6 +514,9 @@ private struct DrillCard: View {
     @ObservedObject var session: GameSession
     let eval: PlyEvaluation
     let flipped: Bool
+    /// Who made the drilled move: `nil` = you; else their name (#315: "Alex played",
+    /// "find a better move for Alex").
+    var moverName: String? = nil
     let feedback: DrillModel.Feedback
     let showingSolution: Bool
     /// The player's latest attempt on this card, as `[from, to]` pairs (shown in writing).
@@ -510,7 +549,7 @@ private struct DrillCard: View {
                     FitOrScroll {
                         VStack(alignment: .leading, spacing: 10) {
                             if let railHeader { railHeader }
-                            Text("Dice \(eval.die1) · \(eval.die2) — find a better move")
+                            prompt
                                 .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                             feedbackLine
                             movesPanel
@@ -526,7 +565,7 @@ private struct DrillCard: View {
             } else if layout.mode == .compactPortrait {
                 // Board edge-to-edge; actions directly under the feedback.
                 VStack(spacing: 10) {
-                    Text("Dice \(eval.die1) · \(eval.die2) — find a better move")
+                    prompt
                         .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                         .padding(.horizontal, 12)
                     board
@@ -549,7 +588,7 @@ private struct DrillCard: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         .padding(12)
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("Dice \(eval.die1) · \(eval.die2) — find a better move")
+                        prompt
                             .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                         feedbackLine
                         movesPanel
@@ -561,7 +600,7 @@ private struct DrillCard: View {
                 }
             } else {
                 VStack(spacing: 14) {
-                    Text("Dice \(eval.die1) · \(eval.die2) — find a better move")
+                    prompt
                         .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                     board.layoutPriority(1).padding(.horizontal, 12)
                     feedbackLine
@@ -571,6 +610,14 @@ private struct DrillCard: View {
                 .padding(.vertical, 12)
             }
         }
+    }
+
+    /// "Dice 6 · 5 — find a better move" (+ "for Alex" on the opponent's move, #315).
+    private var prompt: Text {
+        if let moverName {
+            return Text("Dice \(eval.die1) · \(eval.die2) — find a better move for \(moverName)")
+        }
+        return Text("Dice \(eval.die1) · \(eval.die2) — find a better move")
     }
 
     /// The move "Show solution" sets against the best (#232): your latest attempt,
@@ -665,16 +712,17 @@ private struct DrillCard: View {
     private var movesPanel: some View {
         let marks = solutionMarks
         VStack(alignment: .leading, spacing: 6) {
-            moveRow(label: "You played", move: notation(eval.playedMove),
+            moveRow(label: moverName.map { Text("\($0) played") } ?? Text("You played"),
+                    move: notation(eval.playedMove),
                     pct: Double(eval.playedScore),
                     style: ghostDrawn ? .ghost
                         : (lastAttempt == nil && marks.played ? .played : nil))
             if let lastAttempt, let s = lastAttemptScore {
-                moveRow(label: "You tried", move: notation(lastAttempt),
+                moveRow(label: Text("You tried"), move: notation(lastAttempt),
                         pct: Double(s), style: marks.played ? .played : nil)
             }
             if showingSolution {
-                moveRow(label: "Best move", move: notation(eval.bestMove),
+                moveRow(label: Text("Best move"), move: notation(eval.bestMove),
                         pct: Double(eval.bestScore), style: marks.best ? .best : nil)
                 gapLine
                     .font(.caption).foregroundStyle(ChromeKit.inkDim(0.55))
@@ -694,7 +742,14 @@ private struct DrillCard: View {
             }
         } else {
             let gap = scale.lossGap(Double(eval.bestScore - eval.playedScore))
-            if scale.isEquity {
+            if moverName != nil {
+                // The opponent's move (#315).
+                if scale.isEquity {
+                    Text("\(gap) points vs the move played")
+                } else {
+                    Text("\(gap) win chance vs the move played")
+                }
+            } else if scale.isEquity {
                 Text("\(gap) points vs your move")
             } else {
                 Text("\(gap) win chance vs your move")
@@ -702,7 +757,7 @@ private struct DrillCard: View {
         }
     }
 
-    private func moveRow(label: LocalizedStringKey, move: MoveNotation, pct: Double,
+    private func moveRow(label: Text, move: MoveNotation, pct: Double,
                          style: MoveMarkStyle?) -> some View {
         HStack(alignment: .center, spacing: 8) {
             if let style {
@@ -712,7 +767,7 @@ private struct DrillCard: View {
                     .accessibilityHidden(true)
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(label).font(.caption).foregroundStyle(ChromeKit.inkDim(0.55))
+                label.font(.caption).foregroundStyle(ChromeKit.inkDim(0.55))
                 MoveNotationLine(notation: move, font: .callout.bold(), color: ChromeTheme.ink)
                 Text("\(percent(pct))").font(.caption.monospacedDigit()).foregroundStyle(ChromeKit.inkDim(0.5))
             }

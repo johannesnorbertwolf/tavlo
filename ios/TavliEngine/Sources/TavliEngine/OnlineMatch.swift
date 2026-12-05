@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Errors decoding an online match payload.
@@ -411,6 +412,39 @@ public extension OnlineMatchPayload {
     /// A `GameSave` view of the current game — the reconnection / first-open path.
     func gameSave(name: String = "Online match") -> GameSave {
         gameSave(forGameIndex: currentGameIndex, name: name)
+    }
+
+    /// Game `index` of match `matchID` as a `GameRecord` for the post-game review and
+    /// drill (#315): human-vs-human (no AI side), its plies and result (winner + points,
+    /// or a draw; none while it runs), and the stable `gameId(matchID:gameIndex:)` the
+    /// live session of that game carries too, so the review finds the analysis that ran
+    /// during play.
+    func gameRecord(forGameIndex index: Int, matchID: String) -> GameRecord {
+        var save = gameSave(forGameIndex: index)
+        save.gameId = Self.gameId(matchID: matchID, gameIndex: index)
+        var record = save.record
+        if let result = games.indices.contains(index) ? games[index].result : nil {
+            record.outcome = result.winner
+            record.isDraw = result.isDraw
+            // Like a live record: points only for the 2-point variants (`GameRecord.points`).
+            if result.winner != nil, GameConfig(variantID: variant).variant.maxPoints > 1 {
+                record.points = result.points
+            }
+        }
+        return record
+    }
+
+    /// The `gameId` of game `gameIndex` in match `matchID` (#315): the same on every
+    /// device and every rebuild of the session (reconnect, relaunch), so one background
+    /// analysis job follows the game. A name-based UUID (SHA-256 of the pair, RFC 4122
+    /// variant bits, version 8 = custom).
+    public static func gameId(matchID: String, gameIndex: Int) -> UUID {
+        let digest = Array(SHA256.hash(data: Data("tavtav.online.game:\(matchID)#\(gameIndex)".utf8)))
+        var b = Array(digest.prefix(16))
+        b[6] = (b[6] & 0x0F) | 0x80   // version 8
+        b[8] = (b[8] & 0x3F) | 0x80   // RFC 4122 variant
+        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+                           b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
     }
 
     /// Ordered `(gameIndex, ply)` updates a device that has applied `plyCount` plies of

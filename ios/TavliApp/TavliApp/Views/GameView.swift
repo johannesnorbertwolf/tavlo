@@ -70,6 +70,10 @@ struct GameView: View {
         /// #281: the opponent's rating (beside the variant line) and the match-over line
         /// ("Rating 1532 (+14)" / "This match was not rated."), from the server's snapshot.
         var rating = OnlineRatingInfo(snapshot: nil, localColor: .white)
+        /// #315: the match's finished games, oldest first (`OnlineMatchController
+        /// .finishedGameRecords`) — what the game-over card's Review opens (between games
+        /// the session is already on the next one). Empty = no Review.
+        var finishedGames: [GameRecord] = []
     }
     var online: Online? = nil
 
@@ -147,6 +151,10 @@ struct GameView: View {
     /// Drives the post-game review sheet (#62). The drill (#63) is reached from
     /// inside review (#130), so it has no separate trigger here.
     @State private var showReview = false
+    /// Online (#315): the finished game the review shows (offline it is `session.record`).
+    @State private var onlineReviewRecord: GameRecord?
+    /// Online, a decided match of several games: which game to review.
+    @State private var showReviewGamePicker = false
 
     /// Surrender flow (#74): one confirmation. `surrenderChanceLine` is the
     /// "you still have a 34% chance of winning" line captured when it opens — `nil`
@@ -367,8 +375,9 @@ struct GameView: View {
                                      lastGameResult: lastGameResult,
                                      variant: session.game.variant,
                                      naming: naming,
-                                     onReview: session.aiColor != nil && hasReviewableMoves
-                                         ? { showReview = true } : nil,
+                                     onReview: online != nil ? onlineReview
+                                         : (session.aiColor != nil && hasReviewableMoves
+                                            ? { showReview = true } : nil),
                                      onHistory: { showHistory = true })
                 } else if case .gameOver(let winner) = session.phase {
                     // The scrim is a direct ZStack child (like the page background)
@@ -384,7 +393,8 @@ struct GameView: View {
                                                                    variant: session.game.variant),
                                    stats: stats, onNewGame: onNewGame,
                                    onHistory: { showHistory = true },
-                                   onReview: hasReviewableMoves ? { showReview = true } : nil,
+                                   onReview: online != nil ? onlineReview
+                                       : (hasReviewableMoves ? { showReview = true } : nil),
                                    tournamentExit: tournamentExit,
                                    onlineExit: online?.onBack,
                                    ratingLine: online?.rating.resultLine,
@@ -406,13 +416,31 @@ struct GameView: View {
             // launched from inside review (reusing its precomputed analysis) rather
             // than as a parallel top-level choice.
             .fullScreenCover(isPresented: $showReview) {
-                // A two-player game has no agent of its own; review it with the
-                // variant's model when bundled (#143) — the one the background analysis
-                // already loaded (#243), not a fresh compile.
-                GameReviewView(record: session.record,
-                               agent: session.agent
-                                   ?? AnalysisService.app.agent(for: session.game.board.config),
-                               humanColor: humanColor)
+                if let online, let record = onlineReviewRecord {
+                    // Online (#315): the finished game from the match log, reviewed from
+                    // your side with the opponent's name; the analysis is the one that
+                    // ran during play (same game id), else it starts now.
+                    GameReviewView(record: record,
+                                   agent: AnalysisService.app.agent(for: record.replayConfig),
+                                   humanColor: online.localColor,
+                                   opponentName: online.opponentName)
+                } else {
+                    // A two-player game has no agent of its own; review it with the
+                    // variant's model when bundled (#143) — the one the background analysis
+                    // already loaded (#243), not a fresh compile.
+                    GameReviewView(record: session.record,
+                                   agent: session.agent
+                                       ?? AnalysisService.app.agent(for: session.game.board.config),
+                                   humanColor: humanColor)
+                }
+            }
+            // Online (#315): a decided match of several games asks which one to review
+            // (an alert, centred over the result card on every device).
+            .alert("Review which game?", isPresented: $showReviewGamePicker) {
+                ForEach(Array(onlineReviewableGames.enumerated()), id: \.offset) { _, game in
+                    Button("Game \(gameNumber(of: game))") { openOnlineReview(game) }
+                }
+                Button("Cancel", role: .cancel) {}
             }
             .alert("Save game", isPresented: $showingSaveDialog) {
                 TextField("Name", text: $saveName)
@@ -530,6 +558,38 @@ struct GameView: View {
     /// actually moved (a game resigned before any move has none).
     private var hasReviewableMoves: Bool {
         session.history.contains { !$0.halfMoves.isEmpty }
+    }
+
+    // ── Online review (#315) ───────────────────────────────────────────────────
+
+    /// The match's finished games that can be reviewed: something moved, and the
+    /// variant's model is bundled (the analysis runs on this device).
+    private var onlineReviewableGames: [GameRecord] {
+        (online?.finishedGames ?? []).filter { game in
+            game.plies.contains { !$0.halfMoves.isEmpty }
+                && ModelCatalog.main.isAvailable(game.replayConfig.variant)
+        }
+    }
+
+    /// The game-over card's Review online: the game that just finished; once a match of
+    /// several games is decided, a choice of game first. `nil` = nothing to review.
+    private var onlineReview: (() -> Void)? {
+        let games = onlineReviewableGames
+        guard let last = games.last else { return nil }
+        if online?.isMatchOver == true, games.count > 1 {
+            return { showReviewGamePicker = true }
+        }
+        return { openOnlineReview(last) }
+    }
+
+    private func openOnlineReview(_ game: GameRecord) {
+        onlineReviewRecord = game
+        showReview = true
+    }
+
+    /// "Game 2" — a finished game's number in the match (1-based).
+    private func gameNumber(of game: GameRecord) -> Int {
+        (online?.finishedGames.firstIndex { $0.gameId == game.gameId } ?? 0) + 1
     }
 
     /// Seed the field with a timestamped default and open the naming dialog.
@@ -1225,8 +1285,8 @@ private struct WinOverlayView: View {
     /// Tournament mode (#weltsensation): when set, the primary action returns to
     /// the tournament instead of replaying the game.
     var tournamentExit: (() -> Void)? = nil
-    /// Online (#134): when set, the primary action returns to the lobby, and the
-    /// vs-AI record + Review (which needs a model the online session lacks) are hidden.
+    /// Online (#134): when set, the primary action returns to the lobby and the vs-AI
+    /// record is hidden. (Review shows online since #315, on the match log's game.)
     var onlineExit: (() -> Void)? = nil
     /// #281: online, the rating change ("Rating 1532 (+14)") or "not rated".
     var ratingLine: String? = nil
@@ -1261,8 +1321,8 @@ private struct WinOverlayView: View {
         GameOverCard(title: title,
                      subtitle: subtitle,
                      primary: primary,
-                     // Review needs the bundled model the online session deliberately omits.
-                     onReview: onlineExit == nil ? onReview : nil,
+                     // Online too (#315): GameView passes the finished game's review.
+                     onReview: onReview,
                      onHistory: onHistory,
                      exit: menuExit) {
             if let ratingLine { RatingResultLine(text: ratingLine) }
@@ -1363,8 +1423,8 @@ private struct MatchOverlayView: View {
     var variant: any GameVariant = GameVariants.plakoto
     /// Winner wording ("You win" / "Computer wins" / "Red wins").
     let naming: WinnerNaming
-    /// Open the just-finished game's review — `nil` hides it (online: no model;
-    /// nothing reviewable).
+    /// Open the just-finished game's review — `nil` hides it (nothing reviewable, or
+    /// no model for the variant; online, #315, it may first ask which game).
     var onReview: (() -> Void)? = nil
     /// Open the just-finished game's move history.
     var onHistory: () -> Void = {}
