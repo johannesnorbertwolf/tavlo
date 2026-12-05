@@ -142,7 +142,11 @@ so the game flow is validated without a simulator.
     `moveBuilder` (`lastGesture`, reversed on the board) while a move is being composed — a single
     step, or all hops of a Pasch multi-hop / Portes two-dice gesture at once (#169; before #169 a
     multi-hop gesture was peeled hop by hop); no-op otherwise. `canUndo` is
-    true only while `moveBuilder.built` is non-empty.
+    true only while `moveBuilder.built` is non-empty and no drill attempt is held
+    (`heldAttempt == nil`; a held attempt's halves stay built but were already submitted, so
+    `undo()` is a no-op then too). `confirm()` submits a finishable partial move (Done);
+    `canConfirm` = picking/moving, nothing held, `moveBuilder.canFinishNow`, something built —
+    the one gate the Done button reads (game and drill).
   - `undoLastDecision()` — **decision-point rewind** (debug pane only): pops every ply from the
     human's last real move forward (reversing each on the board), restores that ply's player +
     dice, and re-enters the human's turn (`beginTurn` → `picking`) so the same position can be
@@ -1760,7 +1764,12 @@ the player to find a better move **on the real board**. It reuses #62's blunder 
   the move instead **stays on the board** (input locked: selection/legal-moves cleared) and
   `heldAttempt` holds it; `retryAttempt()` is the explicit rollback (undo + `beginTurn()`). Both
   completion sites funnel through one private `completeMove()`; with the hook nil (normal play)
-  behaviour is unchanged.
+  behaviour is unchanged. **Undo within an attempt:** `undo()` works in attempt mode exactly as
+  in play — it peels the last gesture of the attempt being built and reports nothing, so an undone
+  half-move is never graded; with nothing built it is a no-op (it can never leave the seeded
+  position — there is no `undoHistory` in a drill). As in play, the move submits itself when the
+  last die is used (no Done step); a held attempt is not undoable (`canUndo`/`canConfirm` false,
+  `undo()`/`confirm()` no-ops) — `retryAttempt()` resets it.
 - **Drill seeder** (`GameSession.drill(boardStacks:die1:die2:mover:agent:config:)`). Stands up a
   **human-vs-human** session (`aiColor: nil`, so no AI auto-moves) at an arbitrary position: seed
   each point via `setPoint`, then `setDice` → `.picking` with `mover` to play.
