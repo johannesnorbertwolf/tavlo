@@ -274,15 +274,21 @@ the published view contract (`selectableSources`, `validTargets`, `selectedPoint
   current finger position via `@GestureState` — **read-only access to session**
   (no publish), so the gesture is never cancelled mid-drag. On release:
   - **Drag** (travel > `dragThreshold` 10pt *and* the press started on a
-    selectable source): `selectPoint(source)`, then `hitTest` the drop over
-    `validTargets` → `commitHalfMove`. A miss clears the selection and triggers
+    selectable source): `selectPoint(source)`, then `targetHitTest` the drop over
+    `validTargets` → `commitHalfMove` (forgiving bear-off: a drop on the tray's half of the
+    frame strip, the frame corner beside it or past the board's edge on that side bears off;
+    points always win first — `BoardGeometry.bearOffZone`). A miss clears the selection and triggers
     a **snap-back animation** (spring, 0.22s) of the floating checker back to its
     stack position. A `@State snapBackTask` cancels any in-flight cleanup so
     rapid failed drops don't clobber each other.
   - **Tap** (everything else, via `handleTap`): `hitTest` over **`0…25`** (slots
-    0/25 included so bear-off targets are tappable); if a target is tapped with a
-    source already selected → `commitHalfMove`, else `selectPoint(tapped)` (a
+    0/25 included so bear-off targets are tappable); with a source selected,
+    `targetHitTest` over `validTargets` (exact, then the forgiving bear-off zone) →
+    `commitHalfMove`, else `selectPoint(tapped)` (a
     non-selectable index clears the selection, since `selectPoint` ignores it).
+    A *tap* past the board's edge never reaches the board (its gesture area is the board
+    square; widening it would steal touches from the chrome beside it), so outward taps
+    count only as far as the board square reaches; drags carry on past it.
 - **Drag visuals** (#40): while `@GestureState liveDrag` is set, `displayStacks`
   shows one fewer checker at the drag source; `highlightTargets` is computed
   from `session.moveBuilder.validDestinations(for: sourcePoint)` (pure read, no

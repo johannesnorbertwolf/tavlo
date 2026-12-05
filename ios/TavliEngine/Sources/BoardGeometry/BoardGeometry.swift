@@ -238,6 +238,41 @@ public struct BoardGeometry {
         return nil
     }
 
+    /// Hit test for a **move target** (a tap with a checker picked, or a drop): an exact
+    /// `hitRect` hit on any of `targets` wins first, exactly like `hitTest`; only then do
+    /// bear-off targets (slots 0 / 25) get their forgiving `bearOffZone`. The tray is a
+    /// thin frame strip, so a finger that lands beside it — on the frame corner, or past
+    /// the board's outer edge — still bears off. The zones lie wholly outside the playing
+    /// surface (no point or bar lane reaches into them), so a tap or drop on a point is
+    /// never read as a bear-off. Returns `nil` on a miss.
+    public func targetHitTest(_ location: CGPoint, targets: some Collection<Int>) -> Int? {
+        let ordered = targets.sorted()
+        if let exact = hitTest(location, candidates: ordered) { return exact }
+        for tray in ordered where tray == 0 || tray == 25 {
+            if bearOffZone(tray).contains(location) { return tray }
+        }
+        return nil
+    }
+
+    /// The forgiving bear-off hit zone of tray `index` (logical 0 or 25): the tray's half
+    /// of its frame strip, widened to everything **outward** of the playing surface on that
+    /// side — the strip, the frame corner above / below it, and past the board's edge
+    /// (effectively unbounded, since a drag that started on the board keeps reporting
+    /// locations beyond it). Inward it stops at the playing surface's edge (design x 860 on
+    /// the right, 40 on the left); vertically at the board's centre line, where the other
+    /// half of the strip begins. Follows `flipped` and `splitTrays` like the tray itself.
+    public func bearOffZone(_ index: Int) -> CGRect {
+        let physical = flipped ? Self.flipIndex(index) : index
+        let tray = bearOff(physical).hitRect
+        let far: CGFloat = 1_000_000
+        let midY = boardRect.minY + Self.designSide / 2 * scale
+        let minX = trayOnLeft(physical) ? -far : tray.minX
+        let maxX = trayOnLeft(physical) ? tray.maxX : far
+        let minY = physical == 25 ? -far : midY
+        let maxY = physical == 25 ? midY : far
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
     // ── Canonical unit space (#280, real-time online play) ─────────────────
 
     /// A screen location as **canonical unit coordinates**: (0, 0) top-left … (1, 1)
