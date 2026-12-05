@@ -9,7 +9,7 @@ self-play with the handicap harness (`ai/handicap_sweep.py`: 1-ply, paired dupli
 pair = the same seed with the handicapped side White then Black; the weighted-dice oracle is the
 agent's 1-ply `roll_values`, the same per-roll values the app sends the server).
 
-    python scripts/slider_calibration.py run [--pairs-per-chunk 500] [--chunks 4] [--workers 6]
+    python scripts/slider_calibration.py run [--mode hybrid|gain] [--pairs-per-chunk 500] [--chunks 4] [--workers 6]
                                              [--variants plakoto,plakoto_standard,portes,fevga]
     python scripts/slider_calibration.py summarize [--out docs/handicap-slider-282]
 
@@ -33,7 +33,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
 from ai.handicap_sweep import run_cells  # noqa: E402
-from domain.handicap import HYBRID_STEPS_PP  # noqa: E402
+from domain.handicap import GAIN_STEPS_PP, HYBRID_STEPS_PP  # noqa: E402
 
 CONFIGS = {
     "plakoto": "config/config.yml",
@@ -41,10 +41,22 @@ CONFIGS = {
     "portes": "config/config-portes.yml",
     "fevga": "config/config-fevga.yml",
 }
-RAW_DIR = os.path.join(ROOT, "training_runs", "slider_calibration")
+# `--mode`: hybrid (the original #282 run) or gain (fixed gain, the user's pick on 2026-12-05).
+MODES = {"hybrid": ("weighted_hybrid", HYBRID_STEPS_PP, "slider_calibration"),
+         "gain": ("weighted_gain", GAIN_STEPS_PP, "slider_calibration_gain")}
+KIND, STEPS_PP, _RAW_NAME = MODES["hybrid"]
+RAW_DIR = os.path.join(ROOT, "training_runs", _RAW_NAME)
 
-# Level L (1..4) = cell weighted_hybrid:g_L with the handicapped side = the slider's OTHER side.
-LEVEL_CELLS = [()] + [(("weighted_hybrid", g),) for g in HYBRID_STEPS_PP]
+# Level L (1..4) = cell <kind>:g_L with the handicapped side = the slider's OTHER side.
+LEVEL_CELLS = [()] + [((KIND, g),) for g in STEPS_PP]
+
+
+def set_mode(mode: str) -> None:
+    """Switch the module to `mode` (its cells, strengths and raw-chunk folder)."""
+    global KIND, STEPS_PP, RAW_DIR, LEVEL_CELLS
+    KIND, STEPS_PP, name = MODES[mode]
+    RAW_DIR = os.path.join(ROOT, "training_runs", name)
+    LEVEL_CELLS = [()] + [((KIND, g),) for g in STEPS_PP]
 
 
 def _chunk_path(variant: str, k: int) -> str:
@@ -97,7 +109,8 @@ def _logit(p: float) -> float:
     return math.log(p / (1 - p))
 
 
-def summarize(raw_dir: str = RAW_DIR) -> dict:
+def summarize(raw_dir: str = None) -> dict:
+    raw_dir = raw_dir or RAW_DIR
     by_variant = {}
     for path in sorted(glob.glob(os.path.join(raw_dir, "*_c*.json"))):
         d = json.load(open(path))
@@ -105,8 +118,8 @@ def summarize(raw_dir: str = RAW_DIR) -> dict:
         for lvl, pairs in d["levels"].items():
             vv["levels"].setdefault(int(lvl), []).extend(pairs)
     out = {"source": "scripts/slider_calibration.py (gold self-play, 1-ply, paired duplicate dice)",
-           "mode": "weighted_hybrid", "mirrored": True,
-           "strengths_pp": list(HYBRID_STEPS_PP), "variants": {}}
+           "mode": KIND, "mirrored": True,
+           "strengths_pp": list(STEPS_PP), "variants": {}}
     for v in CONFIGS:
         if v not in by_variant:
             continue
@@ -118,7 +131,7 @@ def summarize(raw_dir: str = RAW_DIR) -> dict:
             rate, se = _stats([1 - p["h"] / 2 for p in pairs])
             ppg, pse = _stats([-p["pts"] / 2 for p in pairs])
             plies = [x for p in pairs for x in p["plies"]]
-            row = {"level": lvl, "strength_pp": 0.0 if lvl == 0 else HYBRID_STEPS_PP[lvl - 1],
+            row = {"level": lvl, "strength_pp": 0.0 if lvl == 0 else STEPS_PP[lvl - 1],
                    "pairs": len(pairs), "games": 2 * len(pairs),
                    "favoured_win_rate": rate, "ci95": [rate - 1.96 * se, rate + 1.96 * se],
                    "se": se, "log_odds_shift": _logit(rate) if 0 < rate < 1 else None,
@@ -139,7 +152,7 @@ def summarize(raw_dir: str = RAW_DIR) -> dict:
         out["variants"][v] = {"model": vv["model"], "levels": levels,
                               "fit": {"log_odds_per_pp": slope,
                                       "fitted_log_odds": [None if slope is None else slope * g
-                                                          for g in [0.0] + list(HYBRID_STEPS_PP)]}}
+                                                          for g in [0.0] + list(STEPS_PP)]}}
     return out
 
 
@@ -190,7 +203,11 @@ def main() -> None:
     s = sub.add_parser("summarize")
     s.add_argument("--out", default=os.path.join(ROOT, "docs", "handicap-slider-282"))
     s.set_defaults(fn=cmd_summarize)
+    for sp in (r, s):
+        sp.add_argument("--mode", choices=sorted(MODES), default="hybrid",
+                        help="weighted-dice mode to measure (gain = fixed gain)")
     a = ap.parse_args()
+    set_mode(a.mode)
     a.fn(a)
 
 
