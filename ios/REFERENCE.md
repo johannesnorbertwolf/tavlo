@@ -1024,6 +1024,14 @@ against `wrangler dev`).**
   server value (`OnlineMatchSnapshot.serverDice`), adopted before the payload's. No minting by
   the turn holder, no out-of-turn requests (`receiveRequest` ignores them in server mode).
 - **Starter:** a new match's game-1 starter is the server's (`OnlineMatchSnapshot.startingPlayer`).
+- **Resign a game** (`OnlineMatchController.canResignGame` / `resignGame()`): on the local turn
+  only (only the turn holder writes). The session surrenders (a half-played turn is taken
+  back), the game's `GameLog` gets the opponent as winner (a single game's points, like an
+  offline resignation) and `resigned: true` (additive key), then the usual game end
+  (`finishLocalGame`): the next game starts with its starter, or the match ends. The other
+  device needs nothing new: a complete log moves it on. UI: "Resign" beside "Leave match"
+  (iPad panel) and in the "…" menu (iPhone), disabled off-turn, confirmed with "Give up this
+  game?". "Leave match" still forfeits the whole match.
 - **Either player rolls a game's first roll.** On the opponent's turn the board stays locked but
   the dice stay tappable while `GameSession.canRollForRemoteMover` (server dice, game not
   started, nothing previewed; `PlayableBoardView.rollsForOpponent`). `rollForRemoteMover()`

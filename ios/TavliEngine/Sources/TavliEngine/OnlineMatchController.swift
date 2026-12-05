@@ -1038,22 +1038,7 @@ public final class OnlineMatchController: ObservableObject {
 
         if let result = record.result {
             // The local move finished the game (win of 1/2 points, or a draw, #143).
-            completedGameLogs.append(GameLog(plies: record.plies, result: result))
-            matchState.record(result)
-            pendingGameResult = result
-            if matchState.isComplete {
-                isMatchOver = true
-                recordCancellable = nil
-                let data = (try? payload(games: completedGameLogs).encoded()) ?? Data()
-                send(.endMatch(data, localWon: matchState.matchWinner == localColor), matchID: id)
-            } else {
-                // Start the next game locally; hand the turn to its starter.
-                let nextIndex = completedGameLogs.count
-                let starter = matchState.currentStartingPlayer
-                let data = (try? payload(games: completedGameLogs + [GameLog()]).encoded()) ?? Data()
-                startGame(nextIndex, from: payload(games: completedGameLogs + [GameLog()]))
-                send(starter == localColor ? .saveTurn(data) : .endTurn(data), matchID: id)
-            }
+            finishLocalGame(GameLog(plies: record.plies, result: result), result: result, matchID: id)
             return
         }
 
@@ -1061,6 +1046,53 @@ public final class OnlineMatchController: ObservableObject {
         guard let data = try? payload(games: completedGameLogs + [current]).encoded() else { return }
         send(.endTurn(data), matchID: id)
     }
+
+    /// A game this device ended (its last move, or a resignation): log it, score it, then
+    /// end the match or start the next game and hand the turn to its starter.
+    private func finishLocalGame(_ log: GameLog, result: MatchGameResult, matchID id: String) {
+        completedGameLogs.append(log)
+        matchState.record(result)
+        pendingGameResult = result
+        if matchState.isComplete {
+            isMatchOver = true
+            recordCancellable = nil
+            let data = (try? payload(games: completedGameLogs).encoded()) ?? Data()
+            send(.endMatch(data, localWon: matchState.matchWinner == localColor), matchID: id)
+        } else {
+            let nextIndex = completedGameLogs.count
+            let starter = matchState.currentStartingPlayer
+            let data = (try? payload(games: completedGameLogs + [GameLog()]).encoded()) ?? Data()
+            startGame(nextIndex, from: payload(games: completedGameLogs + [GameLog()]))
+            send(starter == localColor ? .saveTurn(data) : .endTurn(data), matchID: id)
+        }
+    }
+
+    // ── Resigning a game ──────────────────────────────────────────────────────────
+
+    /// Whether the local player may give up the current game now: only on its own turn
+    /// (only the turn holder writes the match), while the game runs.
+    public var canResignGame: Bool {
+        guard activeMatchID != nil, !isMatchOver, isLocalTurn, pendingOp == nil,
+              let session, !session.isTerminal, session.surrenderingColor != nil else { return false }
+        return true
+    }
+
+    /// Give up the current game: the opponent wins it (a single game's points, like an
+    /// offline resignation), and the match goes on — or ends, if that decided it. The
+    /// game's log is marked `resigned`. A half-played turn is taken back first.
+    public func resignGame() {
+        guard canResignGame, let session, let id = activeMatchID else { return }
+        let plies = session.record.plies
+        session.surrender(as: localColor)
+        let result = MatchGameResult.win(localColor.opponent)
+        var log = GameLog(plies: plies, result: result)
+        log.resigned = true
+        syncedPlyCount = plies.count
+        finishLocalGame(log, result: result, matchID: id)
+    }
+
+    /// The last finished game was resigned (its log says so), for the result wording.
+    public var lastGameWasResigned: Bool { completedGameLogs.last?.resigned == true }
 
     private func send(_ op: PendingOp, matchID: String) {
         pendingOp = op

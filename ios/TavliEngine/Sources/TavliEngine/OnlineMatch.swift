@@ -23,6 +23,9 @@ public struct GameLog: Codable, Equatable, Sendable {
     public var drawn: Bool?
     /// Points the win was worth, written only for 2-point results (absent = 1).
     public var points: Int?
+    /// `true` when the loser resigned the game (`OnlineMatchController.resignGame`), so the
+    /// last position is not a finished one. Optional and additive (absent = played out).
+    public var resigned: Bool?
 
     public init(plies: [PlyRecord] = [], winner: Color? = nil) {
         self.plies = plies
