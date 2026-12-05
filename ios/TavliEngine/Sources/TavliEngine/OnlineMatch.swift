@@ -438,7 +438,7 @@ public extension OnlineMatchPayload {
     /// device and every rebuild of the session (reconnect, relaunch), so one background
     /// analysis job follows the game. A name-based UUID (SHA-256 of the pair, RFC 4122
     /// variant bits, version 8 = custom).
-    public static func gameId(matchID: String, gameIndex: Int) -> UUID {
+    static func gameId(matchID: String, gameIndex: Int) -> UUID {
         let digest = Array(SHA256.hash(data: Data("tavtav.online.game:\(matchID)#\(gameIndex)".utf8)))
         var b = Array(digest.prefix(16))
         b[6] = (b[6] & 0x0F) | 0x80   // version 8
