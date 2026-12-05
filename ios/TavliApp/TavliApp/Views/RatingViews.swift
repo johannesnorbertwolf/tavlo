@@ -89,6 +89,8 @@ struct RatingResultLine: View {
 struct OnlineRatingInfo: Equatable {
     /// The opponent's rating when the match started.
     var opponent: ServerAPI.Rating?
+    /// The local player's rating when the match started (#282: the "Fair game" note).
+    var mine: ServerAPI.Rating?
     /// The match-over line: "Rating 1532 (+14)", or "This match was not rated."; nil while running.
     var resultLine: String?
 
@@ -97,6 +99,7 @@ struct OnlineRatingInfo: Equatable {
         let mine = snapshot.participants.first { $0.colorValue == localColor }
         let theirs = snapshot.participants.first { $0.colorValue != localColor }
         opponent = theirs?.rating
+        self.mine = mine?.rating
         guard snapshot.isEnded, let rated = snapshot.rated else { return }
         if rated, let change = mine?.ratingChange {
             resultLine = RatingCopy.change(change)
