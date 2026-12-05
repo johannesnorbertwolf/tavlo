@@ -621,8 +621,11 @@ public final class GameSession: ObservableObject {
     /// editing primitive): a single step, or every hop of a multi-hop / two-dice
     /// gesture at once (#169). No-op when nothing has been built yet this turn.
     /// For stepping back a whole decision see `undoLastDecision()`.
+    /// In attempt mode (the drill) this takes back half-moves of the attempt being
+    /// built — nothing is reported, so it never counts as an attempt — but never a
+    /// **held** attempt (that one was already graded; `retryAttempt()` resets it).
     public func undo() {
-        guard isUndoablePhase else { return }
+        guard isUndoablePhase, heldAttempt == nil else { return }
         let gesture = moveBuilder.lastGesture
         guard !gesture.isEmpty else { return }
         for hm in gesture.reversed() { game.variant.undoHalfMove(hm, on: game.board) }
@@ -632,9 +635,19 @@ public final class GameSession: ObservableObject {
     }
 
     /// Finish the turn early when the partial sequence is already a legal move.
+    /// No-op while a drill attempt is held (#114): it was already submitted.
     public func confirm() {
-        guard phase == .picking || phase == .moving, moveBuilder.canFinishNow else { return }
+        guard phase == .picking || phase == .moving, heldAttempt == nil,
+              moveBuilder.canFinishNow else { return }
         completeMove()
+    }
+
+    /// True when the half-moves built so far are already a legal move the player may
+    /// submit with `confirm()` (the contextual Done button). False with nothing built
+    /// and while a drill attempt is held.
+    public var canConfirm: Bool {
+        (phase == .picking || phase == .moving) && heldAttempt == nil
+            && moveBuilder.canFinishNow && !moveBuilder.built.isEmpty
     }
 
     /// Finalize the move just composed in `moveBuilder`. In normal play this records
@@ -870,8 +883,10 @@ public final class GameSession: ObservableObject {
     }
 
     /// True when a half-move can be peeled back (something has been built this turn).
+    /// False while a drill attempt is held (#114): its half-moves stay built but were
+    /// already submitted.
     public var canUndo: Bool {
-        isUndoablePhase && !moveBuilder.built.isEmpty
+        isUndoablePhase && heldAttempt == nil && !moveBuilder.built.isEmpty
     }
 
     /// True when stepping back a whole decision is available (independent of any

@@ -11,6 +11,7 @@ private typealias SColor = SwiftUI.Color
 /// better move on the real board (the same tap/drag input as play). Each attempt
 /// is graded against the AI's best (correct / close / wrong); "Show solution"
 /// highlights the best move; "Skip"/"Next" advances; finishing shows a summary.
+/// The game's Undo (`UndoDoneButtons`) takes back half-moves of the attempt being built.
 ///
 /// Pure presentation — all analysis/scoring lives in `TavliEngine`.
 struct DrillView: View {
@@ -514,7 +515,7 @@ private struct DrillCard: View {
                             feedbackLine
                             movesPanel
                             Spacer(minLength: 0)
-                            controls
+                            controls(alignment: .leading)
                         }
                         .padding(.vertical, 8)
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -534,7 +535,7 @@ private struct DrillCard: View {
                         VStack(spacing: 10) {
                             feedbackLine
                             movesPanel
-                            controls
+                            controls(alignment: .center)
                         }
                         .padding(.horizontal, 12)
                     }
@@ -553,7 +554,7 @@ private struct DrillCard: View {
                         feedbackLine
                         movesPanel
                         Spacer(minLength: 0)
-                        controls
+                        controls(alignment: .leading)
                     }
                     .frame(width: 320, alignment: .leading)
                     .padding(.vertical, 16).padding(.trailing, 16)
@@ -565,7 +566,7 @@ private struct DrillCard: View {
                     board.layoutPriority(1).padding(.horizontal, 12)
                     feedbackLine
                     movesPanel
-                    controls.padding(.horizontal, 20)
+                    controls(alignment: .center).padding(.horizontal, 20)
                 }
                 .padding(.vertical, 12)
             }
@@ -728,8 +729,21 @@ private struct DrillCard: View {
                               stacks: eval.boardStacks, config: session.game.board.config)
     }
 
+    /// The card's actions, with the game's Undo/Done pair (`UndoDoneButtons`) beneath
+    /// them — at the bottom, where the game keeps it. Undo takes back half-moves of the
+    /// attempt being built (never graded, never a previous card); it greys out with
+    /// nothing built and while an attempt is held (that one is reset by "Try again").
+    /// `alignment` follows the column: leading in a side panel/rail, centred under the
+    /// board in portrait.
+    private func controls(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 10) {
+            cardActions
+            UndoDoneButtons(session: session)
+        }
+    }
+
     @ViewBuilder
-    private var controls: some View {
+    private var cardActions: some View {
         HStack(spacing: 16) {
             if celebrating || solved {
                 // Solved (#232): the drill moves on by itself after "Well done ✓" — an

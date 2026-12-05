@@ -512,13 +512,15 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
   rounded fill. Counts read straight off the board on each session publish: white =
   `board.points[board.boardSize + 1].count`, black = `board.points[0].count`. They
   refresh because `phase`/`selectableSources` republish on every transition.
-- **`ControlsView`** — **Undo** is persistent (#59): always rendered (while the game is
+- **`ControlsView`** — the Undo/Done pair is the shared `UndoDoneButtons` (also under the
+  drill's actions), centred here with `.frame(maxWidth: .infinity)`. **Undo** is persistent (#59): always rendered (while the game is
   live; the call sites hide the whole row once terminal, #101), calling `session.undo()`,
   greyed (`.disabled` + `0.4` opacity) when `session.canUndo` is false. It peels the last
   committed half-move within the current turn (within-turn only; the engine's manual-dice step-back
   was removed in #174/#176 — whole-decision rewind stays in the debug overlay's
   `undoLastDecision`). **Done** (`session.confirm()`) is still
-  contextual: shown only when `moveBuilder.canFinishNow && !built.isEmpty`, and carries
+  contextual: shown only when `session.canConfirm` (`moveBuilder.canFinishNow && !built.isEmpty`
+  while picking/moving, nothing held), and carries
   `ChromeButton(role: .primary)` — the one solid button on the board screen — while Undo is
   `.secondary`. The dice no longer live here — they moved to the board's center bar
   (`BoardDiceView`, #46). Decision-level undo lives in the debug pane (see below).
@@ -728,6 +730,16 @@ Per screen (compact only):
   portrait (Moves page) the played/best rows, the loss line and the filter sit above the fold.
 - **DrillView** — portrait: board edge-to-edge between the prompt and the feedback/
   actions; landscape: the header moves into the card's rail (`railHeader`).
+- **Drill Undo/Done** — `DrillCard.controls(alignment:)` is the card's action row
+  (`cardActions`: Show solution / Skip, Try again / Show solution, Next →) with the game's
+  `UndoDoneButtons` beneath it, at the bottom of the column as in the game (leading in the
+  iPad landscape panel and the iPhone rail, centred under the board in portrait). Undo takes
+  back half-moves of the attempt being built (never graded, never a previous card) and is
+  always shown, greyed with nothing built, while an attempt is held/graded (Try again resets
+  that one) and during "Well done ✓". The attempt still submits itself when the last die is
+  used — exactly as a game turn does (there is no auto-confirm setting; the game's Done is
+  only the contextual `canConfirm` button), so Done shows in the drill only in the same rare
+  case it does in the game.
 - **Drill header (#256)** — one line, from the start of each card (before any attempt):
   "Drill · 2 of 5", the review's `SeverityBadge` ("?? Blunder" / "? Mistake") and what the
   game move gave up (`EvalScale.lossLabel(eval.absoluteGap)`: "−12% win chance" in house

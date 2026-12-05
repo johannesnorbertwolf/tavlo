@@ -1152,13 +1152,6 @@ private struct BorneOffView: View {
 private struct ControlsView: View {
     @ObservedObject var session: GameSession
 
-    private var isHumanPicking: Bool {
-        session.phase == .picking || session.phase == .moving
-    }
-    private var canFinish: Bool {
-        isHumanPicking && session.moveBuilder.canFinishNow && !session.moveBuilder.built.isEmpty
-    }
-
     var body: some View {
         // An online game's handicap is only the shared dice (#272, the session stamps its
         // rolls): no rerolls or hints, so no actions row.
@@ -1174,6 +1167,19 @@ private struct ControlsView: View {
     }
 
     private var undoDone: some View {
+        UndoDoneButtons(session: session)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// The Undo / Done pair, shared by the game's `ControlsView` and the drill (`DrillView`):
+/// Undo (`session.undo()`, secondary) is always shown and greys out when nothing can be
+/// taken back; Done (`session.confirm()`, primary) appears only when the half-moves
+/// built so far are already a legal move (`session.canConfirm`).
+struct UndoDoneButtons: View {
+    @ObservedObject var session: GameSession
+
+    var body: some View {
         HStack(spacing: 12) {
             Button {
                 session.undo()
@@ -1186,7 +1192,7 @@ private struct ControlsView: View {
             .buttonStyle(ChromeButton(role: .secondary))
             .disabled(!session.canUndo)
             .opacity(session.canUndo ? 1 : 0.4)
-            if canFinish {
+            if session.canConfirm {
                 Button {
                     session.confirm()
                 } label: {
@@ -1198,7 +1204,6 @@ private struct ControlsView: View {
                 .buttonStyle(ChromeButton(role: .primary))
             }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
