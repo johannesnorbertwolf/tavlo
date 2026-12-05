@@ -335,8 +335,10 @@ struct PlayableBoardView: View {
                     // session speaks engine positions.
                     let from = sourcePosition(src)
                     session.selectPoint(from)
-                    if let dest = geo.hitTest(value.location,
-                                              candidates: Array(session.validTargets)) {
+                    // Forgiving bear-off: a drop beside the thin tray strip (frame
+                    // corner, past the board's edge) still bears off; points first.
+                    if let dest = geo.targetHitTest(value.location,
+                                                    targets: session.validTargets) {
                         // #280: the opponent sees it let go here; the half-move follows.
                         session.reportLocalHand(LocalHand(slot: src,
                                                           location: handPoint(value.location, geo: geo),
@@ -389,8 +391,10 @@ struct PlayableBoardView: View {
             session.chooseRoute(via: tapped)
             return
         }
-        if let sel = session.selectedPoint, session.validTargets.contains(tapped) {
-            session.commitHalfMove(from: sel, to: tapped)
+        // A target tap — exact first, then the forgiving bear-off zone beside the tray.
+        if let sel = session.selectedPoint,
+           let target = geo.targetHitTest(location, targets: session.validTargets) {
+            session.commitHalfMove(from: sel, to: target)
         } else {
             session.selectPoint(sourcePosition(tapped))
         }

@@ -146,6 +146,20 @@ first whose `hitRect` contains `location`, else `nil`. Taps in the bar gap, on
 diamonds, or on non-candidate slots fall through to `nil`. Candidate order is
 respected, so callers control precedence when regions could overlap.
 
+**Move targets — `targetHitTest(_:targets:)` + `bearOffZone(_:)` (forgiving bear-off).**
+The tray is only the 40-unit frame strip (~17 pt on an iPhone 13 mini), too thin to hit
+reliably. For a *target* (a tap with a checker picked, or a drop) `targetHitTest` first runs
+the exact `hitTest` over the targets (sorted, so the result is deterministic), and only on a
+miss gives each tray target (0 / 25) its `bearOffZone`: the tray's half of its strip widened
+to everything outward of the playing surface on that side — the strip, the frame corner
+above / below it, and past the board's edge (±1,000,000 screen units, i.e. unbounded: a drag
+started on the board keeps reporting locations beyond it). Inward it stops at the playing
+surface's edge (design x 860 right / 40 left), vertically at the centre line (y 450) where the
+strip's other half begins. No point or bar lane reaches into a zone (pinned for all four
+flipped × splitTrays combinations), so a tap or drop on a point is never read as a bear-off; a
+non-target tray gets no zone. Follows `flipped` / `splitTrays` like the tray itself. The board
+looks the same; only hit testing changed.
+
 ## Screen layout — `ChromeLayout` (#109, `ChromeLayout.swift`)
 
 Where the board and the chrome go on a whole screen (iPhone vs iPad), as pure math so the
@@ -182,7 +196,8 @@ baseline centers + within-row ordering, tip direction & baseline width, bear-off
 slot placement, bear-off checker stacking, dice layout (`boardCenter`,
 `diceSize`, the horizontal two-dice row + the four-in-a-row pasch, and that both
 scale with the board), scaling/centered-square fit, hit-testing (playable
-point, bar-gap miss, bear-off), and the bar slots (stacking, dice clearance, hit, flip).
+point, bar-gap miss, bear-off; forgiving bear-off zones: outward/corner hits, never a
+point lane, flipped/split, offset board), and the bar slots (stacking, dice clearance, hit, flip).
 `BidiTextTests.swift` pins the isolates, the score line in both directions, the directional-symbol list
 and the digit mapping. `ChromeLayoutTests.swift` pins the board rect / mode for 375×812, 812×375, 390×844,
 844×390, 430×932 (board maximal, inside the safe area, clear of the chrome) and that

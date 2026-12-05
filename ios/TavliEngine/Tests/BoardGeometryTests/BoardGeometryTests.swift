@@ -242,6 +242,83 @@ final class BoardGeometryTests: XCTestCase {
         XCTAssertEqual(geom.hitTest(geom.point(0).center, candidates: all), 0)
     }
 
+    // ── Forgiving bear-off targets ───────────────────────────────────────────
+
+    func testTargetHitTestBearOffZoneRightStrip() {
+        // White (25) bears off into the top half of the right strip.
+        XCTAssertEqual(geom.targetHitTest(geom.point(25).center, targets: [25]), 25)
+        // The frame corner above the tray, and past the board's right / top edge.
+        for p in [CGPoint(x: 880, y: 10), CGPoint(x: 950, y: 200), CGPoint(x: 1200, y: -80),
+                  CGPoint(x: 905, y: 449)] {
+            XCTAssertEqual(geom.targetHitTest(p, targets: [25, 20]), 25, "\(p)")
+        }
+        // Not the other half of the strip, nor the playing surface beside the tray.
+        for p in [CGPoint(x: 880, y: 451), CGPoint(x: 950, y: 700), CGPoint(x: 859, y: 200),
+                  CGPoint(x: 830, y: 400), CGPoint(x: 830, y: 20)] {
+            XCTAssertNil(geom.targetHitTest(p, targets: [25]), "\(p)")
+        }
+        // Black (0): the bottom half, outward and below.
+        XCTAssertEqual(geom.targetHitTest(CGPoint(x: 990, y: 1000), targets: [0]), 0)
+        XCTAssertNil(geom.targetHitTest(CGPoint(x: 990, y: 300), targets: [0]))
+    }
+
+    func testTargetHitTestNeverStealsAPoint() {
+        // A home point that is also a target wins on its own lane, right up to the strip.
+        let lane = geom.point(1).hitRect
+        let edge = CGPoint(x: lane.maxX - 0.5, y: lane.midY)
+        XCTAssertEqual(geom.targetHitTest(edge, targets: [0, 1]), 1)
+        XCTAssertEqual(geom.targetHitTest(CGPoint(x: lane.maxX, y: lane.midY), targets: [0, 1]), 0)
+        // The zone lies wholly outside every point and bar lane.
+        for tray in [0, 25] {
+            for g in [geom,
+                      BoardGeometry(rect: CGRect(x: 0, y: 0, width: 900, height: 900), flipped: true),
+                      BoardGeometry(rect: CGRect(x: 0, y: 0, width: 900, height: 900), splitTrays: true),
+                      BoardGeometry(rect: CGRect(x: 0, y: 0, width: 900, height: 900),
+                                    flipped: true, splitTrays: true)] {
+                let zone = g.bearOffZone(tray)
+                for n in Array(1...24) + [BoardGeometry.lowerBarSlot, BoardGeometry.upperBarSlot] {
+                    // Shared edges only (a float hair of overlap is fine: lanes win first).
+                    let overlap = zone.intersection(g.point(n).hitRect)
+                    XCTAssertTrue(overlap.isNull || overlap.width < eps || overlap.height < eps,
+                                   "tray \(tray) zone overlaps \(n) (flipped \(g.flipped), split \(g.splitTrays))")
+                }
+                XCTAssertTrue(zone.contains(g.point(tray).center), "tray \(tray) zone holds its tray")
+            }
+        }
+        // Not a target → no zone.
+        XCTAssertNil(geom.targetHitTest(CGPoint(x: 950, y: 200), targets: [20, 21]))
+    }
+
+    func testBearOffZoneFollowsFlipAndSplit() {
+        let r = CGRect(x: 0, y: 0, width: 900, height: 900)
+        // Flipped (shared trays on the left strip): White's tray bottom-left.
+        let flipped = BoardGeometry(rect: r, flipped: true)
+        XCTAssertEqual(flipped.targetHitTest(CGPoint(x: -60, y: 950), targets: [25]), 25)
+        XCTAssertEqual(flipped.targetHitTest(CGPoint(x: 20, y: 880), targets: [25]), 25)
+        XCTAssertNil(flipped.targetHitTest(CGPoint(x: 950, y: 200), targets: [25]))
+        XCTAssertEqual(flipped.targetHitTest(CGPoint(x: -60, y: 100), targets: [0]), 0)
+        // Fevga split: Black (0) bottom-left, White (25) top-right.
+        let split = BoardGeometry(rect: r, splitTrays: true)
+        XCTAssertEqual(split.targetHitTest(CGPoint(x: -40, y: 900), targets: [0]), 0)
+        XCTAssertNil(split.targetHitTest(CGPoint(x: 950, y: 700), targets: [0]))
+        XCTAssertEqual(split.targetHitTest(CGPoint(x: 950, y: 100), targets: [25]), 25)
+        // Split + flipped: rotated 180°, Black top-right, White bottom-left.
+        let both = BoardGeometry(rect: r, flipped: true, splitTrays: true)
+        XCTAssertEqual(both.targetHitTest(CGPoint(x: 950, y: 100), targets: [0]), 0)
+        XCTAssertEqual(both.targetHitTest(CGPoint(x: -40, y: 900), targets: [25]), 25)
+        XCTAssertNil(both.targetHitTest(CGPoint(x: -40, y: 900), targets: [0]))
+    }
+
+    func testBearOffZoneScalesWithAnOffsetBoard() {
+        // A 375-pt board centred in a taller rect (iPhone portrait-like).
+        let g = BoardGeometry(rect: CGRect(x: 0, y: 100, width: 375, height: 600))
+        let tray = g.point(25).hitRect
+        XCTAssertEqual(g.bearOffZone(25).minX, tray.minX, accuracy: eps)
+        XCTAssertEqual(g.bearOffZone(25).maxY, g.boardRect.midY, accuracy: eps)
+        XCTAssertEqual(g.targetHitTest(CGPoint(x: 390, y: g.boardRect.minY - 10), targets: [25]), 25)
+        XCTAssertNil(g.targetHitTest(CGPoint(x: 390, y: g.boardRect.midY + 1), targets: [25]))
+    }
+
     // ── Bar slots (#143) ──────────────────────────────────────────────────────
     func testBarSlotsStackAlongTheBarFromEachFrame() {
         let lower = BoardGeometry.lowerBarSlot, upper = BoardGeometry.upperBarSlot
