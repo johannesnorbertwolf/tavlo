@@ -865,8 +865,9 @@ persistence, and reconnection are all "decode + replay", with no board state to 
     `handicapAgent` provider, the app's `GameSession.makeAgent(config:)`, cached per variant; no net
     = `canChangeDice == false`, the card says so), sets the other side to off, marks the setup
     `adjusted` for a change after the first ply. `showRemoteTurn` now accepts a handicap session
-    (it only refuses while a weighted roll is being prepared). Online games have no review or game
-    log; the plies' stamps in the match data are the record.
+    (it only refuses while a weighted roll is being prepared). Online games have no game log; the
+    plies' stamps in the match data are the record (the review, #315, reads them only for its
+    fair-dice note).
   - **Server (#286):** either player sends a change straight to the server, which holds the
     slider (see "Online play through our server"). The Game Center exchange adapter that carried
     `sendRequest` until #288 was removed with GameKit.
@@ -893,6 +894,34 @@ persistence, and reconnection are all "decode + replay", with no board state to 
   fakes); the codec, `MatchState`, the `pendingPlies` diff, and `applyRemoteMove` too. UI wiring (lobby +
   match-length toggle, online turn lock, "Leave match", scoreboard, match transition overlay) is in
   `Views/CLAUDE.md`.
+
+**Review and drill of online games (#315).** Each device analyses and reviews online games on
+its own, from the match log — no server change, no new payload keys:
+
+- **Stable game ids.** `OnlineMatchPayload.gameId(matchID:gameIndex:)` is a name-based UUID
+  (SHA-256 of `"tavtav.online.game:<matchID>#<index>"`, RFC 4122 variant bits, version 8): the same
+  on both devices and on every rebuild. `startGame` gives each game's session that id (the
+  `GameSave.gameId` `resume` honours), so a reconnect / reopen / relaunch rebuilds the session under
+  the same id.
+- **Records.** `OnlineMatchPayload.gameRecord(forGameIndex:matchID:)` = the game as a
+  human-vs-human `GameRecord` (no AI side, no `aiLevel`, so `opponentCanErr` is true for both
+  sides): its plies, starter (`MatchState.startingPlayer(ofGame:)`), outcome / draw, points only for
+  the 2-point variants (as a live record), the stable id. The controller's
+  `finishedGameRecords` lists the open match's finished games, oldest first (built from
+  `completedGameLogs`; empty with no match open or nothing finished) — between games the session is
+  already on the next one, so the review reads these, never `session.record`.
+- **Analysis.** The app attaches every online session to `AnalysisService.app` (`OnlineGameView`,
+  as `RootView` does offline), so a game is analysed in the background as it is played, both sides
+  refined to 3-ply (`refineColors` = both without an AI side). The review's
+  `AnalysisService.job(for:)` finds that job by the stable id; without it (another device, a
+  relaunch) the job starts from the record. Online jobs live in memory only (not in the game log or
+  the autosave). The luck is rated with fair dice even when the shared weighted dice were on (the
+  review shows its fair-dice note when any ply carries a `weighted` stamp).
+- Tests: `OnlineGameRecordTests` (id stability + bits, record fields, points / draws in Portes),
+  `OnlineMatchControllerTests.testFinishedGameRecordsAgreeOnBothDevicesWithStableIds` (both devices,
+  resign + play-out, ids = sessions' ids, reopen keeps them) and
+  `testReviewReadsTheAnalysisThatRanDuringPlay` (the review's job is the in-play job; the other
+  device's job from the log reaches the same evaluations).
 
 **Variants online (#143).** The lobby's variant picker (shared `settings.variant`, "New online game")
 goes into the new match; the creator writes it into the opening payload, and
@@ -1791,6 +1820,15 @@ off the main actor, reveals the best move with `SourceRingView`/`TargetHighlight
 solved/skipped for the "Drill complete" summary. Launched **from the review screen** (#130) — the
 win overlay offers Review only; the in-review "Drill mistakes" button hands over the already-computed
 `GameReviewResult`, so the drill never re-analyzes.
+
+**Whose mistakes (#315).** `DrillScope` (`mine` / `opponent` / `both`, relative to the reviewing
+player; `colors(for:)`) and `GameReviewResult.drillPositions(_:for:)` = the ? / ?? plies of those
+sides in play order. `GameRecord.drillScopes(for:in:)` is the offer: `.mine` when you erred; the
+opponent's and both only when the opponent is a **person** (`aiColor == nil`: online, or two players
+on one device) — so a game vs the computer drills your own moves exactly as before (even a computer
+below full strength, whose mistakes the review marks). Mistakes on both sides →
+`[.mine, .opponent, .both]`; on one side → that side alone; none → `[]`. Covered by
+`DrillScopeTests`.
 
 ## Layout
 

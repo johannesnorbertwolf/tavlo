@@ -34,7 +34,7 @@ struct GameOverCard<Extra: View>: View {
     var subtitle: String? = nil
     var score: GameOverScore? = nil
     let primary: GameOverAction
-    /// `nil` hides Review (no model, online, or nothing reviewable).
+    /// `nil` hides Review (no model, or nothing reviewable).
     var onReview: (() -> Void)? = nil
     var onHistory: (() -> Void)? = nil
     /// "Back to menu" (or similar), shown last as a quiet action.

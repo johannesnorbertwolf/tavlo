@@ -43,6 +43,10 @@ struct GameReviewView: View {
     @State private var selectedPly: Int?
     /// Drives the drill, launched full-screen from the review (#63).
     @State private var showDrill = false
+    /// Whose mistakes the drill covers (#315); you choose when the opponent is a person
+    /// and both of you made some (`showDrillChoice`).
+    @State private var drillScope: DrillScope = .mine
+    @State private var showDrillChoice = false
     /// Which moves Prev/Next/swipe/scrub step through (#233); default your own choices.
     @State private var filter: ReviewFilter = .mine
     /// The page shown on an iPhone in portrait (#259); opens on the game overview.
@@ -135,7 +139,8 @@ struct GameReviewView: View {
         .onChange(of: filter) { _, _ in snapIntoFilter() }
         .fullScreenCover(isPresented: $showDrill) {
             DrillView(record: record, precomputed: model.result,
-                      agent: agent, humanColor: humanColor)
+                      agent: agent, humanColor: humanColor,
+                      scope: drillScope, opponentName: opponentName)
         }
     }
 
@@ -183,6 +188,61 @@ struct GameReviewView: View {
     private var hasMistakes: Bool {
         model.chartEvaluations.contains { $0.mover == humanColor && $0.severity >= .mistake }
     }
+    // ── Drill (#63, #315) ───────────────────────────────────────────────────────
+
+    /// The drills on offer: your ? / ?? moves; with a person as the opponent (online,
+    /// two players) theirs and both too (`GameRecord.drillScopes`). Empty = no button.
+    private var drillScopes: [DrillScope] {
+        record.drillScopes(for: humanColor, in: model.result)
+    }
+
+    /// "Drill mistakes": straight in when only one side has any, else ask whose.
+    private func startDrill() {
+        let scopes = drillScopes
+        if scopes.count == 1 {
+            drillScope = scopes[0]
+            showDrill = true
+        } else if scopes.count > 1 {
+            showDrillChoice = true
+        }
+    }
+
+    /// "Mine (3)" / "Alex (2)" / "Both (5)"; two players: "White (3)" / "Red (2)".
+    private func drillChoiceLabel(_ scope: DrillScope) -> String {
+        let n = model.result.drillPositions(scope, for: humanColor).count
+        switch scope {
+        case .mine:
+            return localColor != nil ? String(localized: "Mine (\(n))")
+                : String(localized: "\(ChromeTheme.displayName(humanColor)) (\(n))")
+        case .opponent:
+            return String(localized: "\(naming.name(humanColor.opponent)) (\(n))")
+        case .both:
+            return String(localized: "Both (\(n))")
+        }
+    }
+
+    /// The "Drill mistakes" button (bar or Game page), with its whose-mistakes choice.
+    private func drillButton(fullWidth: Bool) -> some View {
+        Button("Drill mistakes") { startDrill() }
+            .buttonStyle(ChromeButton(role: .secondary, fullWidth: fullWidth))
+            .confirmationDialog("Drill whose mistakes?", isPresented: $showDrillChoice,
+                                titleVisibility: .visible) {
+                ForEach(drillScopes, id: \.self) { scope in
+                    Button(drillChoiceLabel(scope)) {
+                        drillScope = scope
+                        showDrill = true
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+
+    /// The chances assume fair dice: a handicap that bends the dice (#148), or online
+    /// weighted dice on any roll (#272, `PlyRecord.weighted`).
+    private var showsFairDiceNote: Bool {
+        record.handicap?.altersDice == true || record.plies.contains { $0.weighted != nil }
+    }
+
     /// The filter in force: Mistakes falls back to My moves once there are none
     /// (e.g. a deeper pass cleared the last one).
     private var activeFilter: ReviewFilter {
@@ -383,11 +443,13 @@ struct GameReviewView: View {
     }
 
     /// Close + Drill on one bar (the drill button sized to its label; drilling is
-    /// offered whenever you made a ? or ?? move). Every review layout leads with it.
+    /// offered whenever you made a ? or ?? move — or, with a person as the opponent,
+    /// they did, #315). Every review layout leads with it.
     @ViewBuilder
     private var topBar: some View {
-        if record.handicap?.altersDice == true {
-            // Weighted dice / rerolls (#148): the review's chances assume fair dice.
+        if showsFairDiceNote {
+            // Weighted dice / rerolls (#148), online weighted dice (#272): the review's
+            // chances assume fair dice.
             VStack(alignment: .leading, spacing: 6) {
                 closeDrillBar
                 HandicapReviewNote()
@@ -401,9 +463,8 @@ struct GameReviewView: View {
         HStack(spacing: 12) {
             CloseButton { dismiss() }
             Spacer(minLength: 0)
-            if hasMistakes {
-                Button("Drill mistakes") { showDrill = true }
-                    .buttonStyle(ChromeButton(role: .secondary))
+            if !drillScopes.isEmpty {
+                drillButton(fullWidth: false)
                     .fixedSize()
             }
         }
@@ -485,7 +546,7 @@ struct GameReviewView: View {
                 .frame(maxWidth: 220)
                 .padding(.horizontal, 52)   // clear of Close on a narrow phone
         }
-        if record.handicap?.altersDice == true {
+        if showsFairDiceNote {
             VStack(alignment: .leading, spacing: 6) {
                 bar
                 HandicapReviewNote()
@@ -526,9 +587,8 @@ struct GameReviewView: View {
                 }
             }
             summaryCard(finished: finished)
-            if hasMistakes {
-                Button("Drill mistakes") { showDrill = true }
-                    .buttonStyle(ChromeButton(role: .secondary, fullWidth: true))
+            if !drillScopes.isEmpty {
+                drillButton(fullWidth: true)
             }
             if !mistakes.isEmpty {
                 mistakeList(mistakes)

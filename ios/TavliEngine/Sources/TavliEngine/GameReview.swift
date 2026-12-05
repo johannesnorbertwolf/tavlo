@@ -162,6 +162,49 @@ public struct GameReviewResult: Sendable {
     public func summary(for color: Color, luck: [PlyLuck]? = nil) -> GameReviewSummary {
         GameReviewSummary(color: color, evaluations: evaluations, luck: luck)
     }
+
+    /// The positions a drill of `scope` covers for the reviewing player `color` (#63,
+    /// #315): every mistake and blunder (? and ??, `severity >= .mistake`) of those
+    /// sides, in play order.
+    public func drillPositions(_ scope: DrillScope, for color: Color) -> [PlyEvaluation] {
+        let sides = scope.colors(for: color)
+        return evaluations.filter { sides.contains($0.mover) && $0.severity >= .mistake }
+    }
+}
+
+/// Whose mistakes a drill covers (#315), relative to the reviewing player: their own,
+/// the opponent's, or both sides' in play order. The opponent's are offered only when
+/// the opponent is a person (`GameRecord.drillScopes`).
+public enum DrillScope: String, CaseIterable, Sendable {
+    case mine, opponent, both
+
+    /// The sides this scope drills when `color` reviews the game.
+    public func colors(for color: Color) -> Set<Color> {
+        switch self {
+        case .mine: return [color]
+        case .opponent: return [color.opponent]
+        case .both: return [color, color.opponent]
+        }
+    }
+}
+
+public extension GameRecord {
+    /// The drills this game offers `color` (#315), given its analysis so far: `.mine`
+    /// when `color` made a ? or ?? move; the opponent's, and both together, only when
+    /// the opponent is a person (online, or two players on one device — never the
+    /// computer, so a game vs the computer drills your own moves as before). With
+    /// mistakes on both sides: `[.mine, .opponent, .both]`; on one side: that side
+    /// alone; none: `[]` (nothing to drill).
+    func drillScopes(for color: Color, in result: GameReviewResult) -> [DrillScope] {
+        let mine = !result.drillPositions(.mine, for: color).isEmpty
+        let theirs = aiColor == nil && !result.drillPositions(.opponent, for: color).isEmpty
+        switch (mine, theirs) {
+        case (true, true): return [.mine, .opponent, .both]
+        case (true, false): return [.mine]
+        case (false, true): return [.opponent]
+        case (false, false): return []
+        }
+    }
 }
 
 /// Post-game blunder analysis. The on-device analogue of the CLI's `review`
