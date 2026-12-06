@@ -9,7 +9,7 @@ import Foundation
 /// (`gameWinChance(matchWinChance:gamesToWin:)`), because the slider was measured per game.
 ///
 /// **Slider side.** `HandicapTable` holds, per variant, the measured log-odds shift of each
-/// slider level for the favoured side (`weighted_hybrid:<g>` cells, gold self-play, #282,
+/// slider level for the favoured side (`weighted_gain:<g>` cells — fixed gain, the only weighted-dice mode — gold self-play, #282,
 /// `scripts/slider_calibration.py`); `sliderLogOdds(table:variantID:)` reads them as
 /// `[0, s1, s2, s3, s4]`. Levers combine by adding log-odds (concept §5), so with the slider
 /// at level L favouring the weaker player the stronger one's per-game log-odds become
@@ -65,12 +65,12 @@ public enum EloHandicap {
     }
 
     /// The measured log-odds shift per slider level for `variantID`, `[0, s1, …, s4]`, from the
-    /// table's `weighted_hybrid:<g>` cells; `nil` when any level is not measured there.
+    /// table's `weighted_gain:<g>` (fixed gain) cells; `nil` when any level is not measured there.
     public static func sliderLogOdds(table: HandicapTable, variantID: String) -> [Double]? {
         let t = table.forVariant(variantID)
         var out = [0.0]
-        for g in WeightedDiceMode.hybrid.strengths {
-            guard let s = t.cells[HandicapTable.label(WeightedDiceMode.hybrid.harnessKind, g)]?.logOddsShift
+        for g in WeightedDiceMode.fixedGain.strengths {
+            guard let s = t.cells[HandicapTable.label(WeightedDiceMode.fixedGain.harnessKind, g)]?.logOddsShift
             else { return nil }
             out.append(s)
         }

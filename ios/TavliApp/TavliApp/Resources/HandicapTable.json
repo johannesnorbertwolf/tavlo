@@ -155,6 +155,30 @@
       "favouredWinRate": 0.814,
       "pointsPerGame": 0.628,
       "games": 4000
+    },
+    "weighted_gain:0.1": {
+      "logOddsShift": 0.3156,
+      "favouredWinRate": 0.5783,
+      "pointsPerGame": 0.1565,
+      "games": 4000
+    },
+    "weighted_gain:0.2": {
+      "logOddsShift": 0.5928,
+      "favouredWinRate": 0.644,
+      "pointsPerGame": 0.288,
+      "games": 4000
+    },
+    "weighted_gain:0.4": {
+      "logOddsShift": 1.2268,
+      "favouredWinRate": 0.7732,
+      "pointsPerGame": 0.5465,
+      "games": 4000
+    },
+    "weighted_gain:0.7": {
+      "logOddsShift": 2.1643,
+      "favouredWinRate": 0.897,
+      "pointsPerGame": 0.794,
+      "games": 4000
     }
   },
   "tier2Source": "docs/handicap-e3-tier2.json",
@@ -184,6 +208,30 @@
           "favouredWinRate": 0.7705,
           "pointsPerGame": 0.714,
           "games": 4000
+        },
+        "weighted_gain:0.1": {
+          "logOddsShift": 0.2544,
+          "favouredWinRate": 0.5633,
+          "pointsPerGame": 0.1593,
+          "games": 4000
+        },
+        "weighted_gain:0.2": {
+          "logOddsShift": 0.4768,
+          "favouredWinRate": 0.617,
+          "pointsPerGame": 0.291,
+          "games": 4000
+        },
+        "weighted_gain:0.4": {
+          "logOddsShift": 1.0035,
+          "favouredWinRate": 0.7318,
+          "pointsPerGame": 0.5978,
+          "games": 4000
+        },
+        "weighted_gain:0.7": {
+          "logOddsShift": 1.7926,
+          "favouredWinRate": 0.8572,
+          "pointsPerGame": 0.9998,
+          "games": 4000
         }
       }
     },
@@ -212,6 +260,30 @@
           "favouredWinRate": 0.6907,
           "pointsPerGame": 0.6422,
           "games": 4000
+        },
+        "weighted_gain:0.1": {
+          "logOddsShift": 0.2184,
+          "favouredWinRate": 0.5544,
+          "pointsPerGame": 0.1777,
+          "games": 4000
+        },
+        "weighted_gain:0.2": {
+          "logOddsShift": 0.2864,
+          "favouredWinRate": 0.5711,
+          "pointsPerGame": 0.2482,
+          "games": 4000
+        },
+        "weighted_gain:0.4": {
+          "logOddsShift": 0.6488,
+          "favouredWinRate": 0.6567,
+          "pointsPerGame": 0.5345,
+          "games": 4000
+        },
+        "weighted_gain:0.7": {
+          "logOddsShift": 1.1113,
+          "favouredWinRate": 0.7524,
+          "pointsPerGame": 0.876,
+          "games": 4000
         }
       }
     },
@@ -239,6 +311,30 @@
           "logOddsShift": 0.5797,
           "favouredWinRate": 0.641,
           "pointsPerGame": 0.423,
+          "games": 4000
+        },
+        "weighted_gain:0.1": {
+          "logOddsShift": 0.1011,
+          "favouredWinRate": 0.5252,
+          "pointsPerGame": 0.0685,
+          "games": 4000
+        },
+        "weighted_gain:0.2": {
+          "logOddsShift": 0.227,
+          "favouredWinRate": 0.5565,
+          "pointsPerGame": 0.16,
+          "games": 4000
+        },
+        "weighted_gain:0.4": {
+          "logOddsShift": 0.4494,
+          "favouredWinRate": 0.6105,
+          "pointsPerGame": 0.3495,
+          "games": 4000
+        },
+        "weighted_gain:0.7": {
+          "logOddsShift": 0.8521,
+          "favouredWinRate": 0.701,
+          "pointsPerGame": 0.6275,
           "games": 4000
         }
       }

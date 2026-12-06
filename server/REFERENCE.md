@@ -365,7 +365,9 @@ first-to-k match; `recommendSliderLevel(eloDiff, levelLogOdds, gamesToWin = 1)` 
 the level whose measured log-odds shift is nearest the gap's per-game log-odds (ties → lower),
 always towards the lower-rated player; `recommendForVariant(variant, eloDiff, k)` uses
 `SLIDER_LOG_ODDS` from `src/slider-calibration.json` (per variant `[0, s1..s4]` + win rates,
-points per game, CIs). The data is **generated**: gold self-play per variant
+points per game, CIs; **fixed gain** g = 0.1 / 0.2 / 0.4 / 0.7 pp since 2026-12-06 — the one
+weighted-dice mode, the bend `src/dice.ts` draws with; e.g. Plakoto 0.32 / 0.59 / 1.23 / 2.16,
+Portes 0.10 / 0.23 / 0.45 / 0.85). The data is **generated**: gold self-play per variant
 (`scripts/slider_calibration.py`, method in `ai/REFERENCE.md` "Slider calibration") →
 `ios/scripts/make_slider_calibration.py`, which also writes the app's `HandicapTable.json`
 cells and the shared fixture `test/data/elo-handicap-cases.json` (Python reference results)

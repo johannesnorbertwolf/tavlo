@@ -6,7 +6,7 @@ Reads the summary written by `scripts/slider_calibration.py summarize` (per vari
 level 1-4: the favoured side's measured win rate in gold self-play) and writes:
 
 1. `ios/TavliApp/TavliApp/Resources/HandicapTable.json` (merged in place): house Plakoto's
-   `weighted_hybrid:<g>` cells beside its other cells, the other variants' under
+   `weighted_gain:<g>` cells (fixed gain, the only weighted-dice mode since 2026-12-06) beside its other cells, the other variants' under
    `variants.<id>.cells` (Swift `HandicapTable.forVariant`), `sliderSource`.
    `ios/scripts/make_handicap_table.py --slider <json>` keeps them when the table is rebuilt.
 2. `server/src/slider-calibration.json`: per variant the level log-odds `[0, s1..s4]` (what
@@ -34,8 +34,12 @@ HOUSE = "plakoto"
 LEVELS = 4
 
 
+MODE = "weighted_gain"           # fixed gain: the one weighted-dice mode (online slider + app)
+STRENGTHS = [0.1, 0.2, 0.4, 0.7]  # WeightedDiceMode.fixedGain.strengths / server GAIN_STEPS_PP
+
+
 def label(g: float) -> str:
-    return f"weighted_hybrid:{int(g) if float(g).is_integer() else g}"
+    return f"{MODE}:{int(g) if float(g).is_integer() else g}"
 
 
 def _logit(p: float) -> float:
@@ -140,7 +144,7 @@ def cases(cal: dict) -> dict:
 
 
 def merge_app_table(table: dict, cal: dict, src: str) -> dict:
-    strengths = [0.1, 0.2, 0.35, 0.5]
+    strengths = STRENGTHS
     variants = dict(table.get("variants") or {})
     for v, c in cal.items():
         cells = {label(g): {"logOddsShift": c["logOdds"][i + 1],
@@ -160,13 +164,13 @@ def merge_app_table(table: dict, cal: dict, src: str) -> dict:
 def main() -> None:
     src = sys.argv[1] if len(sys.argv) > 1 else "docs/handicap-slider-282.json"
     summary = json.loads((ROOT / src).read_text())
-    if summary.get("strengths_pp") != [0.1, 0.2, 0.35, 0.5]:
-        raise ValueError("summary strengths differ from the app's hybrid steps")
+    if summary.get("mode") != MODE or summary.get("strengths_pp") != STRENGTHS:
+        raise ValueError(f"summary is not {MODE} {STRENGTHS} (the app's / server's fixed-gain steps)")
     cal = calibration(summary)
     table = merge_app_table(json.loads(APP_TABLE.read_text()), cal, src)
     APP_TABLE.write_text(json.dumps(table, indent=2) + "\n")
     SERVER_DATA.write_text(json.dumps(
-        {"source": src, "mode": "weighted_hybrid", "mirrored": True,
+        {"source": src, "mode": MODE, "mirrored": True,
          "strengthsPP": summary["strengths_pp"], "variants": cal}, indent=1) + "\n")
     CASES.write_text(json.dumps(cases(cal), indent=1) + "\n")
     for v, c in cal.items():

@@ -439,8 +439,8 @@ final class HandicapTests: XCTestCase {
     }
 
     /// Every reroll step the app offers has a measured, positive and monotone shift (E1);
-    /// hybrid weighted dice (the online slider) are measured per variant (#282), lean and fixed
-    /// gain are not ("not measured yet").
+    /// fixed-gain weighted dice (the online slider's one mode, #282) are measured per variant;
+    /// lean is not ("not measured yet").
     func testBundledTableCoversEveryAppStep() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -450,14 +450,14 @@ final class HandicapTests: XCTestCase {
         XCTAssertFalse(table.cells.keys.contains { $0.hasPrefix("weighted_dice") }, "old fixed-β cells are gone")
         for id in ["plakoto", "plakoto_standard", "portes", "fevga"] {
             let t = table.forVariant(id)
-            for mode in [WeightedDiceMode.lean, .fixedGain] {
-                for x in mode.strengths { XCTAssertNil(t.cells[HandicapTable.label(mode.harnessKind, x)], id) }
+            for x in WeightedDiceMode.lean.strengths {
+                XCTAssertNil(t.cells[HandicapTable.label(WeightedDiceMode.lean.harnessKind, x)], id)
             }
             var previous = 0.0
-            for x in WeightedDiceMode.hybrid.strengths {
-                let shift = try XCTUnwrap(t.cells[HandicapTable.label("weighted_hybrid", x)]?.logOddsShift, id)
-                XCTAssertGreaterThan(shift, 0, "\(id) hybrid \(x)")
-                XCTAssertGreaterThanOrEqual(shift, previous, "\(id) hybrid \(x)")
+            for x in WeightedDiceMode.fixedGain.strengths {
+                let shift = try XCTUnwrap(t.cells[HandicapTable.label("weighted_gain", x)]?.logOddsShift, id)
+                XCTAssertGreaterThan(shift, 0, "\(id) fixed gain \(x)")
+                XCTAssertGreaterThanOrEqual(shift, previous, "\(id) fixed gain \(x)")
                 previous = shift
             }
         }
