@@ -115,7 +115,7 @@ final class ScreenshotFixtureGenerator: XCTestCase {
         let board = GameBoard(config: config)
         variant.setUpInitialPosition(on: board)
         let dice = Dice(numberOfSides: config.dieSides)
-        var record = GameRecord(startingPlayer: .white, aiColor: .black, variantID: variant.id, aiLevel: 8)
+        var record = GameRecord(startingPlayer: .white, aiColor: .black, variantID: variant.id, aiLevel: 4)
         var mover = Color.white
         for _ in 0..<200 {
             let d1 = Int(rng.next() % 6) + 1, d2 = Int(rng.next() % 6) + 1

@@ -1088,7 +1088,7 @@ too), and `match.recordGame(winner:points:)`.
     **generated** realistic house-Plakoto game (you = White vs the level-8 computer; you play 1-ply with
     some selection noise) with its complete review analysis + dice luck embedded as Swift literals —
     regenerate it with the env-gated `ScreenshotFixtureGenerator` test (command in its header). Scenes also
-    force, in the volatile argument domain (never persisted), the win-probability bar on and level 8.
+    force, in the volatile argument domain (never persisted), the win-probability bar on and level 4.
     - `-screenshotGame`: the fixture's mid-game game (`playPlies`) replayed to just before one of your
       turns with both sides pinning and the game still open (`gamePly`, `darkGamePly` in dark appearance,
       or `-screenshotGamePly N`), that ply's dice already rolled (via `pendingRoll`). Never autosaved,
@@ -1131,7 +1131,7 @@ too), and `match.recordGame(winner:points:)`.
   - **`playPair`** (#189) — an `HStack` (`.fixedSize(vertical)` so both are one height) of:
     - **`playCard`** — one full-width primary button: "Play the computer" + a `PlayAsChecker`
       (ivory / red / split for Random) over the remembered setup as a subtitle
-      (`NewGameSetup.summary`: "Level 6 · Plakoto · Best of 3", Full Tavli "Level 6 · Full
+      (`NewGameSetup.summary`: "Level 3 · Plakoto · Best of 3", Full Tavli "Level 3 · Full
       Tavli"). #258 `summaryLine`: with `showsHouseRulesTag` the wolf tag goes beside the
       subtitle when it fits (`ViewThatFits`, iPad) or on its own line under it (a phone; the
       button grows ~20 pt, still fits a 13 mini without scrolling). Tapping starts at once (`onPlay` → `RootView` resolves the colour with
@@ -1238,18 +1238,19 @@ players" pick the choices up immediately — there is no Cancel/commit step.
   Full Tavli for its Plakoto leg) the wolf tag (`HouseRulesTag`) sits between the picker and the
   caption. In Full Tavli the row is dimmed (0.45) + disabled and the caption reads "Full Tavli
   plays all three variants in turn." (its Plakoto leg follows the House rules switch).
-- **Level** — eight number chips 1…8 (44 pt phone / 50 pt iPad; selected = solid amber
+- **Level** — four number chips 1…4 (44 pt phone / 50 pt iPad; selected = solid amber
   `ChromeTheme.undoTint`, others `ChromeKit.trackColor`) + "Level N · <description>"
   (`AILevelCopy`).
 - **Play as** — three tiles White · Random · Red with a `PlayAsChecker`; selected = raised
   `ChromeKit.selectedSegmentColor` fill + 2 pt amber stroke.
 - **Length** — `SegmentedChoice` over `MatchLengthSetting.label` (Single game · Best of 3 · Full
   Tavli) + `caption`.
+- **Handicap** — a compact row (`handicapSection`): the current `HandicapPreferences.summary` ("Off" / items) + chevron on a `trackColor` pill (44/50 pt), id `newGameHandicapRow`; opens the same `HandicapSettingsView` sheet as Settings (nested sheet), editing the same `settings.handicap`. Sits between Length and Play.
 - **Play** — full-width `.primary` `ChromeButton` (`title3` bold) → `onPlay`. Disabled (0.45)
   with the "The computer is still learning …" message above it when `NewGameSetup.aiAvailable` is false.
 
 Helpers in the file: `NewGameSetup` (variant/level/playAs/length/houseRules → `played`,
-`showsHouseRulesTag`, `aiAvailable`, `summary` ("Level 8 · Plakoto · Best of 3", the tag is drawn
+`showsHouseRulesTag`, `aiAvailable`, `summary` ("Level 4 · Plakoto · Best of 3", the tag is drawn
 beside or under it by the start screen), `unavailableMessage`; shared with the start screen), `SheetSection` (quiet label over content),
 `SegmentedChoice` (recessed `trackColor` track, the selected option on a raised
 `selectedSegmentColor` pill — the mockup's look, which the system segmented picker can't take),
@@ -1611,7 +1612,7 @@ right outside a board too) and `WinProbabilityChart` (time runs left→right, sc
 in the simulator: tap-select, tap-destination and drag land on the right points under `fa`.
 
 **What mirrors (on purpose).** All chrome: icon bars, the back button (now top-right), the start
-screen, cards, Settings rows (switches flip), the new-game sheet (segments, level chips 1…8 run right→left),
+screen, cards, Settings rows (switches flip), the new-game sheet (segments, level chips 1…4 run right→left),
 the history sheet's two columns (You on the right), the game-over card, the handicap builder (sliders
 grow leftwards), the online lobby, and the landscape/iPad side panel (board on the right, rail on the
 left). The in-game win-probability bar fills from the right. The review's Prev/Next row mirrors (Next on

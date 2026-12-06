@@ -32,7 +32,7 @@ public struct GameRecord: Equatable, Sendable {
     /// The tier-1 handicap the game is played under (#148), or `nil` for a normal game
     /// (the overwhelmingly common case — nothing else changes then).
     public var handicap: HandicapSetup?
-    /// The computer's `AILevel` (1…8) for a vs-computer game (#231), recorded when the
+    /// The computer's `AILevel` (1…4) for a vs-computer game (#231), recorded when the
     /// game starts (lowered if the level is turned down mid-game); `nil` for two-player
     /// and online games, and for games logged before #231. See `opponentCanErr(of:)`.
     public var aiLevel: Int?
@@ -61,7 +61,7 @@ public struct GameRecord: Equatable, Sendable {
 
     /// Whether the opponent of `color` can make mistakes worth flagging in a review
     /// (#231): a human opponent (no computer side, or `color` is the computer) can; a
-    /// computer opponent can below full strength (`aiLevel < 8`); a full-strength or
+    /// computer opponent can below full strength (`aiLevel < 4`); a full-strength or
     /// unknown-level computer (pre-#231 logs) is treated as playing the analysis's
     /// own best moves, so it can't.
     public func opponentCanErr(of color: Color) -> Bool {
@@ -221,7 +221,8 @@ public struct GameSave: Codable, Equatable {
     /// The computer's level for a vs-computer game (#231, `GameRecord.aiLevel`), or
     /// `nil` (two-player / online / pre-#231). Written only when present — no schema
     /// bump; older readers ignore it, older files decode as `nil`. An out-of-range value
-    /// is clamped to 1…8.
+    /// is clamped to 1…4. Stored under `aiLevel4`; a legacy 8-level `aiLevel` key is
+    /// mapped on read (`AILevel.fromEightLevel`).
     public var aiLevel: Int?
     /// The game history's info for a finished game (who it was against, its series,
     /// whether its analysis is complete — `GameHistoryInfo`), or `nil` (resume saves,
@@ -263,7 +264,8 @@ public struct GameSave: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, gameId, name, savedAt, startingPlayer, aiColor, outcome, history, analysis, variant
-        case points, fullTavli, pendingRoll, handicap, aiLevel, logInfo
+        case points, fullTavli, pendingRoll, handicap, aiLevel4, logInfo
+        case legacyAiLevel = "aiLevel"
     }
 
     /// The `outcome` string a drawn game is saved with.
@@ -293,7 +295,12 @@ public struct GameSave: Codable, Equatable {
         // An adjusted game whose items were all switched off mid-game is kept (#236).
         handicap = hc?.setup.isKept == true ? hc : nil
         // Tolerant (#231): an unreadable level is just unknown.
-        aiLevel = ((try? c.decodeIfPresent(Int.self, forKey: .aiLevel)) ?? nil).map(AILevel.clamped)
+        if let level = (try? c.decodeIfPresent(Int.self, forKey: .aiLevel4)) ?? nil {
+            aiLevel = AILevel.clamped(level)
+        } else {
+            // Pre-4-level files stored the 8-level scale under `aiLevel`.
+            aiLevel = ((try? c.decodeIfPresent(Int.self, forKey: .legacyAiLevel)) ?? nil).map(AILevel.fromEightLevel)
+        }
         // Tolerant: unreadable history info is derived again (`resolvedLogInfo`).
         logInfo = (try? c.decodeIfPresent(GameHistoryInfo.self, forKey: .logInfo)) ?? nil
     }
@@ -318,7 +325,7 @@ public struct GameSave: Codable, Equatable {
         try c.encodeIfPresent(fullTavli, forKey: .fullTavli)
         try c.encodeIfPresent(pendingRoll, forKey: .pendingRoll)
         try c.encodeIfPresent(handicap, forKey: .handicap)
-        try c.encodeIfPresent(aiLevel, forKey: .aiLevel)
+        try c.encodeIfPresent(aiLevel, forKey: .aiLevel4)
         try c.encodeIfPresent(logInfo, forKey: .logInfo)
     }
 }

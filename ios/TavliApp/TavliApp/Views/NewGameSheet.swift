@@ -51,9 +51,9 @@ struct NewGameSetup {
 
 /// #189 — "Play the computer": the new-game sheet, opened from the start screen's adjust
 /// button. Variant (segmented + one-line rules reminder; dimmed for Full Tavli, which
-/// plays all three), Level 1–8 (number chips + one-line description), Play as (White ·
+/// plays all three), Level 1–4 (number chips + one-line description), Play as (White ·
 /// Random · Red tiles with checker icons), Length (Single game · Best of 3 · Full Tavli
-/// + caption) and a big Play. Every choice is persisted via `@AppStorage` as it is made
+/// + caption), a compact Handicap row (summary; opens the same builder as Settings) and a big Play. Every choice is persisted via `@AppStorage` as it is made
 /// (defaults equal the `AppSettings` accessors), so the start screen's play button and
 /// "Two players" reuse them. `onPlay` starts the game (the caller dismisses first).
 struct NewGameSheet: View {
@@ -66,6 +66,9 @@ struct NewGameSheet: View {
     @AppStorage(SettingsKey.aiLevel) private var level = AILevel.max
     @AppStorage(SettingsKey.preferredColor) private var playAs: PreferredColorSetting = .white
     @AppStorage(SettingsKey.matchLength) private var length: MatchLengthSetting = .bestOfThree
+
+    @AppStorage(HandicapPreferences.storageKey) private var handicapRaw = ""
+    @State private var showHandicap = false
 
     private var isCompact: Bool { ChromeType.isCompact }
 
@@ -89,6 +92,7 @@ struct NewGameSheet: View {
                     levelSection
                     playAsSection
                     lengthSection
+                    handicapSection
                     playButton
                     Spacer(minLength: 0)
                 }
@@ -210,6 +214,34 @@ struct NewGameSheet: View {
                             selection: $length,
                             label: \.label)
             caption(length.caption)
+        }
+    }
+
+    /// A compact row, not a second builder: the current summary ("Off" / items) and a
+    /// chevron; opens the same `HandicapSettingsView` Settings opens.
+    private var handicapSection: some View {
+        SheetSection("Handicap") {
+            Button { showHandicap = true } label: {
+                HStack(spacing: 8) {
+                    Text(HandicapPreferences.decode(handicapRaw).summary)
+                        .font(ChromeType.callout)
+                        .foregroundStyle(ChromeTheme.ink)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
+                    DirectionalSymbol("chevron.right")
+                        .font(ChromeType.callout)
+                        .foregroundStyle(ChromeKit.iconInk)
+                }
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 50, alignment: .leading)
+                .background(ChromeKit.trackColor)
+                .cornerRadius(ChromeKit.buttonRadius - 2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("newGameHandicapRow")
+            .sheet(isPresented: $showHandicap) { HandicapSettingsView() }
         }
     }
 

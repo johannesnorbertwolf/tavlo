@@ -246,23 +246,32 @@ final class ReviewInsightsPersistenceTests: XCTestCase {
     func testAILevelRoundTripsThroughSaveAndRecord() throws {
         var record = GameRecord(startingPlayer: .white, aiColor: .black,
                                 plies: [PlyRecord(die1: 3, die2: 5, halfMoves: [[1, 4]])])
-        record.aiLevel = 5
+        record.aiLevel = 3
         let save = GameSave(record: record, name: "g", savedAt: Date(timeIntervalSince1970: 1_750_000_000))
-        XCTAssertEqual(save.aiLevel, 5)
+        XCTAssertEqual(save.aiLevel, 3)
         let obj = try json(save)
-        XCTAssertEqual(obj["aiLevel"] as? Int, 5)
+        XCTAssertEqual(obj["aiLevel4"] as? Int, 3)
+        XCTAssertNil(obj["aiLevel"])
         XCTAssertEqual(obj["schemaVersion"] as? Int, 1)   // no version bump
         let decoded = try decoder.decode(GameSave.self, from: encoder.encode(save))
-        XCTAssertEqual(decoded.aiLevel, 5)
+        XCTAssertEqual(decoded.aiLevel, 3)
         XCTAssertEqual(decoded.record, record)
 
         // Absent ⇒ omitted; out of range ⇒ clamped.
-        XCTAssertNil(try json(GameSave(record: GameRecord(startingPlayer: .white), name: "h"))["aiLevel"])
+        XCTAssertNil(try json(GameSave(record: GameRecord(startingPlayer: .white), name: "h"))["aiLevel4"])
         let wild = """
         {"schemaVersion":1,"name":"w","savedAt":"2026-01-01T00:00:00Z","startingPlayer":"W",
-         "aiColor":"B","aiLevel":42,"history":[]}
+         "aiColor":"B","aiLevel4":42,"history":[]}
         """
-        XCTAssertEqual(try decoder.decode(GameSave.self, from: Data(wild.utf8)).aiLevel, 8)
+        XCTAssertEqual(try decoder.decode(GameSave.self, from: Data(wild.utf8)).aiLevel, 4)
+        // A pre-4-level file stores the 8-level scale under `aiLevel`: mapped on read.
+        for (old, new) in [(1, 1), (2, 1), (3, 2), (4, 2), (5, 3), (6, 3), (7, 4), (8, 4)] {
+            let legacy = """
+            {"schemaVersion":1,"name":"w","savedAt":"2026-01-01T00:00:00Z","startingPlayer":"W",
+             "aiColor":"B","aiLevel":\(old),"history":[]}
+            """
+            XCTAssertEqual(try decoder.decode(GameSave.self, from: Data(legacy.utf8)).aiLevel, new, "old \(old)")
+        }
     }
 
     func testOpponentCanErr() {
@@ -271,15 +280,15 @@ final class ReviewInsightsPersistenceTests: XCTestCase {
         var vsAI = GameRecord(startingPlayer: .white, aiColor: .black)
         XCTAssertFalse(vsAI.opponentCanErr(of: .white))          // unknown level
         XCTAssertTrue(vsAI.opponentCanErr(of: .black))           // the computer's opponent = human
-        vsAI.aiLevel = 8
+        vsAI.aiLevel = 4
         XCTAssertFalse(vsAI.opponentCanErr(of: .white))
-        vsAI.aiLevel = 7
+        vsAI.aiLevel = 3
         XCTAssertTrue(vsAI.opponentCanErr(of: .white))
         vsAI.aiLevel = 1
         XCTAssertTrue(vsAI.opponentCanErr(of: .white))
         XCTAssertFalse(AILevel.canErr(level: nil))
-        XCTAssertFalse(AILevel.canErr(level: 8))
-        XCTAssertTrue(AILevel.canErr(level: 7))
+        XCTAssertFalse(AILevel.canErr(level: 4))
+        XCTAssertTrue(AILevel.canErr(level: 3))
     }
 
     // ── withLuck / cachedLuck / GameLogStore ────────────────────────────────────
@@ -351,18 +360,18 @@ final class ReviewInsightsPersistenceTests: XCTestCase {
 @MainActor
 final class GameSessionAILevelTests: XCTestCase {
     func testLevelRecordedOnlyWithAComputerSide() {
-        XCTAssertEqual(GameSession(aiColor: .black, aiLevel: 5).record.aiLevel, 5)
-        XCTAssertNil(GameSession(aiColor: nil, aiLevel: 5).record.aiLevel)
+        XCTAssertEqual(GameSession(aiColor: .black, aiLevel: 3).record.aiLevel, 3)
+        XCTAssertNil(GameSession(aiColor: nil, aiLevel: 3).record.aiLevel)
         XCTAssertNil(GameSession(aiColor: .black).record.aiLevel)
-        XCTAssertEqual(GameSession(aiColor: .black, aiLevel: 99).record.aiLevel, 8)
+        XCTAssertEqual(GameSession(aiColor: .black, aiLevel: 99).record.aiLevel, 4)
     }
 
     func testNoteAILevelKeepsTheLowest() {
-        let s = GameSession(aiColor: .black, aiLevel: 6)
-        s.noteAILevel(8)
-        XCTAssertEqual(s.record.aiLevel, 6)
-        s.noteAILevel(3)
+        let s = GameSession(aiColor: .black, aiLevel: 3)
+        s.noteAILevel(4)
         XCTAssertEqual(s.record.aiLevel, 3)
+        s.noteAILevel(2)
+        XCTAssertEqual(s.record.aiLevel, 2)
         let twoPlayer = GameSession()
         twoPlayer.noteAILevel(3)
         XCTAssertNil(twoPlayer.record.aiLevel)

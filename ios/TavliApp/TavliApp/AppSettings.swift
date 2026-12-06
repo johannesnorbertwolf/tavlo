@@ -53,17 +53,13 @@ enum AILevelCopy {
     static func description(_ level: Int) -> String {
         switch AILevel.clamped(level) {
         case 1:  return String(localized: "Beginner: often misses the best move.")
-        case 2:  return String(localized: "Casual: still slips up a lot.")
-        case 3:  return String(localized: "Relaxed: playable, with frequent slips.")
-        case 4:  return String(localized: "Solid: slips now and then.")
-        case 5:  return String(localized: "Steady: rarely far from its best move.")
-        case 6:  return String(localized: "Strong: only occasional slips.")
-        case 7:  return String(localized: "Sharp: always its best move, without looking ahead.")
+        case 2:  return String(localized: "Relaxed: playable, with frequent slips.")
+        case 3:  return String(localized: "Steady: rarely far from its best move.")
         default: return String(localized: "Full strength: looks ahead to your reply.")
         }
     }
 
-    /// "Level 6".
+    /// "Level 3".
     static func name(_ level: Int) -> String {
         String(localized: "Level \(AILevel.clamped(level))")
     }
@@ -323,7 +319,7 @@ enum AppSettings {
         UserDefaults.standard.object(forKey: SettingsKey.showWinProbability) as? Bool ?? false
     }
 
-    /// The AI level (#189), 1...8, default **8 = full strength**. See `AILevel`.
+    /// The AI level (#189; 4 levels since the 8 → 4 reduction), 1...4, default **4 = full strength**. See `AILevel`.
     static var aiLevel: Int { AILevel.load() }
 
     /// The search configuration a new or resumed session should use: `aiLevel` mapped
