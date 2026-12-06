@@ -272,28 +272,31 @@ so the game flow is validated without a simulator.
   `rootSoftBudget` (8s) and `minRootBranches` (2) only matter for the `maxDepth >= 3` deepening.
   `selectionNoise` (σ, default 0) is the **AI-strength dial** (see *AI level*).
 
-- **AI level (#108, #189).** The player picks a **level 1–8** in the new-game sheet (it replaced
-  #108's 0…1 strength slider). `AILevel.searchConfig(for:)` (engine, `AILevel.swift`) maps it onto
-  two `SearchConfig` knobs, leaving every other field standard:
+- **AI level (#108, #189; 4 levels).** The player picks a **level 1–4** in the new-game sheet (it
+  replaced #108's 0…1 strength slider, then #189's eight levels). `AILevel.searchConfig(for:)`
+  (engine, `AILevel.swift`) maps it onto two `SearchConfig` knobs, leaving every other field standard:
 
-  | Level | Play search | `selectionNoise` σ |
-  |---|---|---|
-  | 8 (default) | 2-ply argmax (full strength) | 0 |
-  | 7 | 1-ply argmax | 0 |
-  | 6 / 5 / 4 / 3 / 2 | 1-ply | 0.010 / 0.020 / 0.035 / 0.050 / 0.070 |
-  | 1 | 1-ply | 0.100 (= the old slider's weakest, `legacySigmaMax`) |
+  | Level | Play search | `selectionNoise` σ | Was (8-level scale) |
+  |---|---|---|---|
+  | 4 (default) | 2-ply argmax (full strength) | 0 | 8 |
+  | 3 | 1-ply | 0.020 | 5 |
+  | 2 | 1-ply | 0.050 | 3 |
+  | 1 | 1-ply | 0.100 (= the old slider's weakest, `legacySigmaMax`) | 1 |
 
-  The σ curve is **convex**: σ is Gaussian noise on win-probability move scores, so a small σ only
-  swaps near-equal moves while a larger one passes up clearly better ones; wider steps toward
-  level 1 keep each level a noticeable change. The noise is applied **only** in `getBestMove`'s
+  σ is Gaussian noise on win-probability move scores, so a small σ only swaps near-equal moves
+  while a larger one passes up clearly better ones. The noise is applied **only** in `getBestMove`'s
   1-ply selection (below), so leaf scoring and the in-play/review analysis stay full-strength and
-  noise-free. `AppSettings.searchConfig` reads the stored level (`settings.aiLevel`, `AILevel.load`,
-  default 8); `GameSession.searchConfig` is mutable and `GameView` re-applies it on entry and when
+  noise-free. `AppSettings.searchConfig` reads the stored level (`settings.aiLevel4`, `AILevel.load`,
+  default 4); `GameSession.searchConfig` is mutable and `GameView` re-applies it on entry and when
   the stored level changes (offline only — online matches have no AI side).
-  **Migration:** `AILevel.migrate` (run once from `App.init` via `AppSettings.migrateLegacySettings`)
-  maps a stored slider value to the nearest level — 1.0 → 8, else the 1-ply level whose σ is
-  closest to the slider's `0.10·(1 − s)` (ties → stronger) — and deletes the old key; an existing
-  level wins. `PlayAsPreference.migrate` rewrites Play as `ask` → `random` in the same pass.
+  **Migration:** `AILevel.fromEightLevel` maps an old level 1,2 → 1; 3,4 → 2; 5,6 → 3; 7,8 → 4.
+  `AILevel.migrate` (run once from `App.init` via `AppSettings.migrateLegacySettings`) fills the new
+  key `settings.aiLevel4` from the old 8-level `settings.aiLevel`, else from the older
+  `settings.aiStrength` slider (`nearest(toLegacyStrength:)`: place it on the 8-level scale by
+  closest σ, then `fromEightLevel`), and deletes both old keys; an existing new value wins. The new
+  key name keeps a 1–4 value from ever being read as an 8-level one. Saves store the level under
+  `aiLevel4`; a legacy `aiLevel` key in an old save is mapped on decode. `PlayAsPreference.migrate`
+  rewrites Play as `ask` → `random` in the same pass.
 
 - **`Agent` search (#58).** Three layers on top of the parity-validated
   1-ply primitive (`evaluateMoves`, which scores each candidate as `1 - opponentValue` and a `defer`
@@ -313,7 +316,7 @@ so the game flow is validated without a simulator.
   - `getBestMove(…timeBudget:…maxDepth:rootSoftBudget:minRootBranches:maxRootBranches:selectionNoise:noiseSeed:)`
     — **2-ply baseline + anytime deepening** under a wall-clock `DispatchTime` deadline (this replaced
     the earlier iterative-deepening loop). Single move → fast path (depth 1, index 0). When
-    `maxDepth <= 1` (AI levels 1–7, #108/#189): score every move 1-ply and select over
+    `maxDepth <= 1` (AI levels 1–3, #108/#189): score every move 1-ply and select over
     **all** of them via `selectIndex` — plain argmax at `selectionNoise == 0`, else argmax of the
     scores perturbed by iid Gaussian(0, σ) (Box–Muller, seedable via `noiseSeed`/`SplitMix64` for
     tests), returning that pick at depth 1. Otherwise (full strength): (1) score every root move 1-ply
@@ -643,12 +646,12 @@ tests, no model/fixtures needed):
   and older files/readers are unaffected). An entry with an **empty `playedMove`** is a luck-only
   **pass** ply (scores = the pass's 1-ply value, depth 1); `cachedResult` never matches it to a move.
   **`aiLevel` (#231)** — optional on `GameRecord` and `GameSave` (written only when present, no
-  version bump, clamped to 1…8 on decode, unreadable ⇒ `nil`): the computer's level for a
+  version bump, clamped to 1…4 on decode, stored under key `aiLevel4`, a legacy 8-level `aiLevel` key is mapped via `AILevel.fromEightLevel`, unreadable ⇒ `nil`): the computer's level for a
   vs-computer game. `GameSession(aiLevel:)` records it only when there is an `aiColor` (RootView's
   `makeSession` passes `AppSettings.aiLevel`); `resume` restores it; `restart` keeps it;
   `noteAILevel(_:)` (GameView, when the level changes mid-game) keeps the **lowest** level played.
   Two-player, online and pre-#231 games are `nil`. `GameRecord.opponentCanErr(of:)`: human
-  opponent → true; computer opponent → `AILevel.canErr(level:)` (level < 8; 8 or unknown → false). `[AnalysisEntry](reviewResult:)` projects a `GameReviewResult`.
+  opponent → true; computer opponent → `AILevel.canErr(level:)` (level < 4; 4 or unknown → false). `[AnalysisEntry](reviewResult:)` projects a `GameReviewResult`.
   Bridges: `GameSave(record:name:savedAt:analysis:)` flattens (carrying `gameId`/`outcome`), and
   `GameSave.record` reads back (a pre-#104 save gets a fresh `gameId`). Colors serialize as `rawValue`.
 - **`SaveStore.swift`** — file-backed store, one pretty-printed JSON file per game under

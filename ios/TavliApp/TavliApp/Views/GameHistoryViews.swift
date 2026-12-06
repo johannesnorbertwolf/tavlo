@@ -294,7 +294,7 @@ enum HistoryCopy {
         return title
     }
 
-    /// "Computer · Level 6", "Two players", "Alex", plus the series: "… · Best of 3 · Game 2",
+    /// "Computer · Level 3", "Two players", "Alex", plus the series: "… · Best of 3 · Game 2",
     /// "… · Full Tavli · Game 2".
     static func opponent(_ meta: GameLogMetadata) -> String {
         var who: String

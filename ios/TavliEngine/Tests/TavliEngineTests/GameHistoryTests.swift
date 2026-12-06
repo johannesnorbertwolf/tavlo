@@ -82,7 +82,7 @@ final class GameHistoryStoreTests: XCTestCase {
         let store = GameLogStore(directory: tempDir(self))
         let won = save(aiColor: "B", outcome: "W", at: t0)
         var lost = save(aiColor: "W", outcome: "W", at: t0.addingTimeInterval(60))
-        lost.aiLevel = 5
+        lost.aiLevel = 3
         let draw = save(aiColor: "B", outcome: GameSave.drawOutcome, at: t0.addingTimeInterval(120))
         let twoPlayer = save(aiColor: nil, outcome: "B", at: t0.addingTimeInterval(180))
         let online = save(aiColor: nil, outcome: "B", at: t0.addingTimeInterval(240),
@@ -96,7 +96,7 @@ final class GameHistoryStoreTests: XCTestCase {
         XCTAssertEqual(list.map(\.result), [.won, .winner(.black), .draw, .lost, .won])
         XCTAssertEqual(list[0].info.opponentName, "Sam")
         XCTAssertEqual(list[0].localColor, .black)
-        XCTAssertEqual(list[3].aiLevel, 5)
+        XCTAssertEqual(list[3].aiLevel, 3)
         XCTAssertTrue(list.allSatisfy(\.needsAnalysis))
         XCTAssertEqual(store.loggedMatchIDs(), ["m"])
     }

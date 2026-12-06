@@ -852,7 +852,9 @@ private struct ModePickerView: View {
         .onAppear {
             reload()
             #if DEBUG
-            if ScreenshotScenes.isNewGame { showNewGame = true }   // App Store scene (#184)
+            if ScreenshotScenes.isNewGame || ProcessInfo.processInfo.arguments.contains("-debugNewGameSheet") {
+                showNewGame = true   // App Store scene (#184) / `-debugNewGameSheet`
+            }
             if DebugGameHistory.isRequested && !openedDebugHistory {   // `-debugGameHistory`
                 openedDebugHistory = true
                 showSaves = true

@@ -5,7 +5,7 @@ import TavliEngine
 /// DEBUG-only sample history, for checking "My games" and the history review without
 /// playing games first. Launch with `-debugGameHistory`: four finished games are added
 /// to the history (once — fixed ids, so relaunching doesn't add more): vs the computer
-/// (Level 6, won, best of 3 game 2), two players (Fevga), online vs "Alex" (Portes,
+/// (Level 3, won, best of 3 game 2), two players (Fevga), online vs "Alex" (Portes,
 /// lost, a double game) and a Full Tavli leg with a handicap — none analysed yet, so the
 /// launch catch-up analyses them in the background — and "My games" opens. Seeded
 /// random legal moves (plenty of mistakes to drill). Compiled out of release builds.
@@ -22,7 +22,7 @@ enum DebugGameHistory {
             sample(id: "0E000000-0000-4000-8000-000000000001", variant: GameVariants.plakotoStandard.id,
                    seed: 11, ai: .black, winner: .white, ago: 3600,
                    info: GameHistoryInfo(kind: .computer, localColor: .white, series: .bestOfThree, gameNumber: 2),
-                   level: 6, now: now),
+                   level: 3, now: now),
             sample(id: "0E000000-0000-4000-8000-000000000002", variant: GameVariants.fevga.id,
                    seed: 12, ai: nil, winner: .black, ago: 86_400,
                    info: GameHistoryInfo(kind: .twoPlayer, localColor: .white), now: now),
@@ -33,7 +33,7 @@ enum DebugGameHistory {
             sample(id: "0E000000-0000-4000-8000-000000000004", variant: GameVariants.plakoto.id,
                    seed: 14, ai: .white, winner: .black, ago: 5 * 86_400,
                    info: GameHistoryInfo(kind: .computer, localColor: .black, series: .fullTavli, gameNumber: 3),
-                   level: 8, handicap: HandicapSetup(black: HandicapItems(rerolls: 2)), now: now),
+                   level: 4, handicap: HandicapSetup(black: HandicapItems(rerolls: 2)), now: now),
         ]
         for (_, save) in samples { _ = try? store.appendIfAbsent(save) }
     }
