@@ -44,14 +44,14 @@
    "units": [
     {
      "unit": 12,
-     "name": "Opponent board control, you pinless",
-     "summary": "Weighted mix of opponent points, pins on you and free opponent checkers, minus your points and (home) pins.",
+     "name": "Pinned down, no counter-pins",
+     "summary": "Your trapped checkers (extra weight near your start) minus twice your own pins.",
      "accepted": true,
-     "a2_score": 0.772786117354205,
-     "rho_all": 0.772786117354205,
-     "rho_regime": 0.6129371375983963,
-     "auroc_all": 0.8941900865245154,
-     "contrast_sign": 0.9701492537313433,
+     "a2_score": 0.7814814099498463,
+     "rho_all": 0.7814814099498463,
+     "rho_regime": 0.611013578214674,
+     "auroc_all": 0.895732960056963,
+     "contrast_sign": 0.867595818815331,
      "rounds": 2,
      "accepted_in_round": 2,
      "program": {
@@ -60,15 +60,6 @@
        {
         "op": "add",
         "args": [
-         {
-          "op": "count",
-          "args": [
-           {
-            "op": "held",
-            "side": "opp"
-           }
-          ]
-         },
          {
           "op": "sum",
           "args": [
@@ -79,40 +70,19 @@
           ]
          },
          {
-          "op": "mul",
+          "op": "sum",
           "args": [
-           0.5,
            {
-            "op": "sum",
+            "op": "mul",
             "args": [
              {
-              "op": "mul",
-              "args": [
-               {
-                "op": "trapped",
-                "side": "you"
-               },
-               {
-                "op": "zone",
-                "from": 22,
-                "to": 24
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "mul",
-          "args": [
-           0.1,
-           {
-            "op": "sum",
-            "args": [
+              "op": "trapped",
+              "side": "you"
+             },
              {
-              "op": "checkers",
-              "side": "opp"
+              "op": "zone",
+              "from": 22,
+              "to": 24
              }
             ]
            }
@@ -121,53 +91,15 @@
         ]
        },
        {
-        "op": "add",
+        "op": "mul",
         "args": [
+         2,
          {
-          "op": "count",
+          "op": "sum",
           "args": [
            {
-            "op": "held",
+            "op": "pinning",
             "side": "you"
-           }
-          ]
-         },
-         {
-          "op": "mul",
-          "args": [
-           1.5,
-           {
-            "op": "sum",
-            "args": [
-             {
-              "op": "pinning",
-              "side": "you"
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "mul",
-          "args": [
-           0.5,
-           {
-            "op": "sum",
-            "args": [
-             {
-              "op": "mul",
-              "args": [
-               {
-                "op": "pinning",
-                "side": "you"
-               },
-               {
-                "op": "zone",
-                "name": "your_home"
-               }
-              ]
-             }
-            ]
            }
           ]
          }
@@ -180,14 +112,14 @@
      "unit": 106,
      "name": "Exposed while already pinned",
      "summary": "Blot exposure plus the number of your checkers already trapped by the opponent.",
-     "accepted": true,
-     "a2_score": 0.6668920921494998,
-     "rho_all": 0.6668920921494998,
-     "rho_regime": 0.6386927716687758,
-     "auroc_all": 0.8366930708611472,
-     "contrast_sign": 0.9436201780415431,
+     "accepted": false,
+     "a2_score": 0.6104494885291398,
+     "rho_all": 0.6104494885291398,
+     "rho_regime": 0.5149607323494013,
+     "auroc_all": 0.8247178545145732,
+     "contrast_sign": 0.9341692789968652,
      "rounds": 1,
-     "accepted_in_round": 1,
+     "accepted_in_round": null,
      "program": {
       "op": "add",
       "args": [
@@ -231,81 +163,95 @@
     },
     {
      "unit": 95,
-     "name": "Pinned straggler blocks opponent's bear-off",
-     "summary": "Opponent checkers piled at home while you pin its stragglers, with your own blots safe",
-     "accepted": true,
-     "a2_score": 0.7294245159034803,
-     "rho_all": 0.7294245159034803,
-     "rho_regime": 0.6747466007893148,
-     "auroc_all": 0.8211761564445376,
-     "contrast_sign": 0.8099688473520249,
+     "name": "Pin balance with forward army",
+     "summary": "Your pins minus opponent pins plus how far forward your checkers sit.",
+     "accepted": false,
+     "a2_score": 0.7365599735925046,
+     "rho_all": 0.7365599735925046,
+     "rho_regime": 0.470173336512524,
+     "auroc_all": 0.8364614776615686,
+     "contrast_sign": 0.6012861736334405,
      "rounds": 2,
-     "accepted_in_round": 2,
+     "accepted_in_round": null,
      "program": {
       "op": "add",
       "args": [
        {
         "op": "mul",
         "args": [
-         0.5,
          {
-          "op": "sum",
+          "op": "sub",
           "args": [
            {
-            "op": "mul",
+            "op": "count",
             "args": [
              {
-              "op": "checkers",
-              "side": "opp"
-             },
+              "op": "pinning",
+              "side": "you"
+             }
+            ]
+           },
+           {
+            "op": "count",
+            "args": [
              {
-              "op": "zone",
-              "name": "opp_home"
+              "op": "pinning",
+              "side": "opp"
              }
             ]
            }
           ]
          },
-         {
-          "op": "count",
-          "args": [
-           {
-            "op": "trapped",
-            "side": "opp"
-           }
-          ]
-         }
+         4
         ]
        },
        {
-        "op": "mul",
+        "op": "div",
         "args": [
-         2,
          {
-          "op": "count",
+          "op": "sub",
           "args": [
            {
-            "op": "trapped",
-            "side": "opp"
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "op": "mul",
-        "args": [
-         -0.4,
-         {
-          "op": "rolls_hitting",
-          "side": "you",
-          "args": [
+            "op": "sum",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "checkers",
+                "side": "you"
+               },
+               {
+                "op": "zone",
+                "from": 1,
+                "to": 12
+               }
+              ]
+             }
+            ]
+           },
            {
-            "op": "blot",
-            "side": "you"
+            "op": "sum",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "checkers",
+                "side": "you"
+               },
+               {
+                "op": "zone",
+                "from": 18,
+                "to": 24
+               }
+              ]
+             }
+            ]
            }
           ]
-         }
+         },
+         3
         ]
        }
       ]
@@ -316,10 +262,10 @@
      "name": "Mutual back-game, safe blots",
      "summary": "Both armies still far back (high pips) and your blots are hard to pin.",
      "accepted": true,
-     "a2_score": 0.6689931362740822,
-     "rho_all": 0.6488268986927446,
-     "rho_regime": 0.6689931362740822,
-     "auroc_all": 0.9065664185433127,
+     "a2_score": 0.675622432709598,
+     "rho_all": 0.6549378873833239,
+     "rho_regime": 0.675622432709598,
+     "auroc_all": 0.9111522303956855,
      "contrast_sign": 0.865,
      "rounds": 1,
      "accepted_in_round": 1,
@@ -362,14 +308,14 @@
      "unit": 31,
      "name": "Home-board pins held",
      "summary": "Your pins, with extra weight for pins inside your home board.",
-     "accepted": false,
-     "a2_score": 0.6816670226843887,
-     "rho_all": 0.6816670226843887,
-     "rho_regime": 0.370668585221639,
-     "auroc_all": 0.8100536476181592,
-     "contrast_sign": 0.9413680781758957,
+     "accepted": true,
+     "a2_score": 0.7032057454282781,
+     "rho_all": 0.7032057454282781,
+     "rho_regime": 0.3957601993809359,
+     "auroc_all": 0.8267043154652386,
+     "contrast_sign": 0.9486301369863014,
      "rounds": 3,
-     "accepted_in_round": null,
+     "accepted_in_round": 1,
      "program": {
       "op": "sum",
       "args": [
@@ -400,10 +346,10 @@
      "name": "Pinned in opponent's home",
      "summary": "Your checkers pinned on points 19-24.",
      "accepted": false,
-     "a2_score": 0.8214078538372265,
-     "rho_all": 0.8214078538372265,
-     "rho_regime": 0.7766026116693469,
-     "auroc_all": 0.9295972649915828,
+     "a2_score": 0.8138820757404185,
+     "rho_all": 0.8138820757404185,
+     "rho_regime": 0.7653159253784664,
+     "auroc_all": 0.9275140199751847,
      "contrast_sign": 0.0,
      "rounds": 3,
      "accepted_in_round": null,
@@ -431,11 +377,11 @@
      "name": "Net pin advantage",
      "summary": "Your pins minus the opponent's pins on you, especially near your start.",
      "accepted": true,
-     "a2_score": 0.8137247804240552,
-     "rho_all": 0.8137247804240552,
-     "rho_regime": 0.7029103086576045,
-     "auroc_all": 0.8913516406294857,
-     "contrast_sign": 0.9023569023569024,
+     "a2_score": 0.8058205484293154,
+     "rho_all": 0.8058205484293154,
+     "rho_regime": 0.644131237036469,
+     "auroc_all": 0.8915357196789314,
+     "contrast_sign": 0.8842105263157894,
      "rounds": 1,
      "accepted_in_round": 1,
      "program": {
@@ -491,11 +437,11 @@
      "name": "Early-game slot risk",
      "summary": "Blot shots outside home, scaled by how many checkers you still have back.",
      "accepted": false,
-     "a2_score": 0.5815137759288974,
-     "rho_all": 0.5334580805627939,
-     "rho_regime": 0.5815137759288974,
-     "auroc_all": 0.792284316116922,
-     "contrast_sign": 0.9316546762589928,
+     "a2_score": 0.6005834155109108,
+     "rho_all": 0.5538439716088503,
+     "rho_regime": 0.6005834155109108,
+     "auroc_all": 0.8078225808293268,
+     "contrast_sign": 0.933579335793358,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -553,11 +499,11 @@
      "name": "Opponent pin pressure, shot-weighted",
      "summary": "Trapped checkers weighted by depth plus the summed shots on each of your blots.",
      "accepted": true,
-     "a2_score": 0.8090913201086214,
-     "rho_all": 0.8090913201086214,
-     "rho_regime": 0.7329752720798716,
-     "auroc_all": 0.9228758578454143,
-     "contrast_sign": 0.936231884057971,
+     "a2_score": 0.7880359454196812,
+     "rho_all": 0.7880359454196812,
+     "rho_regime": 0.6611318415332945,
+     "auroc_all": 0.9174594673947581,
+     "contrast_sign": 0.9279538904899135,
      "rounds": 2,
      "accepted_in_round": 2,
      "program": {
@@ -638,11 +584,11 @@
      "name": "Home pin backed by stack",
      "summary": "Deep home pins weighted by your checkers on them, minus pins in 7-9",
      "accepted": true,
-     "a2_score": 0.7557745623467199,
-     "rho_all": 0.7557745623467199,
-     "rho_regime": 0.7185995130512122,
-     "auroc_all": 0.9533785831263227,
-     "contrast_sign": 0.83,
+     "a2_score": 0.7565253945762727,
+     "rho_all": 0.7565253945762727,
+     "rho_regime": 0.7216974312417114,
+     "auroc_all": 0.9492725312500288,
+     "contrast_sign": 0.845,
      "rounds": 2,
      "accepted_in_round": 2,
      "program": {
@@ -763,10 +709,10 @@
      "name": "Trapped share of your army",
      "summary": "Fraction of your checkers that are pinned rather than free.",
      "accepted": false,
-     "a2_score": 0.6053104365059526,
-     "rho_all": 0.5650040630081852,
-     "rho_regime": 0.6053104365059526,
-     "auroc_all": 0.7528643882198067,
+     "a2_score": 0.6294435170842227,
+     "rho_all": 0.5797376742225162,
+     "rho_regime": 0.6294435170842227,
+     "auroc_all": 0.7614959329394374,
      "contrast_sign": 0.0,
      "rounds": 3,
      "accepted_in_round": null,
@@ -805,10 +751,10 @@
      "name": "Scattered rear under enemy pins",
      "summary": "Your occupied points on 19-21 plus pinned back checkers, counted only while the opponent holds at least one pin.",
      "accepted": false,
-     "a2_score": 0.568986267997824,
-     "rho_all": 0.568986267997824,
-     "rho_regime": 0.48955173580910666,
-     "auroc_all": 0.8455227730860105,
+     "a2_score": 0.5541171596140737,
+     "rho_all": 0.5541171596140737,
+     "rho_regime": 0.4735519434071197,
+     "auroc_all": 0.8408979479330166,
      "contrast_sign": 0.24,
      "rounds": 3,
      "accepted_in_round": null,
@@ -889,11 +835,11 @@
      "name": "Loose blots versus fragile pins",
      "summary": "Number of your blots times number of lone-checker opponent pins",
      "accepted": false,
-     "a2_score": 0.28912754551824105,
-     "rho_all": 0.19694326493956027,
-     "rho_regime": 0.28912754551824105,
-     "auroc_all": 0.6000776253195041,
-     "contrast_sign": 0.4872881355932203,
+     "a2_score": 0.3274876535989492,
+     "rho_all": 0.22027114779766116,
+     "rho_regime": 0.3274876535989492,
+     "auroc_all": 0.6131275000945869,
+     "contrast_sign": 0.5045454545454545,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -946,11 +892,11 @@
      "name": "Opponent frozen in your home",
      "summary": "Opponent checkers pinned in your home with few opponent checkers free.",
      "accepted": false,
-     "a2_score": 0.6599112651555875,
-     "rho_all": 0.6599112651555875,
-     "rho_regime": 0.365906427727784,
-     "auroc_all": 0.8894771002470362,
-     "contrast_sign": 0.485,
+     "a2_score": 0.6600394545878044,
+     "rho_all": 0.6600394545878044,
+     "rho_regime": 0.3687742674441943,
+     "auroc_all": 0.8907169063996997,
+     "contrast_sign": 0.435,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -997,11 +943,11 @@
      "name": "Pin next to opponent's start",
      "summary": "Pin on your 2-point (and other deep home pins) plus the share of opponent checkers pinned",
      "accepted": false,
-     "a2_score": 0.6644076645956327,
-     "rho_all": 0.5790491345427401,
-     "rho_regime": 0.6644076645956327,
-     "auroc_all": 0.8916248240986989,
-     "contrast_sign": 0.785,
+     "a2_score": 0.6804773918571331,
+     "rho_all": 0.5879089141939209,
+     "rho_regime": 0.6804773918571331,
+     "auroc_all": 0.8988479874616457,
+     "contrast_sign": 0.78,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1093,14 +1039,14 @@
      "unit": 27,
      "name": "Deep pins far from home",
      "summary": "Pins weighted by how far the pinned checker is from the opponent's home.",
-     "accepted": true,
-     "a2_score": 0.6072086816420899,
-     "rho_all": 0.6072086816420899,
-     "rho_regime": 0.5755387073826654,
-     "auroc_all": 0.8610675273390372,
-     "contrast_sign": 0.875,
+     "accepted": false,
+     "a2_score": 0.5998956820712681,
+     "rho_all": 0.5998956820712681,
+     "rho_regime": 0.5128722129950158,
+     "auroc_all": 0.8637129621379055,
+     "contrast_sign": 0.77,
      "rounds": 1,
-     "accepted_in_round": 1,
+     "accepted_in_round": null,
      "program": {
       "op": "sum",
       "args": [
@@ -1130,11 +1076,11 @@
      "name": "Pinned straggler behind finished army",
      "summary": "Home pin gate times the opponent's army already gathered in its home, plus pin stack.",
      "accepted": false,
-     "a2_score": 0.6372825075988263,
-     "rho_all": 0.6057183559345422,
-     "rho_regime": 0.6372825075988263,
-     "auroc_all": 0.897404273472098,
-     "contrast_sign": 0.57,
+     "a2_score": 0.6336146719507888,
+     "rho_all": 0.6030813885781717,
+     "rho_regime": 0.6336146719507888,
+     "auroc_all": 0.8952239597712134,
+     "contrast_sign": 0.565,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1245,11 +1191,11 @@
      "name": "Home pin with exposed outfield blots",
      "summary": "You hold a pin in your home board while leaving blots in the outfield that the opponent can pin.",
      "accepted": false,
-     "a2_score": 0.21623375108750773,
-     "rho_all": 0.1891257091946511,
-     "rho_regime": 0.21623375108750773,
-     "auroc_all": 0.7509633138812236,
-     "contrast_sign": 0.6865671641791045,
+     "a2_score": 0.2167597131060199,
+     "rho_all": 0.1886441429995282,
+     "rho_regime": 0.2167597131060199,
+     "auroc_all": 0.7500672999446559,
+     "contrast_sign": 0.6917293233082706,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1307,11 +1253,11 @@
      "name": "Safe advanced pin-holder, no shots",
      "summary": "Advanced rear, race lead and kept pins, minus the opponent's rolls to pin one of your blots.",
      "accepted": false,
-     "a2_score": 0.6095604598249208,
-     "rho_all": 0.5281935954428462,
-     "rho_regime": 0.6095604598249208,
-     "auroc_all": 0.9101484081690415,
-     "contrast_sign": 0.605,
+     "a2_score": 0.6713674948083829,
+     "rho_all": 0.5581287310434837,
+     "rho_regime": 0.6713674948083829,
+     "auroc_all": 0.9227479468782844,
+     "contrast_sign": 0.545,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1385,11 +1331,11 @@
      "name": "Pin held, nothing left behind",
      "summary": "Pin held times how advanced your rearmost checker is, plus the opponent's deep stack, minus blot shots.",
      "accepted": false,
-     "a2_score": 0.4679884562975481,
-     "rho_all": 0.460428542729262,
-     "rho_regime": 0.4679884562975481,
-     "auroc_all": 0.856895671981244,
-     "contrast_sign": 0.61,
+     "a2_score": 0.448112931008781,
+     "rho_all": 0.448112931008781,
+     "rho_regime": 0.4216174782514216,
+     "auroc_all": 0.8605632953679873,
+     "contrast_sign": 0.59,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1464,10 +1410,10 @@
     }
    ],
    "n_units": 20,
-   "accepted": 8,
-   "a2_units_ge_0.7": 6,
-   "mean_best_fidelity": 0.6313646106617653,
-   "median_contrast": 0.7974844236760125,
+   "accepted": 6,
+   "a2_units_ge_0.7": 7,
+   "mean_best_fidelity": 0.6346741049786695,
+   "median_contrast": 0.7308646616541353,
    "n_calls": 48,
    "n_hypotheses": 144,
    "program_errors": 0,
@@ -1485,11 +1431,11 @@
      "name": "Opponent pin mass edge",
      "summary": "Opponent's stack mass on pinning points minus your pinning mass.",
      "accepted": true,
-     "a2_score": 0.809783671366434,
-     "rho_all": 0.809783671366434,
-     "rho_regime": 0.6378060820723488,
-     "auroc_all": 0.9271147861064143,
-     "contrast_sign": 0.8388059701492537,
+     "a2_score": 0.8145940858442399,
+     "rho_all": 0.8145940858442399,
+     "rho_regime": 0.6161343731443976,
+     "auroc_all": 0.9317643632372374,
+     "contrast_sign": 0.8501742160278746,
      "rounds": 1,
      "accepted_in_round": 1,
      "program": {
@@ -1536,19 +1482,29 @@
     },
     {
      "unit": 106,
-     "name": "Exposed blots and opponent pin grip",
-     "summary": "Fires when your blots are exposed to shots and opponent has pinning checkers in its home board.",
-     "accepted": true,
-     "a2_score": 0.6442764626600417,
-     "rho_all": 0.6442764626600417,
-     "rho_regime": 0.5913481289808482,
-     "auroc_all": 0.830920005995067,
-     "contrast_sign": 0.9495548961424333,
+     "name": "Pin-trap danger and race loss",
+     "summary": "Fires when you have immediate blot shots, many pinned checkers in opp home, or opponent has borne off many.",
+     "accepted": false,
+     "a2_score": 0.6222161012214867,
+     "rho_all": 0.6222161012214867,
+     "rho_regime": 0.528492385780526,
+     "auroc_all": 0.8235191833245304,
+     "contrast_sign": 0.9341692789968652,
      "rounds": 2,
-     "accepted_in_round": 2,
+     "accepted_in_round": null,
      "program": {
       "op": "add",
       "args": [
+       {
+        "op": "rolls_hitting",
+        "side": "you",
+        "args": [
+         {
+          "op": "blot",
+          "side": "you"
+         }
+        ]
+       },
        {
         "op": "sum",
         "args": [
@@ -1556,12 +1512,21 @@
           "op": "mul",
           "args": [
            {
-            "op": "blot",
-            "side": "you"
+            "op": "add",
+            "args": [
+             {
+              "op": "trapped",
+              "side": "you"
+             },
+             {
+              "op": "trapped",
+              "side": "opp"
+             }
+            ]
            },
            {
-            "op": "shots",
-            "side": "you"
+            "op": "zone",
+            "name": "opp_home"
            }
           ]
          }
@@ -1571,22 +1536,8 @@
         "op": "mul",
         "args": [
          {
-          "op": "sum",
-          "args": [
-           {
-            "op": "mul",
-            "args": [
-             {
-              "op": "pinning",
-              "side": "opp"
-             },
-             {
-              "op": "zone",
-              "name": "opp_home"
-             }
-            ]
-           }
-          ]
+          "op": "borne_off",
+          "side": "opp"
          },
          2
         ]
@@ -1599,11 +1550,11 @@
      "name": "Advanced pinning with no back checkers",
      "summary": "Detects your pins minus your back checkers stuck in the opponent's home board.",
      "accepted": false,
-     "a2_score": 0.7521207864076255,
-     "rho_all": 0.7521207864076255,
-     "rho_regime": 0.6498031893007733,
-     "auroc_all": 0.8535954362000241,
-     "contrast_sign": 0.616822429906542,
+     "a2_score": 0.741908700695286,
+     "rho_all": 0.741908700695286,
+     "rho_regime": 0.6092330268744821,
+     "auroc_all": 0.8454980965524727,
+     "contrast_sign": 0.5530546623794212,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1644,10 +1595,10 @@
      "name": "Safe pinning with few own blots",
      "summary": "You pin opponent checkers with low counter-pinning exposure.",
      "accepted": true,
-     "a2_score": 0.6887551128340321,
-     "rho_all": 0.6887551128340321,
-     "rho_regime": 0.6792164597811331,
-     "auroc_all": 0.9207252754199623,
+     "a2_score": 0.6947177702976233,
+     "rho_all": 0.6947177702976233,
+     "rho_regime": 0.6854020916667283,
+     "auroc_all": 0.9252615306895372,
      "contrast_sign": 0.915,
      "rounds": 3,
      "accepted_in_round": 3,
@@ -1751,11 +1702,11 @@
      "name": "Pin wall on points 4-10",
      "summary": "You have a corridor of pins from deep home into your outer board.",
      "accepted": false,
-     "a2_score": 0.6653680632800218,
-     "rho_all": 0.6653680632800218,
-     "rho_regime": 0.4112401719177624,
-     "auroc_all": 0.7946891358152529,
-     "contrast_sign": 0.8892508143322475,
+     "a2_score": 0.6870566452807565,
+     "rho_all": 0.6870566452807565,
+     "rho_regime": 0.43600192442680646,
+     "auroc_all": 0.8097496525808588,
+     "contrast_sign": 0.8972602739726028,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1783,10 +1734,10 @@
      "name": "Opponent pins you in their home",
      "summary": "Your checker is trapped under an opponent pin in the opponent's home board (points 19-24).",
      "accepted": false,
-     "a2_score": 0.8214078538372265,
-     "rho_all": 0.8214078538372265,
-     "rho_regime": 0.7766026116693469,
-     "auroc_all": 0.9295972649915828,
+     "a2_score": 0.8138820757404185,
+     "rho_all": 0.8138820757404185,
+     "rho_regime": 0.7653159253784664,
+     "auroc_all": 0.9275140199751847,
      "contrast_sign": 0.0,
      "rounds": 3,
      "accepted_in_round": null,
@@ -1837,11 +1788,11 @@
      "name": "Pinning Mass",
      "summary": "Sums your checkers sitting on points where an opponent checker is pinned.",
      "accepted": true,
-     "a2_score": 0.7191100813580593,
-     "rho_all": 0.7191100813580593,
-     "rho_regime": 0.5493662823104111,
-     "auroc_all": 0.8368119733981233,
-     "contrast_sign": 0.8215488215488216,
+     "a2_score": 0.719064272969017,
+     "rho_all": 0.719064272969017,
+     "rho_regime": 0.48306499336314246,
+     "auroc_all": 0.8502009044347242,
+     "contrast_sign": 0.8175438596491228,
      "rounds": 1,
      "accepted_in_round": 1,
      "program": {
@@ -1868,11 +1819,11 @@
      "name": "Exposure plus 23 trap",
      "summary": "Unit combines general blot exposure with a bonus when your checker is pinned on 23.",
      "accepted": false,
-     "a2_score": 0.5905922730006404,
-     "rho_all": 0.5346650289022378,
-     "rho_regime": 0.5905922730006404,
-     "auroc_all": 0.7910415424276267,
-     "contrast_sign": 0.9388489208633094,
+     "a2_score": 0.6055856364447034,
+     "rho_all": 0.5523604510271076,
+     "rho_regime": 0.6055856364447034,
+     "auroc_all": 0.8059994120635345,
+     "contrast_sign": 0.9372693726937269,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -1929,11 +1880,11 @@
      "name": "Advanced pin pressure plus start",
      "summary": "Opponent pinning mass in points 13-21 minus your total pinning mass, plus start-checker presence.",
      "accepted": true,
-     "a2_score": 0.46567109232100573,
-     "rho_all": 0.46567109232100573,
-     "rho_regime": 0.15493614239614714,
-     "auroc_all": 0.9069213512600166,
-     "contrast_sign": 0.8347826086956521,
+     "a2_score": 0.4861633001359119,
+     "rho_all": 0.4861633001359119,
+     "rho_regime": 0.14809047783983825,
+     "auroc_all": 0.8921486820082267,
+     "contrast_sign": 0.8242074927953891,
      "rounds": 3,
      "accepted_in_round": 3,
      "program": {
@@ -2010,11 +1961,11 @@
      "name": "Enemy pins in your home board",
      "summary": "Counts opponent checkers you have pinned inside your 1-6 home board.",
      "accepted": false,
-     "a2_score": 0.6101827668639442,
-     "rho_all": 0.6101827668639442,
-     "rho_regime": 0.27474312634313625,
-     "auroc_all": 0.8576929613441978,
-     "contrast_sign": 0.415,
+     "a2_score": 0.6062850117265597,
+     "rho_all": 0.6062850117265597,
+     "rho_regime": 0.2536508278527116,
+     "auroc_all": 0.8518741530396055,
+     "contrast_sign": 0.445,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2041,10 +1992,10 @@
      "name": "Your pinned checkers",
      "summary": "Fires when the opponent has pinned several of your checkers.",
      "accepted": false,
-     "a2_score": 0.6053104365059526,
-     "rho_all": 0.5650040630081852,
-     "rho_regime": 0.6053104365059526,
-     "auroc_all": 0.7528643882198067,
+     "a2_score": 0.6294435170842227,
+     "rho_all": 0.5797376742225162,
+     "rho_regime": 0.6294435170842227,
+     "auroc_all": 0.7614959329394374,
      "contrast_sign": 0.0,
      "rounds": 3,
      "accepted_in_round": null,
@@ -2063,10 +2014,10 @@
      "name": "Trapped in opp home",
      "summary": "Your checkers pinned in the opponent's home board by opponent stacks.",
      "accepted": false,
-     "a2_score": 0.7337809681560561,
-     "rho_all": 0.7251041664440396,
-     "rho_regime": 0.7337809681560561,
-     "auroc_all": 0.9042223915315107,
+     "a2_score": 0.7050316859196379,
+     "rho_all": 0.7050229058817246,
+     "rho_regime": 0.7050316859196379,
+     "auroc_all": 0.8973471950717257,
      "contrast_sign": 0.0,
      "rounds": 3,
      "accepted_in_round": null,
@@ -2098,11 +2049,11 @@
      "name": "Pin imbalance with advanced checkers",
      "summary": "Unit fires when one side has multiple pinning points and the other side still has free checkers outside home, especially with exposed blots in opponent home.",
      "accepted": false,
-     "a2_score": 0.3863488609355743,
-     "rho_all": 0.21198720238953303,
-     "rho_regime": 0.3863488609355743,
-     "auroc_all": 0.6190304031724908,
-     "contrast_sign": 0.7161016949152542,
+     "a2_score": 0.44090679867799787,
+     "rho_all": 0.24971640215184362,
+     "rho_regime": 0.44090679867799787,
+     "auroc_all": 0.6424840222525727,
+     "contrast_sign": 0.740909090909091,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2276,11 +2227,11 @@
      "name": "Home pin stack mass",
      "summary": "Weights your home-board pins by the number of your checkers sitting on them.",
      "accepted": false,
-     "a2_score": 0.7306197097442009,
-     "rho_all": 0.7306197097442009,
-     "rho_regime": 0.5828147740030424,
-     "auroc_all": 0.9191659561487476,
-     "contrast_sign": 0.6,
+     "a2_score": 0.7243059074629011,
+     "rho_all": 0.7243059074629011,
+     "rho_regime": 0.5635688831434378,
+     "auroc_all": 0.9176795762089445,
+     "contrast_sign": 0.545,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2311,11 +2262,11 @@
      "name": "Pin stack margin over free opponents",
      "summary": "Counts your pinning force (points plus stack size) and subtracts opponent free checkers.",
      "accepted": true,
-     "a2_score": 0.6406194103690454,
-     "rho_all": 0.5654907281155579,
-     "rho_regime": 0.6406194103690454,
-     "auroc_all": 0.8884845532163854,
-     "contrast_sign": 0.85,
+     "a2_score": 0.6608381831672648,
+     "rho_all": 0.5748820469972181,
+     "rho_regime": 0.6608381831672648,
+     "auroc_all": 0.8960925354603237,
+     "contrast_sign": 0.855,
      "rounds": 2,
      "accepted_in_round": 2,
      "program": {
@@ -2370,11 +2321,11 @@
      "name": "Pinning dominance, own pins penalty",
      "summary": "You are pinning multiple opponent checkers in your home/outer while you yourself are not pinned and opponent has little active presence in the outer board.",
      "accepted": true,
-     "a2_score": 0.6831212389791009,
-     "rho_all": 0.6717575377359714,
-     "rho_regime": 0.6831212389791009,
-     "auroc_all": 0.9081747895870034,
-     "contrast_sign": 0.885,
+     "a2_score": 0.6693747965006901,
+     "rho_all": 0.6693747965006901,
+     "rho_regime": 0.6678333427703772,
+     "auroc_all": 0.9076206764814327,
+     "contrast_sign": 0.825,
      "rounds": 3,
      "accepted_in_round": 3,
      "program": {
@@ -2484,11 +2435,11 @@
      "name": "Distance-weighted pin mass",
      "summary": "Pinning mass weighted by how close the pin is to point 2.",
      "accepted": false,
-     "a2_score": 0.5610713352119358,
-     "rho_all": 0.5610713352119358,
-     "rho_regime": 0.5609839958741302,
-     "auroc_all": 0.893848235511327,
-     "contrast_sign": 0.735,
+     "a2_score": 0.5584281975439253,
+     "rho_all": 0.5584281975439253,
+     "rho_regime": 0.5577507480747962,
+     "auroc_all": 0.8913382106224383,
+     "contrast_sign": 0.72,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2541,11 +2492,11 @@
      "name": "Home pin + mid-board strongpoint",
      "summary": "You hold a 4-6 pin and opponent holds multiple mid-board points (7-18).",
      "accepted": false,
-     "a2_score": 0.26878430278349436,
-     "rho_all": 0.21879070018630734,
-     "rho_regime": 0.26878430278349436,
-     "auroc_all": 0.807880126557352,
-     "contrast_sign": 0.08208955223880597,
+     "a2_score": 0.2705135359825453,
+     "rho_all": 0.2196346326998402,
+     "rho_regime": 0.2705135359825453,
+     "auroc_all": 0.8087213647377116,
+     "contrast_sign": 0.07518796992481203,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2594,14 +2545,14 @@
     },
     {
      "unit": 86,
-     "name": "Escaped outer pinning wall",
-     "summary": "You have pinned several opponent checkers in the outer/opponent half, your rearmost checker has escaped, and your home board is clean.",
+     "name": "Home-bound trap and escape",
+     "summary": "Your rearmost checker is advanced, opponent has trapped checkers, and you have many checkers home while few remain back.",
      "accepted": false,
-     "a2_score": 0.5527500520723126,
-     "rho_all": 0.4988832706811085,
-     "rho_regime": 0.5527500520723126,
-     "auroc_all": 0.8882172145075741,
-     "contrast_sign": 0.585,
+     "a2_score": 0.5913258751906745,
+     "rho_all": 0.49677550510725066,
+     "rho_regime": 0.5913258751906745,
+     "auroc_all": 0.8764391723393254,
+     "contrast_sign": 0.55,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
@@ -2610,25 +2561,10 @@
        {
         "op": "mul",
         "args": [
-         2,
+         1,
          {
-          "op": "sum",
-          "args": [
-           {
-            "op": "mul",
-            "args": [
-             {
-              "op": "pinning",
-              "side": "you"
-             },
-             {
-              "op": "zone",
-              "from": 7,
-              "to": 18
-             }
-            ]
-           }
-          ]
+          "op": "rear",
+          "side": "you"
          }
         ]
        },
@@ -2650,27 +2586,7 @@
        {
         "op": "mul",
         "args": [
-         1.5,
-         {
-          "op": "max_prime",
-          "side": "you"
-         }
-        ]
-       },
-       {
-        "op": "mul",
-        "args": [
-         0.5,
-         {
-          "op": "rear",
-          "side": "you"
-         }
-        ]
-       },
-       {
-        "op": "mul",
-        "args": [
-         0.5,
+         1,
          {
           "op": "sum",
           "args": [
@@ -2683,7 +2599,7 @@
              },
              {
               "op": "zone",
-              "from": 4,
+              "from": 1,
               "to": 6
              }
             ]
@@ -2747,98 +2663,78 @@
     },
     {
      "unit": 20,
-     "name": "Opponent crunched on 22-24 with your pins",
-     "summary": "Opponent has most free checkers on 22-24 and at most a couple of free points elsewhere while you pin their other checkers.",
+     "name": "Weighted low pin race",
+     "summary": "Opponent 22-24 stack weighted by your low-point pins, scaled by opponent pips.",
      "accepted": false,
-     "a2_score": 0.43714974786898614,
-     "rho_all": 0.43714974786898614,
-     "rho_regime": 0.43191234333265477,
-     "auroc_all": 0.6830455774186164,
-     "contrast_sign": 0.365,
+     "a2_score": 0.4081424052251324,
+     "rho_all": 0.4081424052251324,
+     "rho_regime": 0.34386465036742697,
+     "auroc_all": 0.7955092546350577,
+     "contrast_sign": 0.405,
      "rounds": 3,
      "accepted_in_round": null,
      "program": {
-      "op": "mul",
+      "op": "div",
       "args": [
        {
-        "op": "sum",
+        "op": "mul",
         "args": [
          {
-          "op": "mul",
+          "op": "sum",
           "args": [
            {
-            "op": "sub",
+            "op": "mul",
             "args": [
              {
               "op": "checkers",
               "side": "opp"
              },
              {
-              "op": "trapped",
-              "side": "opp"
+              "op": "zone",
+              "from": 22,
+              "to": 24
              }
             ]
-           },
+           }
+          ]
+         },
+         {
+          "op": "sum",
+          "args": [
            {
-            "op": "zone",
-            "from": 22,
-            "to": 24
+            "op": "mul",
+            "args": [
+             {
+              "op": "pinning",
+              "side": "you"
+             },
+             {
+              "op": "sub",
+              "args": [
+               25,
+               {
+                "op": "point"
+               }
+              ]
+             }
+            ]
            }
           ]
          }
         ]
        },
        {
-        "op": "sum",
-        "args": [
-         {
-          "op": "pinning",
-          "side": "you"
-         }
-        ]
-       },
-       {
         "op": "max2",
         "args": [
-         0,
+         1,
          {
           "op": "sub",
           "args": [
-           1,
            {
-            "op": "div",
-            "args": [
-             {
-              "op": "count",
-              "args": [
-               {
-                "op": "mul",
-                "args": [
-                 {
-                  "op": "sub",
-                  "args": [
-                   {
-                    "op": "checkers",
-                    "side": "opp"
-                   },
-                   {
-                    "op": "trapped",
-                    "side": "opp"
-                   }
-                  ]
-                 },
-                 {
-                  "op": "zone",
-                  "from": 1,
-                  "to": 21
-                 }
-                ]
-               }
-              ]
-             },
-             3
-            ]
-           }
+            "op": "pips",
+            "side": "opp"
+           },
+           30
           ]
          }
         ]
@@ -2848,10 +2744,10 @@
     }
    ],
    "n_units": 20,
-   "accepted": 7,
+   "accepted": 6,
    "a2_units_ge_0.7": 6,
-   "mean_best_fidelity": 0.6183412113277845,
-   "median_contrast": 0.7255508474576271,
+   "mean_best_fidelity": 0.6224892251555498,
+   "median_contrast": 0.7304545454545455,
    "n_calls": 54,
    "n_hypotheses": 162,
    "program_errors": 0,
@@ -3163,16 +3059,16 @@
  },
  "A2": {
   "per_backend_units_ge_0.7": {
-   "claude": 6,
+   "claude": 7,
    "deepseek": 6,
    "apple": 0
   },
   "per_backend_accepted": {
-   "claude": 8,
-   "deepseek": 7,
+   "claude": 6,
+   "deepseek": 6,
    "apple": 0
   },
-  "pooled_units_ge_0.7": 8,
+  "pooled_units_ge_0.7": 9,
   "target": 8,
   "pass": true
  },

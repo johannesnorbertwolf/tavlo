@@ -408,5 +408,6 @@ extension AnalysisService {
     /// background as it is played (`RootView` attaches each session), the review and the
     /// drill read its jobs, and landed results go into the game log (finished games) or
     /// the autosave (the game in progress).
-    @MainActor static let app = AnalysisService(gameLog: .default(), saveStore: .default())
+    @MainActor static let app = AnalysisService(gameLog: .default(), saveStore: .default(),
+                                                explainMistakes: true)
 }

@@ -1,0 +1,263 @@
+import Foundation
+
+/// Deterministic narration of an `ExplanationPacket` (the "templates" narrator of the
+/// design, §6): every sentence states one computed fact, so it is correct by
+/// construction and works offline in all five app languages. Concept names come from
+/// the vocabulary. Notation tokens and numbers stay in Western digits (as in the app).
+public enum ExplanationText {
+    public struct Rendered: Equatable, Sendable {
+        public let headline: String
+        public let sentences: [String]
+        public var body: String { sentences.joined(separator: " ") }
+    }
+
+    public static let languages = ["en", "de", "nl", "el", "fa"]
+
+    /// Render `packet` in `language` ("en", "de", "nl", "el", "fa"; anything else → English).
+    public static func render(_ packet: ExplanationPacket, vocabulary: ExplainerVocabulary,
+                              language: String) -> Rendered {
+        let lang = languages.contains(language) ? language : "en"
+        let t = table[lang]!
+        func pp(_ x: Double) -> String { num(abs(x), 1, lang) }
+        func f(_ key: String, _ args: [String: String]) -> String {
+            var s = t[key] ?? table["en"]![key]!
+            for (k, v) in args { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
+            return s
+        }
+        var out: [String] = []
+        let gap = packet.displayGapPP
+        out.append(f("gap", ["best": packet.bestText, "played": packet.playedText, "pp": pp(gap)]))
+        if let s = packet.segments.first, abs(s.pp) >= 0.5 {
+            out.append(f(s.played ? "segPlayed" : "segBest", ["part": part(s), "pp": pp(s.pp)]))
+        }
+        for r in packet.reasons.prefix(2) {
+            guard let c = vocabulary.concepts.first(where: { $0.id == r.concept }) else { continue }
+            out.append(f(r.pp >= 0 ? "reasonBest" : "reasonPlayed", ["name": c.name(lang), "pp": pp(r.pp)]))
+        }
+        if let k = packet.rolls.first {
+            out.append(f("roll_" + k.kind, ["a": "\(k.played)", "b": "\(k.best)", "p": "\(k.point ?? 0)"]))
+        }
+        if let e = packet.events.first, let phrase = eventPhrase(e.event, lang) {
+            let what = phrase.what.prefix(1).uppercased() + phrase.what.dropFirst()
+            out.append(f(phrase.rounds == 1 ? "event_one" : "event", ["What": what, "r": "\(phrase.rounds)",
+                                   "a": num(e.played * 100, 0, lang), "b": num(e.best * 100, 0, lang)]))
+        }
+        if let e = packet.edit {
+            out.append(f("edit", ["from": "\(e.from)", "to": "\(e.to)", "r": num(e.recovers * 100, 0, lang)]))
+        }
+        return Rendered(headline: f("headline", ["best": packet.bestText, "pp": pp(gap)]), sentences: out)
+    }
+
+    static func part(_ s: ExplanationPacket.Segment) -> String {
+        "\(s.from)/\(s.to == 0 ? "off" : "\(s.to)")"
+    }
+
+    static func num(_ x: Double, _ decimals: Int, _ lang: String) -> String {
+        let s = String(format: "%.\(decimals)f", x)
+        return (lang == "de" || lang == "nl" || lang == "el") ? s.replacingOccurrences(of: ".", with: ",") : s
+    }
+
+    /// The event key → (localized "what happens", rounds = plies / 2).
+    static func eventPhrase(_ key: String, _ lang: String) -> (what: String, rounds: Int)? {
+        let parts = key.split(separator: "@")
+        guard parts.count == 2, let plies = Int(parts[1]) else { return nil }
+        let name = String(parts[0])
+        let ev = events[lang] ?? events["en"]!
+        let rounds = max(1, plies / 2)
+        if name == "race_reached" { return ev["race_reached"].map { ($0, rounds) } }
+        let side = name.hasPrefix("you_") ? "you" : "opp"
+        let base = String(name.dropFirst(side.count + 1))
+        guard let what = ev["\(side).\(base)"] ?? events["en"]!["\(side).\(base)"] else { return nil }
+        return (what, rounds)
+    }
+
+    // MARK: Sentence templates
+
+    static let table: [String: [String: String]] = [
+        "en": [
+            "headline": "{best} is better by {pp} points",
+            "gap": "The best move {best} wins {pp} percentage points more than {played}.",
+            "segPlayed": "The costly part of your move is {part} ({pp} points).",
+            "segBest": "The key part of the best move is {part} ({pp} points).",
+            "reasonBest": "{name}: this favours the best move ({pp} points).",
+            "reasonPlayed": "{name}: this speaks for your move ({pp} points), but the rest outweighs it.",
+            "roll_pin": "After your move the opponent pins one of your checkers with {a} of 36 rolls, after the best move with {b}.",
+            "roll_pinOn": "After your move the opponent pins your checker on your {p}-point with {a} of 36 rolls, after the best move with {b}.",
+            "roll_pass": "After your move the opponent cannot move with {a} of 36 rolls, after the best move with {b}.",
+            "roll_point": "After your move the opponent makes a new point with {a} of 36 rolls, after the best move with {b}.",
+            "roll_win": "After your move the opponent wins at once with {a} of 36 rolls, after the best move with {b}.",
+            "event": "{What} (within {r} rounds): {a}% after your move, {b}% after the best move, in simulated games.",
+            "event_one": "{What} (on the next turn): {a}% after your move, {b}% after the best move, in simulated games.",
+            "edit": "With your checker on {to} instead of {from}, your move would recover {r}% of the difference.",
+        ],
+        "de": [
+            "headline": "{best} ist um {pp} Punkte besser",
+            "gap": "Der beste Zug {best} gewinnt {pp} Prozentpunkte mehr als {played}.",
+            "segPlayed": "Der teure Teil deines Zuges ist {part} ({pp} Punkte).",
+            "segBest": "Der entscheidende Teil des besten Zuges ist {part} ({pp} Punkte).",
+            "reasonBest": "{name}: Das spricht für den besten Zug ({pp} Punkte).",
+            "reasonPlayed": "{name}: Das spricht für deinen Zug ({pp} Punkte), aber der Rest wiegt schwerer.",
+            "roll_pin": "Nach deinem Zug setzt der Gegner mit {a} von 36 Würfen einen deiner Steine fest, nach dem besten Zug mit {b}.",
+            "roll_pinOn": "Nach deinem Zug setzt der Gegner deinen Stein auf deinem {p}er-Feld mit {a} von 36 Würfen fest, nach dem besten Zug mit {b}.",
+            "roll_pass": "Nach deinem Zug kann der Gegner mit {a} von 36 Würfen nicht ziehen, nach dem besten Zug mit {b}.",
+            "roll_point": "Nach deinem Zug baut der Gegner mit {a} von 36 Würfen ein neues Feld, nach dem besten Zug mit {b}.",
+            "roll_win": "Nach deinem Zug gewinnt der Gegner sofort mit {a} von 36 Würfen, nach dem besten Zug mit {b}.",
+            "event": "{What} (innerhalb von {r} Runden): {a} % nach deinem Zug, {b} % nach dem besten Zug, in simulierten Partien.",
+            "event_one": "{What} (im nächsten Zug): {a} % nach deinem Zug, {b} % nach dem besten Zug, in simulierten Partien.",
+            "edit": "Mit deinem Stein auf {to} statt auf {from} würde dein Zug {r} % des Unterschieds aufholen.",
+        ],
+        "nl": [
+            "headline": "{best} is {pp} punten beter",
+            "gap": "De beste zet {best} wint {pp} procentpunt meer dan {played}.",
+            "segPlayed": "Het dure deel van je zet is {part} ({pp} punten).",
+            "segBest": "Het beslissende deel van de beste zet is {part} ({pp} punten).",
+            "reasonBest": "{name}: dit pleit voor de beste zet ({pp} punten).",
+            "reasonPlayed": "{name}: dit pleit voor jouw zet ({pp} punten), maar de rest weegt zwaarder.",
+            "roll_pin": "Na jouw zet zet de tegenstander met {a} van de 36 worpen een steen van jou vast, na de beste zet met {b}.",
+            "roll_pinOn": "Na jouw zet zet de tegenstander je steen op jouw {p}-punt vast met {a} van de 36 worpen, na de beste zet met {b}.",
+            "roll_pass": "Na jouw zet kan de tegenstander met {a} van de 36 worpen niet spelen, na de beste zet met {b}.",
+            "roll_point": "Na jouw zet maakt de tegenstander met {a} van de 36 worpen een nieuw punt, na de beste zet met {b}.",
+            "roll_win": "Na jouw zet wint de tegenstander direct met {a} van de 36 worpen, na de beste zet met {b}.",
+            "event": "{What} (binnen {r} rondes): {a}% na jouw zet, {b}% na de beste zet, in gesimuleerde partijen.",
+            "event_one": "{What} (in de volgende beurt): {a}% na jouw zet, {b}% na de beste zet, in gesimuleerde partijen.",
+            "edit": "Met je steen op {to} in plaats van {from} zou je zet {r}% van het verschil goedmaken.",
+        ],
+        "el": [
+            "headline": "Η {best} είναι καλύτερη κατά {pp} μονάδες",
+            "gap": "Η καλύτερη κίνηση {best} κερδίζει {pp} ποσοστιαίες μονάδες περισσότερο από την {played}.",
+            "segPlayed": "Το ακριβό κομμάτι της κίνησής σου είναι το {part} ({pp} μονάδες).",
+            "segBest": "Το καθοριστικό κομμάτι της καλύτερης κίνησης είναι το {part} ({pp} μονάδες).",
+            "reasonBest": "{name}: αυτό ευνοεί την καλύτερη κίνηση ({pp} μονάδες).",
+            "reasonPlayed": "{name}: αυτό μιλά υπέρ της κίνησής σου ({pp} μονάδες), αλλά τα υπόλοιπα βαραίνουν περισσότερο.",
+            "roll_pin": "Μετά την κίνησή σου ο αντίπαλος πλακώνει ένα πούλι σου με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "roll_pinOn": "Μετά την κίνησή σου ο αντίπαλος πλακώνει το πούλι σου στη θέση {p} με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "roll_pass": "Μετά την κίνησή σου ο αντίπαλος δεν μπορεί να παίξει με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "roll_point": "Μετά την κίνησή σου ο αντίπαλος πιάνει νέα πόρτα με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "roll_win": "Μετά την κίνησή σου ο αντίπαλος κερδίζει αμέσως με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "event": "{What} (μέσα σε {r} γύρους): {a}% μετά την κίνησή σου, {b}% μετά την καλύτερη κίνηση, σε προσομοιωμένες παρτίδες.",
+            "event_one": "{What} (στον επόμενο γύρο): {a}% μετά την κίνησή σου, {b}% μετά την καλύτερη κίνηση, σε προσομοιωμένες παρτίδες.",
+            "edit": "Με το πούλι σου στη θέση {to} αντί για {from}, η κίνησή σου θα κέρδιζε πίσω το {r}% της διαφοράς.",
+        ],
+        "fa": [
+            "headline": "{best} به اندازهٔ {pp} واحد بهتر است",
+            "gap": "بهترین حرکت {best} به اندازهٔ {pp} واحد درصد بیشتر از {played} می‌برد.",
+            "segPlayed": "بخش پرهزینهٔ حرکت تو {part} است ({pp} واحد).",
+            "segBest": "بخش تعیین‌کنندهٔ بهترین حرکت {part} است ({pp} واحد).",
+            "reasonBest": "{name}: این به سود بهترین حرکت است ({pp} واحد).",
+            "reasonPlayed": "{name}: این به سود حرکت توست ({pp} واحد)، اما بقیه سنگین‌تر است.",
+            "roll_pin": "پس از حرکت تو حریف با {a} تاس از ۳۶ یکی از مهره‌هایت را حبس می‌کند، پس از بهترین حرکت با {b}.",
+            "roll_pinOn": "پس از حرکت تو حریف مهره‌ات را در خانهٔ {p} با {a} تاس از ۳۶ حبس می‌کند، پس از بهترین حرکت با {b}.",
+            "roll_pass": "پس از حرکت تو حریف با {a} تاس از ۳۶ نمی‌تواند حرکت کند، پس از بهترین حرکت با {b}.",
+            "roll_point": "پس از حرکت تو حریف با {a} تاس از ۳۶ خانهٔ تازه‌ای می‌بندد، پس از بهترین حرکت با {b}.",
+            "roll_win": "پس از حرکت تو حریف با {a} تاس از ۳۶ فوراً می‌برد، پس از بهترین حرکت با {b}.",
+            "event": "{What} (در {r} دور): {a}٪ پس از حرکت تو، {b}٪ پس از بهترین حرکت، در بازی‌های شبیه‌سازی‌شده.",
+            "event_one": "{What} (در نوبت بعد): {a}٪ پس از حرکت تو، {b}٪ پس از بهترین حرکت، در بازی‌های شبیه‌سازی‌شده.",
+            "edit": "اگر مهره‌ات به‌جای {from} روی {to} بود، حرکتت {r}٪ از اختلاف را جبران می‌کرد.",
+        ],
+    ]
+
+    // MARK: Event phrases ("<side>.<event>")
+
+    static let events: [String: [String: String]] = [
+        "en": [
+            "you.passes": "you cannot move", "opp.passes": "the opponent cannot move",
+            "you.forced_to_break_a_point": "you are forced to break a point", "opp.forced_to_break_a_point": "the opponent is forced to break a point",
+            "you.forced_to_leave_a_blot": "you are forced to leave a new lone checker", "opp.forced_to_leave_a_blot": "the opponent is forced to leave a new lone checker",
+            "you.pins_a_checker": "you pin a checker", "opp.pins_a_checker": "the opponent pins a checker",
+            "you.holds_2plus_pins": "you hold two or more pinned checkers at once", "opp.holds_2plus_pins": "the opponent holds two or more pinned checkers at once",
+            "you.gets_a_checker_pinned": "one of your checkers gets pinned", "opp.gets_a_checker_pinned": "one of the opponent's checkers gets pinned",
+            "you.frees_a_pinned_checker": "you free a pinned checker", "opp.frees_a_pinned_checker": "the opponent frees a pinned checker",
+            "you.has_all_start_checkers_moved": "you get all checkers off your start point", "opp.has_all_start_checkers_moved": "the opponent gets all checkers off its start point",
+            "you.down_to_last_start_checker": "you are down to your last checker on the start point", "opp.down_to_last_start_checker": "the opponent is down to its last checker on the start point",
+            "you.builds_4prime": "you build four points in a row", "opp.builds_4prime": "the opponent builds four points in a row",
+            "you.builds_5prime": "you build five points in a row", "opp.builds_5prime": "the opponent builds five points in a row",
+            "you.has_3plus_blots": "you have three or more lone checkers", "opp.has_3plus_blots": "the opponent has three or more lone checkers",
+            "you.makes_a_home_point": "you make a new point in your home board", "opp.makes_a_home_point": "the opponent makes a new point in its home board",
+            "you.bears_off_first_checker": "you bear off a first checker", "opp.bears_off_first_checker": "the opponent bears off a first checker",
+            "you.wins_by_startpin": "you win by pinning the start checker", "opp.wins_by_startpin": "the opponent wins by pinning your start checker",
+            "you.wins": "you win the game", "opp.wins": "the opponent wins the game",
+            "you.holds_a_pin_at_horizon": "you still hold a pinned checker", "opp.holds_a_pin_at_horizon": "the opponent still holds a pinned checker",
+            "race_reached": "the game becomes a pure race",
+        ],
+        "de": [
+            "you.passes": "du kannst nicht ziehen", "opp.passes": "der Gegner kann nicht ziehen",
+            "you.forced_to_break_a_point": "du musst ein Feld aufgeben", "opp.forced_to_break_a_point": "der Gegner muss ein Feld aufgeben",
+            "you.forced_to_leave_a_blot": "du musst einen neuen einzelnen Stein stehen lassen", "opp.forced_to_leave_a_blot": "der Gegner muss einen neuen einzelnen Stein stehen lassen",
+            "you.pins_a_checker": "du setzt einen Stein fest", "opp.pins_a_checker": "der Gegner setzt einen Stein fest",
+            "you.holds_2plus_pins": "du hältst zwei oder mehr Steine gleichzeitig festgesetzt", "opp.holds_2plus_pins": "der Gegner hält zwei oder mehr Steine gleichzeitig festgesetzt",
+            "you.gets_a_checker_pinned": "einer deiner Steine wird festgesetzt", "opp.gets_a_checker_pinned": "ein Stein des Gegners wird festgesetzt",
+            "you.frees_a_pinned_checker": "du befreist einen festgesetzten Stein", "opp.frees_a_pinned_checker": "der Gegner befreit einen festgesetzten Stein",
+            "you.has_all_start_checkers_moved": "du ziehst alle Steine von deinem Startfeld", "opp.has_all_start_checkers_moved": "der Gegner zieht alle Steine von seinem Startfeld",
+            "you.down_to_last_start_checker": "nur noch dein letzter Stein steht auf dem Startfeld", "opp.down_to_last_start_checker": "nur noch der letzte Stein des Gegners steht auf seinem Startfeld",
+            "you.builds_4prime": "du baust vier Felder in Folge", "opp.builds_4prime": "der Gegner baut vier Felder in Folge",
+            "you.builds_5prime": "du baust fünf Felder in Folge", "opp.builds_5prime": "der Gegner baut fünf Felder in Folge",
+            "you.has_3plus_blots": "du hast drei oder mehr einzelne Steine", "opp.has_3plus_blots": "der Gegner hat drei oder mehr einzelne Steine",
+            "you.makes_a_home_point": "du baust ein neues Feld im Heimfeld", "opp.makes_a_home_point": "der Gegner baut ein neues Feld in seinem Heimfeld",
+            "you.bears_off_first_checker": "du würfelst einen ersten Stein ab", "opp.bears_off_first_checker": "der Gegner würfelt einen ersten Stein ab",
+            "you.wins_by_startpin": "du gewinnst durch Festsetzen des Startsteins", "opp.wins_by_startpin": "der Gegner gewinnt durch Festsetzen deines Startsteins",
+            "you.wins": "du gewinnst die Partie", "opp.wins": "der Gegner gewinnt die Partie",
+            "you.holds_a_pin_at_horizon": "du hältst noch einen Stein festgesetzt", "opp.holds_a_pin_at_horizon": "der Gegner hält noch einen Stein festgesetzt",
+            "race_reached": "die Partie wird zum reinen Wettlauf",
+        ],
+        "nl": [
+            "you.passes": "je kunt niet spelen", "opp.passes": "de tegenstander kan niet spelen",
+            "you.forced_to_break_a_point": "je moet een punt opgeven", "opp.forced_to_break_a_point": "de tegenstander moet een punt opgeven",
+            "you.forced_to_leave_a_blot": "je moet een nieuwe losse steen laten staan", "opp.forced_to_leave_a_blot": "de tegenstander moet een nieuwe losse steen laten staan",
+            "you.pins_a_checker": "je zet een steen vast", "opp.pins_a_checker": "de tegenstander zet een steen vast",
+            "you.holds_2plus_pins": "je houdt twee of meer stenen tegelijk vast", "opp.holds_2plus_pins": "de tegenstander houdt twee of meer stenen tegelijk vast",
+            "you.gets_a_checker_pinned": "een steen van jou wordt vastgezet", "opp.gets_a_checker_pinned": "een steen van de tegenstander wordt vastgezet",
+            "you.frees_a_pinned_checker": "je bevrijdt een vastgezette steen", "opp.frees_a_pinned_checker": "de tegenstander bevrijdt een vastgezette steen",
+            "you.has_all_start_checkers_moved": "je haalt al je stenen van je startpunt", "opp.has_all_start_checkers_moved": "de tegenstander haalt al zijn stenen van zijn startpunt",
+            "you.down_to_last_start_checker": "alleen je laatste steen staat nog op het startpunt", "opp.down_to_last_start_checker": "alleen de laatste steen van de tegenstander staat nog op zijn startpunt",
+            "you.builds_4prime": "je bouwt vier punten op een rij", "opp.builds_4prime": "de tegenstander bouwt vier punten op een rij",
+            "you.builds_5prime": "je bouwt vijf punten op een rij", "opp.builds_5prime": "de tegenstander bouwt vijf punten op een rij",
+            "you.has_3plus_blots": "je hebt drie of meer losse stenen", "opp.has_3plus_blots": "de tegenstander heeft drie of meer losse stenen",
+            "you.makes_a_home_point": "je maakt een nieuw punt in je thuisbord", "opp.makes_a_home_point": "de tegenstander maakt een nieuw punt in zijn thuisbord",
+            "you.bears_off_first_checker": "je speelt een eerste steen uit", "opp.bears_off_first_checker": "de tegenstander speelt een eerste steen uit",
+            "you.wins_by_startpin": "je wint door de startsteen vast te zetten", "opp.wins_by_startpin": "de tegenstander wint door je startsteen vast te zetten",
+            "you.wins": "je wint de partij", "opp.wins": "de tegenstander wint de partij",
+            "you.holds_a_pin_at_horizon": "je houdt nog een steen vast", "opp.holds_a_pin_at_horizon": "de tegenstander houdt nog een steen vast",
+            "race_reached": "de partij wordt een pure race",
+        ],
+        "el": [
+            "you.passes": "δεν μπορείς να παίξεις", "opp.passes": "ο αντίπαλος δεν μπορεί να παίξει",
+            "you.forced_to_break_a_point": "αναγκάζεσαι να χαλάσεις μια πόρτα", "opp.forced_to_break_a_point": "ο αντίπαλος αναγκάζεται να χαλάσει μια πόρτα",
+            "you.forced_to_leave_a_blot": "αναγκάζεσαι να αφήσεις νέο μοναχό πούλι", "opp.forced_to_leave_a_blot": "ο αντίπαλος αναγκάζεται να αφήσει νέο μοναχό πούλι",
+            "you.pins_a_checker": "πλακώνεις ένα πούλι", "opp.pins_a_checker": "ο αντίπαλος πλακώνει ένα πούλι",
+            "you.holds_2plus_pins": "κρατάς δύο ή περισσότερα πούλια πλακωμένα", "opp.holds_2plus_pins": "ο αντίπαλος κρατά δύο ή περισσότερα πούλια πλακωμένα",
+            "you.gets_a_checker_pinned": "πλακώνεται ένα πούλι σου", "opp.gets_a_checker_pinned": "πλακώνεται ένα πούλι του αντιπάλου",
+            "you.frees_a_pinned_checker": "ελευθερώνεις ένα πλακωμένο πούλι", "opp.frees_a_pinned_checker": "ο αντίπαλος ελευθερώνει ένα πλακωμένο πούλι",
+            "you.has_all_start_checkers_moved": "βγάζεις όλα τα πούλια από την αρχική σου θέση", "opp.has_all_start_checkers_moved": "ο αντίπαλος βγάζει όλα τα πούλια από την αρχική του θέση",
+            "you.down_to_last_start_checker": "σου μένει μόνο η μάνα στην αρχική θέση", "opp.down_to_last_start_checker": "στον αντίπαλο μένει μόνο η μάνα στην αρχική θέση",
+            "you.builds_4prime": "πιάνεις τέσσερις πόρτες στη σειρά", "opp.builds_4prime": "ο αντίπαλος πιάνει τέσσερις πόρτες στη σειρά",
+            "you.builds_5prime": "πιάνεις πέντε πόρτες στη σειρά", "opp.builds_5prime": "ο αντίπαλος πιάνει πέντε πόρτες στη σειρά",
+            "you.has_3plus_blots": "έχεις τρία ή περισσότερα μοναχά πούλια", "opp.has_3plus_blots": "ο αντίπαλος έχει τρία ή περισσότερα μοναχά πούλια",
+            "you.makes_a_home_point": "πιάνεις νέα πόρτα στο σπίτι σου", "opp.makes_a_home_point": "ο αντίπαλος πιάνει νέα πόρτα στο σπίτι του",
+            "you.bears_off_first_checker": "μαζεύεις το πρώτο πούλι", "opp.bears_off_first_checker": "ο αντίπαλος μαζεύει το πρώτο πούλι",
+            "you.wins_by_startpin": "κερδίζεις πλακώνοντας τη μάνα", "opp.wins_by_startpin": "ο αντίπαλος κερδίζει πλακώνοντας τη μάνα σου",
+            "you.wins": "κερδίζεις την παρτίδα", "opp.wins": "ο αντίπαλος κερδίζει την παρτίδα",
+            "you.holds_a_pin_at_horizon": "κρατάς ακόμη ένα πούλι πλακωμένο", "opp.holds_a_pin_at_horizon": "ο αντίπαλος κρατά ακόμη ένα πούλι πλακωμένο",
+            "race_reached": "η παρτίδα γίνεται καθαρό τρέξιμο",
+        ],
+        "fa": [
+            "you.passes": "تو نمی‌توانی حرکت کنی", "opp.passes": "حریف نمی‌تواند حرکت کند",
+            "you.forced_to_break_a_point": "مجبور می‌شوی خانه‌ای را باز کنی", "opp.forced_to_break_a_point": "حریف مجبور می‌شود خانه‌ای را باز کند",
+            "you.forced_to_leave_a_blot": "مجبور می‌شوی مهرهٔ تنهای تازه‌ای بگذاری", "opp.forced_to_leave_a_blot": "حریف مجبور می‌شود مهرهٔ تنهای تازه‌ای بگذارد",
+            "you.pins_a_checker": "تو مهره‌ای را حبس می‌کنی", "opp.pins_a_checker": "حریف مهره‌ای را حبس می‌کند",
+            "you.holds_2plus_pins": "تو هم‌زمان دو مهره یا بیشتر را حبس نگه می‌داری", "opp.holds_2plus_pins": "حریف هم‌زمان دو مهره یا بیشتر را حبس نگه می‌دارد",
+            "you.gets_a_checker_pinned": "یکی از مهره‌هایت حبس می‌شود", "opp.gets_a_checker_pinned": "یکی از مهره‌های حریف حبس می‌شود",
+            "you.frees_a_pinned_checker": "مهرهٔ حبس‌شده‌ای را آزاد می‌کنی", "opp.frees_a_pinned_checker": "حریف مهرهٔ حبس‌شده‌ای را آزاد می‌کند",
+            "you.has_all_start_checkers_moved": "همهٔ مهره‌هایت را از خانهٔ شروع بیرون می‌بری", "opp.has_all_start_checkers_moved": "حریف همهٔ مهره‌هایش را از خانهٔ شروع بیرون می‌برد",
+            "you.down_to_last_start_checker": "فقط آخرین مهره‌ات در خانهٔ شروع می‌ماند", "opp.down_to_last_start_checker": "فقط آخرین مهرهٔ حریف در خانهٔ شروعش می‌ماند",
+            "you.builds_4prime": "چهار خانهٔ پشت‌سرهم می‌بندی", "opp.builds_4prime": "حریف چهار خانهٔ پشت‌سرهم می‌بندد",
+            "you.builds_5prime": "پنج خانهٔ پشت‌سرهم می‌بندی", "opp.builds_5prime": "حریف پنج خانهٔ پشت‌سرهم می‌بندد",
+            "you.has_3plus_blots": "سه مهرهٔ تنها یا بیشتر داری", "opp.has_3plus_blots": "حریف سه مهرهٔ تنها یا بیشتر دارد",
+            "you.makes_a_home_point": "خانهٔ تازه‌ای در منطقهٔ خودی می‌بندی", "opp.makes_a_home_point": "حریف خانهٔ تازه‌ای در منطقهٔ خودی‌اش می‌بندد",
+            "you.bears_off_first_checker": "اولین مهره را بیرون می‌بری", "opp.bears_off_first_checker": "حریف اولین مهره را بیرون می‌برد",
+            "you.wins_by_startpin": "با حبس مهرهٔ مادر می‌بری", "opp.wins_by_startpin": "حریف با حبس مهرهٔ مادر تو می‌برد",
+            "you.wins": "بازی را می‌بری", "opp.wins": "حریف بازی را می‌برد",
+            "you.holds_a_pin_at_horizon": "هنوز مهره‌ای را حبس نگه داشته‌ای", "opp.holds_a_pin_at_horizon": "حریف هنوز مهره‌ای را حبس نگه داشته است",
+            "race_reached": "بازی به مسابقهٔ سرعت تبدیل می‌شود",
+        ],
+    ]
+}

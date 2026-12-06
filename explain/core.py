@@ -170,6 +170,12 @@ class Pos:
             elif self.op_n[p]:
                 b.set_point(i, -you, int(self.op_n[p]), pinned=bool(self.me_pinned[p]))
         b.borne_off = {you: self.me_off, -you: self.op_off}
+        # the bear-off trays hold the borne-off checkers too (Black's slot 0, White's slot 25),
+        # as on a played board -- the encoder reads the trays
+        for c, k in ((you, self.me_off), (-you, self.op_off)):
+            slot = 0 if c == BLACK else 25
+            b.n[slot] = int(k)
+            b.color[slot] = c if k else 0
         return b
 
     def pips(self) -> Tuple[int, int]:

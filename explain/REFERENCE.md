@@ -22,11 +22,23 @@ repo root with `.venv/bin/python -m explain.<module>`; outputs land in
 Each driver is resumable: parts already on disk are skipped; naming/narration state files
 record every call.
 
+## On-device export (`export_device.py`)
+
+`.venv/bin/python -m explain.export_device` writes the app's explainer resources (weights
+"TXN1" binary, vocabulary JSON with `version` `plakoto-house-v1`, concept programs with
+bank aliases inlined, names/summaries from `vocab_i18n.json` — whose `en` name must equal
+the accepted hypothesis) and `ios/TavliEngine/Tests/TavliEngineTests/ExplainFixtures/
+explain_fixtures.json` (net activations/gradients, program values, 12 decisions end to
+end, rollout event vectors under fixed dice), all with the bear-off DB off. Details of the
+Swift side: `ios/REFERENCE.md` "Move explainer".
+
 ## Conventions
 
 - **Perspective.** "You" = the side that just moved. Afterstates are valued as `Agent` does:
   `v = 1 − net(encode(board, opponent on roll))`. Hidden activations are those of that
   same forward pass (the net sees the position from the opponent's side).
+- **Bear-off trays.** `Pos.to_board` fills the trays (Black's slot 0, White's 25) as on a
+  played board; the encoder reads them (a 2026-12-06 fix, see the E0 report §7).
 - **Coordinates.** `Pos` and the board language use YOUR path: your checkers run 24 → 1,
   home 1–6, start 24; the opponent starts on your 1 and runs 1 → 24. `to_you(i, you)` /
   `from_you`. `Pos.to_row()` = 98 int8: your free checkers[24], opponent's[24], your trapped[24],
