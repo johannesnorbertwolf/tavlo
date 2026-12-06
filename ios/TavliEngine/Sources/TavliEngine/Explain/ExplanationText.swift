@@ -26,9 +26,10 @@ public enum ExplanationText {
         }
         var out: [String] = []
         let gap = packet.displayGapPP
-        out.append(f("gap", ["best": packet.bestText, "played": packet.playedText, "pp": pp(gap)]))
+        let best = isolate(packet.bestText, lang), played = isolate(packet.playedText, lang)
+        out.append(f("gap", ["best": best, "played": played, "pp": pp(gap)]))
         if let s = packet.segments.first, abs(s.pp) >= 0.5 {
-            out.append(f(s.played ? "segPlayed" : "segBest", ["part": part(s), "pp": pp(s.pp)]))
+            out.append(f(s.played ? "segPlayed" : "segBest", ["part": isolate(part(s), lang), "pp": pp(s.pp)]))
         }
         for r in packet.reasons.prefix(2) {
             guard let c = vocabulary.concepts.first(where: { $0.id == r.concept }) else { continue }
@@ -45,7 +46,13 @@ public enum ExplanationText {
         if let e = packet.edit {
             out.append(f("edit", ["from": "\(e.from)", "to": "\(e.to)", "r": num(e.recovers * 100, 0, lang)]))
         }
-        return Rendered(headline: f("headline", ["best": packet.bestText, "pp": pp(gap)]), sentences: out)
+        return Rendered(headline: f("headline", ["best": best, "pp": pp(gap)]), sentences: out)
+    }
+
+    /// Wraps move notation in an LTR isolate under Persian (#185), so "13/7" keeps its
+    /// order inside right-to-left text; unchanged in the left-to-right languages.
+    static func isolate(_ s: String, _ lang: String) -> String {
+        lang == "fa" ? "\u{2066}" + s + "\u{2069}" : s
     }
 
     static func part(_ s: ExplanationPacket.Segment) -> String {

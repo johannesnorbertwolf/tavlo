@@ -1808,6 +1808,17 @@ seeds restore it. A deeper evaluation that changes the best move makes it stale 
 ply is explained again. Only `GameVariants.plakoto` without handicap (`MoveExplainer.supports`).
 Timing is logged (subsystem "tavlo", category "explain").
 
+**Drill hints (#327)** (`ExplanationHints.hints(packet, language:)`): `problems` = up to 3
+facts about the explained move only (its costliest part, the opponent's rolls that punish
+it where that is worse than the best move, one simulated consequence that is bad for the
+mover — event polarity by `eventPolarity`), never the best move's notation, parts, numbers
+or the edit; `nudges` = up to 2 directions ("look for a safer play", "is there a pin?",
+"think about building a wall", "hold on to your pins", "timing", "keep your checkers
+together", "don't let them build", "get off the start", "leave them stuck") ranked by how
+much the best move improves the underlying roll / event fact. `MoveExplainer.interactive`
+(100 pairs) and `with(settings:)` serve the drill's live explanations. Tested by
+`ExplanationHintsTests` (no solution leaks, every key in every language).
+
 **Parity** (`swift test --filter Explain`): net activations/values/gradients, 37 programs on
 160 positions, and 12 decisions end to end (values, IG, k70, roll groups and per-roll values,
 edits, segments, concept values, rollout event vectors under fixed dice).

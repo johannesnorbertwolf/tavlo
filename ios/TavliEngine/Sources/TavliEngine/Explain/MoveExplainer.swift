@@ -117,6 +117,15 @@ public final class MoveExplainer: @unchecked Sendable {
         return MoveExplainer(net: net, vocabulary: voc, settings: settings)
     }
 
+    /// The same net and vocabulary with other settings (the drill explains live with
+    /// fewer rollout pairs, so the answer comes in well under a second on a phone).
+    public func with(settings: Settings) -> MoveExplainer {
+        MoveExplainer(net: net, vocabulary: vocabulary, settings: settings)
+    }
+
+    /// Settings for explaining while the player waits (the drill, #327).
+    public static let interactive = Settings(rolloutPairs: 100)
+
     /// A copy whose every network batch calls `checkpoint` first (pause / cancel).
     public func throttled(by checkpoint: @escaping @Sendable () throws -> Void) -> MoveExplainer {
         MoveExplainer(net: net.throttled(by: checkpoint), vocabulary: vocabulary, settings: settings)
