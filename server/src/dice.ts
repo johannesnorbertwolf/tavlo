@@ -1,8 +1,9 @@
 // Server dice (#286, REFERENCE.md "Server dice"): fair rolls from the Workers crypto RNG,
-// and the shared slider's weighted bend — a port of the app's `HandicapDice` hybrid mode
-// with the #271 mirror (Swift `HandicapDice.hybridBeta` / `mirroredBeta` / `weightedFaces`,
-// Python `domain/handicap.py` `hybrid_beta` / `mirrored_turn_beta` / `weighted_faces`).
-// **Keep in sync**: `test/dice.test.ts` checks every hybrid row of the Python parity table
+// and the shared slider's weighted bend — a port of the app's `HandicapDice` fixed-gain mode
+// (the only weighted-dice mode since 2026-12-06) with the #271 mirror (Swift
+// `HandicapDice.gainBeta` / `mirroredBeta` / `weightedFaces`, Python `domain/handicap.py`
+// `gain_beta` / `mirrored_turn_beta` / `weighted_faces`).
+// **Keep in sync**: `test/dice.test.ts` checks every fixed-gain row of the Python parity table
 // (`test/data/weighted-dice-parity.json`, written by ios/scripts/make_weighted_dice_parity.py).
 
 import { type Color, ROLL_COUNT } from "./api";
@@ -17,11 +18,10 @@ export const ROLL_OUTCOMES: readonly (readonly [number, number])[] = (() => {
 /** Fair probability of each of the 21 rolls (doubles 1/36, the rest 2/36). */
 const FAIR = ROLL_OUTCOMES.map(([a, b]) => (a === b ? 1 : 2) / 36);
 
-/** Hybrid gain g per level 1…4 in win-chance pp (`WeightedDiceMode.hybrid.strengths`). */
-export const HYBRID_STRENGTHS = [0.1, 0.2, 0.35, 0.5] as const;
+/** Fixed gain g per level 1…4 in win-chance pp per roll (Python `GAIN_STEPS_PP`). */
+export const GAIN_STRENGTHS = [0.1, 0.2, 0.4, 0.7] as const;
 export const SIGMA_FLOOR = 0.01;
 export const GAIN_CAP = 3;
-export const HYBRID_KAPPA_MAX = 0.3;
 const BETA_SPAN = 50;
 const BISECTION_STEPS = 60;
 
@@ -32,11 +32,6 @@ export function spread(values: readonly number[]): { mu: number; sigma: number }
   let variance = 0;
   for (let i = 0; i < FAIR.length; i++) variance += FAIR[i]! * (values[i]! - mu) * (values[i]! - mu);
   return { mu, sigma: Math.sqrt(Math.max(variance, 0)) };
-}
-
-export function leanBeta(values: readonly number[], kappa: number, maxPoints = 1): number {
-  if (!(kappa > 0) || values.length !== ROLL_COUNT) return 0;
-  return kappa / Math.max(spread(values).sigma, SIGMA_FLOOR / maxPoints);
 }
 
 /** Fixed gain: the largest β ≥ 0 with E_q[v] − μ ≤ g and max q/p ≤ cap (bisection). */
@@ -63,15 +58,10 @@ export function gainBeta(values: readonly number[], gainPP: number, maxPoints = 
   return lo;
 }
 
-/** Hybrid: min(fixed gain's β, κ_max / max(σ, σ_floor)). */
-export function hybridBeta(values: readonly number[], gainPP: number, maxPoints = 1): number {
-  return Math.min(gainBeta(values, gainPP, maxPoints), leanBeta(values, HYBRID_KAPPA_MAX, maxPoints));
-}
-
 /** The favoured side's own β_t at `level` (1…4; 0 = fair). */
 export function turnBeta(values: readonly number[], level: number, maxPoints = 1): number {
-  const g = HYBRID_STRENGTHS[level - 1];
-  return g === undefined ? 0 : hybridBeta(values, g, maxPoints);
+  const g = GAIN_STRENGTHS[level - 1];
+  return g === undefined ? 0 : gainBeta(values, g, maxPoints);
 }
 
 /** The mirrored bend on the opponent's roll (#271): −β_t(−v) ≤ 0. */
@@ -164,7 +154,7 @@ export interface DrawnRoll {
 /**
  * Draws a roll. Fair slider → two independent fair faces (`values` ignored). Weighted
  * slider → `values` are required (the caller validated them) and the roll follows the
- * hybrid bend for `roller`, `weighted` = the slider level, `beta` = β_t.
+ * fixed-gain bend for `roller`, `weighted` = the slider level, `beta` = β_t.
  */
 export function drawRoll(
   whiteLevel: number,

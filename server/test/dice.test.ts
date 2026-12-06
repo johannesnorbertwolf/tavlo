@@ -1,4 +1,4 @@
-// Server dice (#286): the TypeScript port of the app's hybrid bend must match the Python
+// Server dice (#286): the TypeScript port of the app's fixed-gain bend must match the Python
 // reference row for row (test/data/weighted-dice-parity.json, written by
 // ios/scripts/make_weighted_dice_parity.py — the same table the Swift
 // WeightedDiceModesTests check), and the draws must have the right distributions.

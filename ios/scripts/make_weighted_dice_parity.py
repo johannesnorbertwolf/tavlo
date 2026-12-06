@@ -4,7 +4,7 @@ Keeps the table's four named float32-exact value vectors (steps, tense, quiet, f
 recomputes, per mode × level × max_points, from `domain/handicap.py`: the favoured side's own
 β_t (`turn_beta`) and the opponent's mirrored β_t (`mirrored_turn_beta`), each with the faces
 `weighted_faces` draws for the test's eight uniform pairs. Rewrites the block in place, and
-writes the hybrid rows (the one mode the server bends with, #286) as JSON for the server's
+writes the fixed-gain rows (the one mode the server bends with) as JSON for the server's
 TypeScript port (`server/test/data/weighted-dice-parity.json`, checked by
 `server/test/dice.test.ts`).
 
@@ -49,7 +49,7 @@ def main() -> None:
                     bm = mirrored_turn_beta(vals, kind, x, mp)
                     f = [weighted_faces(u1, u2, vals, b) for u1, u2 in uniforms]
                     fm = [weighted_faces(u1, u2, vals, bm) for u1, u2 in uniforms]
-                    if kind == "weighted_hybrid":
+                    if kind == "weighted_gain":
                         rows.append({"level": level, "maxPoints": mp, "beta": b, "faces": f,
                                      "mirroredBeta": bm, "mirroredFaces": fm})
                     fs = lambda faces: "[" + ", ".join(f"({a}, {c})" for a, c in faces) + "]"
@@ -62,7 +62,7 @@ def main() -> None:
     print(f"wrote {len(vectors)} vectors to {TEST}")
     SERVER_JSON.parent.mkdir(parents=True, exist_ok=True)
     SERVER_JSON.write_text(json.dumps(server, indent=1) + "\n")
-    print(f"wrote the hybrid rows to {SERVER_JSON}")
+    print(f"wrote the fixed-gain rows to {SERVER_JSON}")
 
 
 if __name__ == "__main__":
