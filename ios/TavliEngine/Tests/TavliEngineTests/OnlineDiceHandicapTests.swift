@@ -92,7 +92,7 @@ final class OnlineDiceHandicapTests: XCTestCase {
         return nil
     }
 
-    private func hybrid(_ level: Int) -> WeightedDice { WeightedDice(mode: .hybrid, level: level) }
+    private func hybrid(_ level: Int) -> WeightedDice { WeightedDice(mode: .fixedGain, level: level) }
 
     // MARK: - Fair by default, back-compatible wire
 

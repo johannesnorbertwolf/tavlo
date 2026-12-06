@@ -23,6 +23,10 @@ import Foundation
 ///   `HandicapDice.gainCap`× fair; σ < σ_floor → fair dice.
 /// - `hybrid`: min(fixed gain's β, κ_max / max(σ, σ_floor)).
 /// Mirrors the Python kinds `weighted_lean` / `weighted_gain` / `weighted_hybrid`.
+///
+/// **The app offers fixed gain only** (the user's decision, #282): `lean` and `hybrid` stay
+/// as engine/harness comparison kinds, but no setting, saved game or UI produces them — a
+/// `WeightedDice` decoded with any mode reads as `.fixedGain` at the same level.
 public enum WeightedDiceMode: String, Codable, CaseIterable, Sendable {
     case lean, fixedGain, hybrid
 
@@ -72,7 +76,7 @@ public struct WeightedDice: Codable, Hashable, Sendable {
 
     /// Strength levels per mode (Slight, Moderate, Strong, Very strong).
     public static let levels = 4
-    public static let off = WeightedDice(mode: .hybrid, level: 0)
+    public static let off = WeightedDice(mode: .fixedGain, level: 0)
 
     public init(mode: WeightedDiceMode, level: Int) {
         self.mode = mode
@@ -94,17 +98,17 @@ public struct WeightedDice: Codable, Hashable, Sendable {
         return l == 0 ? .off : WeightedDice(mode: mode, level: l)
     }
 
-    /// An old fixed-β setting (before #261, `HandicapItems.diceTilt`) as hybrid dice of a
+    /// An old fixed-β setting (before #261, `HandicapItems.diceTilt`) as fixed-gain dice of a
     /// comparable strength: the old β's first-order gain per game (≈ 13.5 pp per unit β,
-    /// E1) matched to the nearest hybrid level's total gain (+7 / +15 / +26 / +35 pp, mirrored
+    /// E1) matched to the nearest fixed-gain level's total gain (+7 / +15 / +30 / +51 pp, mirrored
     /// since #271). The old app steps β 0.3 / 0.6 / 1.2 / 2.0 become levels 1 / 1 / 2 / 3;
     /// β ≤ 0 is off.
     public static func migrating(beta: Double) -> WeightedDice {
         guard beta.isFinite, beta > 0 else { return .off }
         let gain = 13.5 * beta
-        let perLevel = WeightedDiceMode.hybrid.firstOrderGainPerGame
+        let perLevel = WeightedDiceMode.fixedGain.firstOrderGainPerGame
         let level = perLevel.indices.min { abs(perLevel[$0] - gain) < abs(perLevel[$1] - gain) }! + 1
-        return WeightedDice(mode: .hybrid, level: level)
+        return WeightedDice(mode: .fixedGain, level: level)
     }
 
     /// A rough log-odds shift for the favoured side, for `HandicapEstimator.favouredSide`
@@ -128,10 +132,11 @@ public struct WeightedDice: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey { case mode, level }
 
-    /// Tolerant: an unknown mode (a later build) reads as hybrid.
+    /// Tolerant, and fixed gain is the only mode (#282): whatever mode was saved — lean,
+    /// hybrid, unknown — reads as fixed gain at the same level.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        mode = (try? c.decodeIfPresent(WeightedDiceMode.self, forKey: .mode)) ?? .hybrid
+        mode = .fixedGain
         level = (try? c.decodeIfPresent(Int.self, forKey: .level)) ?? 0
     }
 }
@@ -203,7 +208,7 @@ public struct HandicapItems: Codable, Equatable, Hashable, Sendable {
 
     // Decode tolerantly: a missing key is "off" (a later version may add items, and a
     // version-1 setup has no tier-2 keys). An older build ignores the tier-2 keys.
-    // `diceTilt` is the pre-#261 fixed β: read (migrated to hybrid), never written.
+    // `diceTilt` is the pre-#261 fixed β: read (migrated to fixed gain), never written.
     private enum CodingKeys: String, CodingKey {
         case headStart, movesFirst, weightedDice, diceTilt, rerolls, hints, overshoot, safePoint, checkers, homeSize
     }
@@ -262,7 +267,7 @@ public struct HandicapSetup: Codable, Equatable, Hashable, Sendable {
     /// tier-2 items (overshoot, safe point, checkers, home size); a version-1 build ignores
     /// them and would replay such a game under the normal rules. Version 3 (#261) replaces the
     /// fixed-β `diceTilt` with `weightedDice` (mode + level); an older build reads such a side
-    /// as fair dice, and this build migrates an old `diceTilt` to hybrid dice
+    /// as fair dice, and this build migrates an old `diceTilt` to fixed-gain dice
     /// (`WeightedDice.migrating(beta:)`).
     public static let currentVersion = 3
 

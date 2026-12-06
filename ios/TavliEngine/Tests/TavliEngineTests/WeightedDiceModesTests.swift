@@ -249,11 +249,11 @@ final class WeightedDiceModesTests: XCTestCase {
     }
 
     func testSetupRoundTripsModeAndLevel() throws {
-        let s = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .lean, level: 3), rerolls: 1),
+        let s = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .fixedGain, level: 3), rerolls: 1),
                               black: HandicapItems(weightedDice: WeightedDice(mode: .fixedGain, level: 1)))
         let data = try JSONEncoder().encode(s)
         let json = String(decoding: data, as: UTF8.self)
-        XCTAssertTrue(json.contains(#""mode":"lean""#), json)
+        XCTAssertTrue(json.contains(#""mode":"fixedGain""#), json)
         XCTAssertFalse(json.contains("diceTilt"), "the old key is never written")
         XCTAssertEqual(try JSONDecoder().decode(HandicapSetup.self, from: data), s)
         XCTAssertEqual(s.version, 3)
@@ -262,28 +262,41 @@ final class WeightedDiceModesTests: XCTestCase {
         XCTAssertFalse(off.contains("weightedDice"), off)
     }
 
-    /// Pre-#261 setups carry a fixed β (`diceTilt`): they load as hybrid dice of a
+    /// Fixed gain is the app's only mode (#282): a setup saved with lean, hybrid or an unknown
+    /// mode loads as fixed gain at the same level.
+    func testSavedLeanHybridAndUnknownModesLoadAsFixedGain() throws {
+        for mode in ["lean", "hybrid", "fixedGain", "somethingNew"] {
+            let json = "{\"version\":3,\"white\":{\"weightedDice\":{\"mode\":\"" + mode + "\",\"level\":3}},\"black\":{}}"
+            let s = try JSONDecoder().decode(HandicapSetup.self, from: Data(json.utf8))
+            XCTAssertEqual(s.white.weightedDice.mode, .fixedGain, mode)
+            XCTAssertEqual(s.white.weightedDice.level, 3, mode)
+            XCTAssertEqual(s.white.weightedDice, WeightedDice(mode: .fixedGain, level: 3), mode)
+        }
+        XCTAssertEqual(WeightedDiceMode.fixedGain.strengths, [0.1, 0.2, 0.4, 0.7])
+    }
+
+    /// Pre-#261 setups carry a fixed β (`diceTilt`): they load as fixed-gain dice of a
     /// comparable strength (old app steps β 0.3 / 0.6 / 1.2 / 2.0 → levels 1 / 1 / 2 / 3).
-    func testOldBetaMigratesToHybrid() throws {
+    func testOldBetaMigratesToFixedGain() throws {
         let cases: [(Double, Int)] = [(0, 0), (0.3, 1), (0.6, 1), (1.2, 2), (2.0, 3), (8, 4), (-1, 0)]
         for (beta, level) in cases {
             let json = #"{"version":2,"white":{"diceTilt":\#(beta),"rerolls":1},"black":{}}"#
             let s = try JSONDecoder().decode(HandicapSetup.self, from: Data(json.utf8))
             let dice = s.white.weightedDice
             XCTAssertEqual(dice.level, level, "β \(beta)")
-            if level > 0 { XCTAssertEqual(dice.mode, .hybrid) }
+            if level > 0 { XCTAssertEqual(dice.mode, .fixedGain) }
             XCTAssertEqual(s.white.rerolls, 1)
             XCTAssertEqual(s.hasWeightedDice, level > 0)
         }
         // A whole old save (GameSave.handicap) loads with its dice migrated and tokens kept.
         let save = #"{"setup":{"version":2,"white":{},"black":{"diceTilt":1.2,"rerolls":2}},"rerollsLeft":{"white":0,"black":1},"hintsLeft":{"white":0,"black":0}}"#
         let state = try JSONDecoder().decode(HandicapGameState.self, from: Data(save.utf8))
-        XCTAssertEqual(state.setup.black.weightedDice, WeightedDice(mode: .hybrid, level: 2))
+        XCTAssertEqual(state.setup.black.weightedDice, WeightedDice(mode: .fixedGain, level: 2))
         XCTAssertEqual(state.rerollsLeft.black, 1)
         // Re-encoded, it is a version-3 file without the old key.
         let again = String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
         XCTAssertFalse(again.contains("diceTilt"))
-        XCTAssertTrue(again.contains(#""mode":"hybrid""#))
+        XCTAssertTrue(again.contains(#""mode":"fixedGain""#))
     }
 
     func testWeightedDiceAreNotInTheEstimate() {

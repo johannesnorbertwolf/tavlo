@@ -821,9 +821,9 @@ persistence, and reconnection are all "decode + replay", with no board state to 
 
 - **Shared weighted dice (#272): one two-sided slider, mirrored, either player changes it.** The
   only handicap online (head start, rerolls, hints, moves first and the rule changes stay offline).
-  - **Value:** `OnlineDiceHandicap { whiteLevel, rev, by }` = a **signed hybrid level relative to
-    White** (−4…+4; +n = White favoured at level n, 0 = fair; `WeightedDiceMode.hybrid`, no mode
-    picker online), `rev` (grows with every change), `by` (raw colour of the last changer). Each
+  - **Value:** `OnlineDiceHandicap { whiteLevel, rev, by }` = a **signed fixed-gain level relative to
+    White** (−4…+4; +n = White favoured at level n, 0 = fair; `WeightedDiceMode.fixedGain`, no mode
+    picker anywhere), `rev` (grows with every change), `by` (raw colour of the last changer). Each
     device reads it from its own side (`level(towards:)`: "favours you" / "favours <name>").
     Applied through the normal handicap plumbing: the session's setup gets the favoured side's
     `WeightedDice` (`GameSession.setSharedWeightedDice(favouring:dice:)`), so the #271 mirrored bend
@@ -1382,16 +1382,18 @@ variant's start alone). **Off path:** with no (or an inactive) setup nothing cha
 
 **Types.**
 - `HandicapItems` — one side: `headStart` (0…4 checkers 6 pips ahead), `movesFirst`,
-  `weightedDice` (#261: `WeightedDice` = `mode` lean / fixedGain / hybrid + `level` 0…4, 0 = off =
-  fair), `rerolls` (0…4 per game), `hints` (0…5 per game). Tolerant decode (missing = off),
+  `weightedDice` (#261: `WeightedDice` = `mode` + `level` 0…4, 0 = off = fair; **fixed gain is the
+  only mode the app uses, #282** — the lean / hybrid enum cases remain only as engine comparison
+  kinds), `rerolls` (0…4 per game), `hints` (0…5 per game). Tolerant decode (missing = off),
   `clamped`; `weightedDice` is written only when on. **Migration:** a pre-#261 `diceTilt` (fixed β)
-  decodes as hybrid dice of comparable strength (`WeightedDice.migrating(beta:)`: the old β's
-  first-order gain per game ≈ 13.5 pp × β matched to the nearest hybrid level, so the old app steps
+  decodes as fixed-gain dice of comparable strength (`WeightedDice.migrating(beta:)`: the old β's
+  first-order gain per game ≈ 13.5 pp × β matched to the nearest fixed-gain level, so the old app steps
   β 0.3 / 0.6 / 1.2 / 2.0 → levels 1 / 1 / 2 / 3) and is never written again.
 - `WeightedDice` — `mode` + `level`; every off value is equal (and hashes alike) whatever its mode,
   so an off side is still `HandicapItems.none`; `strength` = the level's κ or g
   (`WeightedDiceMode.strengths`, **the one place the grids live**), `clamped`, `migrating(beta:)`,
-  `approximateLogOddsShift` (only for the favoured-side dot, see below). Unknown mode → hybrid.
+  `approximateLogOddsShift` (only for the favoured-side dot, see below). **Any decoded mode (lean, hybrid, unknown) reads as fixed gain at the same level** (#282), so old
+  saved games / records load unchanged.
 - `HandicapSetup` — `version` (3 since #261) + `white`/`black` items, `subscript(color)`, `isActive`,
   `normalized` (clamped; "moves first" on both sides cancels), `forcedStarter`, `altersDice`
   (weighted dice or rerolls: the review notes fair-dice win chances), `needsEvaluator`,
@@ -1487,7 +1489,7 @@ the game from the start position and rules, which therefore stay valid.
   count, next game, favoured side).
 
 **Online (#272).** Online games have exactly one handicap: the shared two-sided weighted-dice slider
-(hybrid, one favoured side, mirrored) that either player changes for both —
+(fixed gain, one favoured side, mirrored) that either player changes for both —
 `GameSession.setSharedWeightedDice(favouring:dice:)` (creates the state when needed, the other side
 off, `adjusted` after the first ply) plus the per-roll stamp `PlyRecord.weighted`
 (`recordsDiceWeighting`, `HandicapSetup.whiteWeightedLevel`). Sync and rules: "Online multiplayer" →
@@ -1552,8 +1554,8 @@ three modes choose β_t per turn instead.
 - **Estimate**: **fixed gain is measured (#282, 2026-12-06)** in every variant — the online
   slider's one mode, at its four steps g = 0.1 / 0.2 / 0.4 / 0.7 pp, gold self-play per variant,
   4,000 games a cell (`weighted_gain:<g>` cells; numbers in `docs/handicap-slider-282.md`) — so
-  `combine` counts it like rerolls. The table still carries the earlier hybrid measurement
-  (`weighted_hybrid:<g>`) until the app drops hybrid; lean stays "not measured yet" (listed in
+  `combine` counts it like rerolls. The app uses fixed gain only (#282); the table still carries the earlier hybrid measurement
+  (`weighted_hybrid:<g>`), unused; lean stays "not measured yet" (listed in
   `HandicapEstimate.unmeasured` as `weighted_lean`); the other levers keep their measured numbers (since #261 `combine` adds the
   measured singles of a side even when one of its levers is unmeasured). Both sides holding
   weighted dice add their shifts (log-odds), an approximation of the summed bends. The review's
