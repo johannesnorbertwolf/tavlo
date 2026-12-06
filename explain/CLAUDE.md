@@ -18,6 +18,7 @@ in [`REFERENCE.md`](./REFERENCE.md).** Results: `docs/explainer-e0-report.md`.
 | `naming.py` | Naming loop (≤3 rounds, counterexample feedback), resumable per backend. |
 | `narrate.py` | Packets, template narrator, LLM narration + claim checker, trivial explainer, specificity judge (A5). |
 | `report.py` | A1–A5 + backend comparison → `docs/explainer-e0/results.json`, `explanations.md`. |
+| `export_device.py` | Exports the on-device explainer: `ExplainerNet.bin` (weights), `ExplainerVocabulary.json` (accepted concepts, 5 languages from `vocab_i18n.json`) into `ios/TavliEngine/Sources/TavliEngine/ExplainResources/`, plus Swift parity fixtures (bear-off DB off, as on device). Re-run after any vocabulary/model change. |
 
 ## Conventions / gotchas
 
@@ -26,4 +27,5 @@ in [`REFERENCE.md`](./REFERENCE.md).** Results: `docs/explainer-e0-report.md`.
 - **Never touch the training loop or `.loop_paused`.** Everything here is read-only on models.
 - CPU: drivers take `--workers` (default 2). The bear-off DB is used for exact races; attribution skips decisions whose afterstates are terminal or exact races.
 - The DeepSeek key lives in `~/.config/tavli/deepseek_key`; never print or commit it. `claude -p` headless was not usable (expired OAuth), hence the file exchange.
+- The Swift port (`ios/TavliEngine/Sources/TavliEngine/Explain/`) must stay in parity with `core.py`, `boardlang.py`, `play.py` and `attribution.py`: change both, re-run `export_device`, then `swift test --filter Explain`.
 - Programs are validated only by execution; an LLM never reads facts off a board (positions are lists + computed facts).

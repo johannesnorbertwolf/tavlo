@@ -1,0 +1,724 @@
+{
+ "version": "plakoto-house-v1",
+ "variant": "plakoto",
+ "model": "gold_v11",
+ "model_sha256": "aa67d09d8e65e0d732e65b7d786d35ec2649da3c3819402f8b62600d2e209ae6",
+ "encoder": "unary_v3",
+ "layer": 2,
+ "generated_by": "explain/export_device.py",
+ "concepts": [
+  {
+   "id": "C12",
+   "unit": 12,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "opp"
+         },
+         {
+          "op": "pinning",
+          "side": "opp"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         },
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.815,
+   "contrast_sign": 0.85,
+   "proposed_by": "deepseek",
+   "names": {
+    "en": "Opponent pin mass edge",
+    "de": "Gegnerisches Übergewicht beim Festsetzen",
+    "nl": "Overwicht van de tegenstander bij vastzetten",
+    "el": "Υπεροχή αντιπάλου στα πλακώματα",
+    "fa": "برتری حریف در حبس"
+   },
+   "summaries": {
+    "en": "How much weight the opponent has stacked on the points where it pins you, minus the weight on your own pins.",
+    "de": "Wie viele Steine der Gegner auf den Feldern stapelt, auf denen er dich festsetzt, abzüglich deiner Steine auf deinen eigenen festgesetzten Feldern.",
+    "nl": "Hoeveel stenen de tegenstander stapelt op de punten waar hij jou vastzet, min jouw stenen op je eigen vastgezette punten.",
+    "el": "Πόσα πούλια έχει στοιβάξει ο αντίπαλος πάνω στα πλακώματά του, μείον τα δικά σου πάνω στα δικά σου πλακώματα.",
+    "fa": "تعداد مهره‌هایی که حریف روی خانه‌هایی که مهرهٔ تو را حبس کرده جمع کرده، منهای مهره‌های تو روی حبس‌های خودت."
+   }
+  },
+  {
+   "id": "C23",
+   "unit": 23,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "pinning",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "trapped",
+          "side": "you"
+         }
+        ]
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "trapped",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 22,
+            "to": 24
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.806,
+   "contrast_sign": 0.884,
+   "proposed_by": "claude",
+   "names": {
+    "en": "Net pin advantage",
+    "de": "Bilanz beim Festsetzen",
+    "nl": "Balans van vastgezette stenen",
+    "el": "Καθαρό πλεονέκτημα στα πλακώματα",
+    "fa": "برتری خالص در حبس"
+   },
+   "summaries": {
+    "en": "Your pins minus the opponent's pins on you, especially near your start.",
+    "de": "Deine festgesetzten gegnerischen Steine minus deine vom Gegner festgesetzten Steine, besonders nahe deinem Startfeld.",
+    "nl": "Hoeveel stenen jij vastzet min hoeveel van jouw stenen vaststaan, vooral dicht bij je startpunt.",
+    "el": "Τα δικά σου πλακώματα μείον τα πλακώματα του αντιπάλου πάνω σου, ειδικά κοντά στη μάνα σου.",
+    "fa": "مهره‌هایی که تو حبس کرده‌ای منهای مهره‌های حبس‌شدهٔ خودت، به‌ویژه نزدیک خانهٔ شروعت."
+   }
+  },
+  {
+   "id": "C25",
+   "unit": 25,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "pinning",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "opp"
+         },
+         {
+          "op": "zone",
+          "name": "your_home"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_home"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_outer"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       -0.2,
+       {
+        "op": "rolls_hitting",
+        "side": "you",
+        "args": [
+         {
+          "op": "blot",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       0.05,
+       {
+        "op": "pips",
+        "side": "opp"
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.695,
+   "contrast_sign": 0.915,
+   "proposed_by": "deepseek",
+   "names": {
+    "en": "Safe pinning with few own blots",
+    "de": "Sicheres Festsetzen mit wenigen einzelnen Steinen",
+    "nl": "Veilig vastzetten met weinig losse stenen",
+    "el": "Ασφαλές πλάκωμα με λίγα ανοιχτά πούλια",
+    "fa": "حبس امن با مهره‌های تنهای کم"
+   },
+   "summaries": {
+    "en": "You pin opponent checkers with low counter-pinning exposure.",
+    "de": "Du setzt gegnerische Steine fest und bietest selbst kaum einzelne Steine, die zurück festgesetzt werden können.",
+    "nl": "Je zet stenen van de tegenstander vast en geeft zelf weinig kans om teruggezet te worden.",
+    "el": "Πλακώνεις πούλια του αντιπάλου χωρίς να αφήνεις πολλά δικά σου εκτεθειμένα.",
+    "fa": "مهره‌های حریف را حبس می‌کنی و خودت کمتر در معرض حبس متقابل هستی."
+   }
+  },
+  {
+   "id": "C27",
+   "unit": 27,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sub",
+      "args": [
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "checkers",
+              "side": "you"
+             },
+             {
+              "op": "pinning",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 1,
+              "to": 12
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "trapped",
+              "side": "opp"
+             },
+             {
+              "op": "zone",
+              "from": 1,
+              "to": 12
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         2,
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "trapped",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       0.5,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "opp"
+           },
+           {
+            "op": "not",
+            "args": [
+             {
+              "op": "zone",
+              "name": "opp_home"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.669,
+   "contrast_sign": 0.825,
+   "proposed_by": "deepseek",
+   "names": {
+    "en": "Pinning dominance, own pins penalty",
+    "de": "Dominanz beim Festsetzen",
+    "nl": "Dominantie bij vastzetten",
+    "el": "Κυριαρχία στα πλακώματα",
+    "fa": "تسلط در حبس"
+   },
+   "summaries": {
+    "en": "You are pinning multiple opponent checkers in your home/outer while you yourself are not pinned and opponent has little active presence in the outer board.",
+    "de": "Du setzt mehrere gegnerische Steine in deiner Hälfte fest, bist selbst nicht festgesetzt, und der Gegner hat im Außenfeld kaum aktive Steine.",
+    "nl": "Je zet meerdere stenen van de tegenstander vast in jouw helft, staat zelf niet vast en de tegenstander heeft weinig actieve stenen in het buitenveld.",
+    "el": "Πλακώνεις πολλά πούλια του αντιπάλου στη μισή σου πλευρά, δεν είσαι πλακωμένος εσύ, και ο αντίπαλος έχει λίγα ενεργά πούλια έξω.",
+    "fa": "چند مهرهٔ حریف را در نیمهٔ خودت حبس کرده‌ای، خودت حبس نشده‌ای و حریف در زمین بیرونی حضور فعال کمی دارد."
+   }
+  },
+  {
+   "id": "C31",
+   "unit": 31,
+   "program": {
+    "op": "sum",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "pinning",
+        "side": "you"
+       },
+       {
+        "op": "add",
+        "args": [
+         1,
+         {
+          "op": "zone",
+          "name": "your_home"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.703,
+   "contrast_sign": 0.949,
+   "proposed_by": "claude",
+   "names": {
+    "en": "Home-board pins held",
+    "de": "Festgesetzte Steine im Heimfeld",
+    "nl": "Vastgezette stenen in je thuisbord",
+    "el": "Πλακώματα στο σπίτι σου",
+    "fa": "حبس‌ها در خانهٔ خودی"
+   },
+   "summaries": {
+    "en": "Your pins, with extra weight for pins inside your home board.",
+    "de": "Deine festgesetzten Steine, mit Extragewicht für die in deinem Heimfeld.",
+    "nl": "Jouw vastgezette stenen, met extra gewicht voor die in je thuisbord.",
+    "el": "Τα πλακώματά σου, με επιπλέον βάρος για όσα είναι μέσα στο σπίτι σου.",
+    "fa": "حبس‌های تو، با وزن بیشتر برای حبس‌های داخل خانهٔ خودت."
+   }
+  },
+  {
+   "id": "C34",
+   "unit": 34,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "trapped",
+            "side": "you"
+           },
+           {
+            "op": "point"
+           }
+          ]
+         }
+        ]
+       },
+       15
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           },
+           {
+            "op": "shots",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       },
+       30
+      ]
+     },
+     {
+      "op": "neg",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         0.25,
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.788,
+   "contrast_sign": 0.928,
+   "proposed_by": "claude",
+   "names": {
+    "en": "Opponent pin pressure, shot-weighted",
+    "de": "Druck durch gegnerisches Festsetzen",
+    "nl": "Vastzetdruk van de tegenstander",
+    "el": "Πίεση πλακώματος από τον αντίπαλο",
+    "fa": "فشار حبس از سوی حریف"
+   },
+   "summaries": {
+    "en": "Trapped checkers weighted by depth plus the summed shots on each of your blots.",
+    "de": "Deine festgesetzten Steine, gewichtet nach ihrer Tiefe, plus die Würfe, die jeden deiner einzelnen Steine festsetzen können.",
+    "nl": "Jouw vastgezette stenen, gewogen naar diepte, plus de worpen waarmee elke losse steen van jou vastgezet kan worden.",
+    "el": "Τα πλακωμένα πούλια σου ανάλογα με το βάθος τους, συν τις ζαριές που πλακώνουν κάθε ανοιχτό πούλι σου.",
+    "fa": "مهره‌های حبس‌شدهٔ تو به نسبت عمقشان، به‌علاوهٔ تاس‌هایی که هر مهرهٔ تنهای تو را حبس می‌کنند."
+   }
+  },
+  {
+   "id": "C102",
+   "unit": 102,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       10,
+       {
+        "op": "if",
+        "args": [
+         {
+          "op": "gt",
+          "args": [
+           {
+            "op": "first",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "pinning",
+                "side": "you"
+               },
+               {
+                "op": "zone",
+                "name": "your_home"
+               }
+              ]
+             }
+            ]
+           },
+           0
+          ]
+         },
+         {
+          "op": "sub",
+          "args": [
+           7,
+           {
+            "op": "first",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "pinning",
+                "side": "you"
+               },
+               {
+                "op": "zone",
+                "name": "your_home"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         0
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "your_home"
+         },
+         {
+          "op": "checkers",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       -2,
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 7,
+            "to": 9
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.757,
+   "contrast_sign": 0.845,
+   "proposed_by": "claude",
+   "names": {
+    "en": "Home pin backed by stack",
+    "de": "Festgesetzter Stein im Heimfeld mit Stapel",
+    "nl": "Vastgezette steen in je thuisbord met stapel",
+    "el": "Πλάκωμα στο σπίτι με στοίβα",
+    "fa": "حبس در خانهٔ خودی با پشتوانهٔ مهره‌ها"
+   },
+   "summaries": {
+    "en": "Deep home pins weighted by your checkers on them, minus pins in 7-9",
+    "de": "Tief in deinem Heimfeld festgesetzte Steine, gewichtet nach deinen Steinen darauf, abzüglich Festsetzungen auf 7 bis 9.",
+    "nl": "Diep in je thuisbord vastgezette stenen, gewogen naar jouw stenen erop, min vastgezette stenen op 7 tot 9.",
+    "el": "Βαθιά πλακώματα στο σπίτι σου, ανάλογα με τα πούλια σου πάνω τους, μείον τα πλακώματα στα 7 έως 9.",
+    "fa": "حبس‌های عمیق در خانهٔ تو به نسبت مهره‌هایت روی آن‌ها، منهای حبس‌های خانه‌های ۷ تا ۹."
+   }
+  },
+  {
+   "id": "C108",
+   "unit": 108,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "you"
+           },
+           {
+            "op": "checkers",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "checkers",
+        "side": "opp"
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.661,
+   "contrast_sign": 0.855,
+   "proposed_by": "deepseek",
+   "names": {
+    "en": "Pin stack margin over free opponents",
+    "de": "Festsetz-Kraft gegen freie Gegnersteine",
+    "nl": "Vastzetkracht tegen vrije stenen",
+    "el": "Δύναμη πλακώματος έναντι ελεύθερων πουλιών",
+    "fa": "قدرت حبس در برابر مهره‌های آزاد حریف"
+   },
+   "summaries": {
+    "en": "Counts your pinning force (points plus stack size) and subtracts opponent free checkers.",
+    "de": "Deine Festsetz-Kraft (Felder plus Stapelhöhe) abzüglich der freien Steine des Gegners.",
+    "nl": "Jouw vastzetkracht (punten plus stapelhoogte) min de vrije stenen van de tegenstander.",
+    "el": "Η δύναμη των πλακωμάτων σου (θέσεις και ύψος στοίβας) μείον τα ελεύθερα πούλια του αντιπάλου.",
+    "fa": "قدرت حبس‌های تو (خانه‌ها به‌علاوهٔ ارتفاع ستون) منهای مهره‌های آزاد حریف."
+   }
+  }
+ ]
+}

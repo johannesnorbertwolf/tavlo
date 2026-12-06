@@ -1,0 +1,289 @@
+import Foundation
+
+/// The explainer's executable board language (mirrors `explain/boardlang.py`): JSON
+/// trees `{"op", "args", params}` over rules-level primitives, evaluated on one
+/// `ExplainPosition`. Values are a SCALAR or a FIELD (one number per YOUR point 1…24).
+/// Concept programs in `ExplainerVocabulary.json` were validated in Python on held-out
+/// positions; parity with the Python evaluator is pinned by `ExplainParityTests`.
+public indirect enum BoardProgram: Sendable, Equatable {
+    case number(Float)
+    case node(op: String, args: [BoardProgram], params: [String: String])
+
+    /// Parse a program from its JSON object (as decoded by `JSONSerialization`).
+    public init(json: Any) throws {
+        if let n = json as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() {
+            self = .number(n.floatValue); return
+        }
+        guard let d = json as? [String: Any], let op = d["op"] as? String else {
+            throw ExplainerError.badProgram("not a program node")
+        }
+        var args: [BoardProgram] = []
+        if let a = d["args"] {
+            let list = (a as? [Any]) ?? [a]
+            args = try list.map { try BoardProgram(json: $0) }
+        }
+        var params: [String: String] = [:]
+        for (k, v) in d where k != "op" && k != "args" {
+            if let n = v as? NSNumber { params[k] = n.stringValue } else if let s = v as? String { params[k] = s }
+        }
+        self = .node(op: op, args: args, params: params)
+    }
+
+    /// The program's scalar value on `pos` (a FIELD result is an error, NaN/∞ → 0).
+    public func scalar(on pos: ExplainPosition) throws -> Float {
+        let ctx = ProgramContext(pos)
+        switch try ctx.eval(self) {
+        case .scalar(let v): return v.isFinite ? v : 0
+        case .field: throw ExplainerError.badProgram("program returns a FIELD")
+        }
+    }
+}
+
+enum ProgramValue {
+    case scalar(Float)
+    case field([Float])
+}
+
+/// Evaluation of programs on one position (caches the dice reach tables).
+final class ProgramContext {
+    let pos: ExplainPosition
+    private var reachCache: [String: [[Bool]]] = [:]   // side -> 36 rolls × 24 points
+
+    init(_ pos: ExplainPosition) { self.pos = pos }
+
+    // (free checkers, trapped (own checker pinned), pinning (enemy pinned under), direction)
+    private func side(_ s: String) throws -> (n: [Float], trapped: [Float], pinning: [Float], dir: Int) {
+        let f: ([Int]) -> [Float] = { $0.map(Float.init) }
+        switch s {
+        case "you", "me": return (f(pos.meN), f(pos.meTrap), f(pos.opTrap), -1)
+        case "opp": return (f(pos.opN), f(pos.opTrap), f(pos.meTrap), +1)
+        default: throw ExplainerError.badProgram("bad side \(s)")
+        }
+    }
+
+    private static func other(_ s: String) -> String { (s == "you" || s == "me") ? "opp" : "you" }
+
+    func held(_ s: String) throws -> [Float] {
+        let (n, _, pin, _) = try side(s)
+        return (0..<24).map { (n[$0] >= 2 || (n[$0] >= 1 && pin[$0] > 0)) ? 1 : 0 }
+    }
+
+    func blot(_ s: String) throws -> [Float] {
+        let (n, _, pin, _) = try side(s)
+        return (0..<24).map { (n[$0] == 1 && pin[$0] == 0) ? 1 : 0 }
+    }
+
+    func openFor(_ s: String) throws -> [Float] {
+        let (on, _, opin, _) = try side(Self.other(s))
+        return (0..<24).map { (on[$0] >= 2 || (on[$0] == 1 && opin[$0] > 0)) ? 0 : 1 }
+    }
+
+    /// For each of the 36 ordered rolls: can `attacker` land on each point.
+    func reach(_ attacker: String) throws -> [[Bool]] {
+        let key = attacker == "me" ? "you" : attacker
+        if let r = reachCache[key] { return r }
+        let (n, _, _, dir) = try side(attacker)
+        let src = n.map { $0 > 0 }
+        let open = try openFor(attacker).map { $0 > 0 }
+        func step(_ m: [Bool], _ d: Int) -> [Bool] {
+            var out = [Bool](repeating: false, count: 24)
+            for p in 0..<24 {
+                let q = p - dir * d          // out[p] = m[p - dir·d]
+                if q >= 0, q < 24, m[q], open[p] { out[p] = true }
+            }
+            return out
+        }
+        var single: [[Bool]] = [[]]
+        for d in 1...6 { single.append(step(src, d)) }
+        var res: [[Bool]] = []
+        for a in 1...6 {
+            for b in 1...6 {
+                var acc = [Bool](repeating: false, count: 24)
+                if a == b {
+                    var cur = src
+                    for _ in 0..<4 {
+                        cur = step(cur, a)
+                        for p in 0..<24 where cur[p] { acc[p] = true }
+                    }
+                } else {
+                    let ab = step(single[a], b), ba = step(single[b], a)
+                    for p in 0..<24 { acc[p] = single[a][p] || single[b][p] || ab[p] || ba[p] }
+                }
+                res.append(acc)
+            }
+        }
+        reachCache[key] = res
+        return res
+    }
+
+    private func num(_ s: String?, _ dflt: Double) -> Double {
+        guard let s, let v = Double(s) else { return dflt }
+        return v
+    }
+
+    private static func lift(_ a: ProgramValue, _ b: ProgramValue, _ f: (Float, Float) -> Float) -> ProgramValue {
+        switch (a, b) {
+        case (.scalar(let x), .scalar(let y)): return .scalar(f(x, y))
+        case (.field(let x), .scalar(let y)): return .field(x.map { f($0, y) })
+        case (.scalar(let x), .field(let y)): return .field(y.map { f(x, $0) })
+        case (.field(let x), .field(let y)): return .field(zip(x, y).map { f($0, $1) })
+        }
+    }
+
+    private static func map(_ a: ProgramValue, _ f: (Float) -> Float) -> ProgramValue {
+        switch a {
+        case .scalar(let x): return .scalar(f(x))
+        case .field(let x): return .field(x.map(f))
+        }
+    }
+
+    func eval(_ prog: BoardProgram) throws -> ProgramValue {
+        guard case .node(let op, let args, let params) = prog else {
+            if case .number(let v) = prog { return .scalar(v) }
+            throw ExplainerError.badProgram("bad node")
+        }
+        let s = params["side"] ?? "you"
+        func A(_ i: Int) throws -> ProgramValue {
+            guard i < args.count else { throw ExplainerError.badProgram("\(op): missing argument \(i)") }
+            return try eval(args[i])
+        }
+        func F(_ i: Int) throws -> [Float] {
+            guard case .field(let f) = try A(i) else { throw ExplainerError.badProgram("\(op): argument \(i) must be a FIELD") }
+            return f
+        }
+        switch op {
+        // fields
+        case "checkers": return .field(try side(s).n)
+        case "held": return .field(try held(s))
+        case "blot": return .field(try blot(s))
+        case "pinning": return .field(try side(s).pinning.map { $0 > 0 ? 1 : 0 })
+        case "trapped": return .field(try side(s).trapped.map { $0 > 0 ? 1 : 0 })
+        case "open": return .field(try openFor(s))
+        case "shots":
+            let r = try reach(Self.other(s))
+            return .field((0..<24).map { p in Float(r.reduce(0) { $0 + ($1[p] ? 1 : 0) }) })
+        case "point": return .field((1...24).map(Float.init))
+        case "zone":
+            var lo = 1, hi = 24
+            if let name = params["name"] {
+                switch name {
+                case "your_home": (lo, hi) = (1, 6)
+                case "your_outer": (lo, hi) = (7, 12)
+                case "opp_outer": (lo, hi) = (13, 18)
+                case "opp_home": (lo, hi) = (19, 24)
+                case "all": (lo, hi) = (1, 24)
+                default: throw ExplainerError.badProgram("unknown zone \(name)")
+                }
+            } else {
+                lo = Int(num(params["from"], 1)); hi = Int(num(params["to"], 24))
+            }
+            let a = min(lo, hi), b = max(lo, hi)
+            return .field((1...24).map { ($0 >= max(a, 1) && $0 <= min(b, 24)) ? 1 : 0 })
+        case "shift":
+            let f = try F(0), k = Int(num(params["k"], 0))
+            return .field((0..<24).map { p in (p + k >= 0 && p + k < 24) ? f[p + k] : 0 })
+        case "window":
+            let f = try F(0)
+            let lo = Int(num(params["lo"], 0)), hi = Int(num(params["hi"], 0))
+            var out = [Float](repeating: 0, count: 24)
+            for k in min(lo, hi)...max(lo, hi) {
+                for p in 0..<24 where p + k >= 0 && p + k < 24 { out[p] += f[p + k] }
+            }
+            return .field(out)
+        // reductions
+        case "sum": return .scalar(try F(0).reduce(0, +))
+        case "max": return .scalar(try F(0).max() ?? 0)
+        case "min": return .scalar(try F(0).min() ?? 0)
+        case "count": return .scalar(Float(try F(0).filter { $0 > 0 }.count))
+        case "first":
+            let f = try F(0)
+            return .scalar(Float((0..<24).first { f[$0] > 0 }.map { $0 + 1 } ?? 0))
+        case "last":
+            let f = try F(0)
+            return .scalar(Float((0..<24).last { f[$0] > 0 }.map { $0 + 1 } ?? 0))
+        // scalars
+        case "pips":
+            let (n, tr, _, dir) = try side(s)
+            var t: Float = 0
+            for k in 0..<24 { t += (n[k] + tr[k]) * Float(dir < 0 ? k + 1 : 24 - k) }
+            return .scalar(t)
+        case "borne_off": return .scalar(Float((s == "you" || s == "me") ? pos.meOff : pos.opOff))
+        case "on_start":
+            let n = try side(s).n
+            return .scalar((s == "you" || s == "me") ? n[23] : n[0])
+        case "start_trapped":
+            let tr = try side(s).trapped
+            return .scalar((s == "you" || s == "me") ? tr[23] : tr[0])
+        case "max_prime":
+            let h = try held(s)
+            let lo = Int(num(params["from"], 1)), hi = Int(num(params["to"], 24))
+            var run: Float = 0, best: Float = 0
+            if lo <= hi {
+                for j in max(lo, 1)...min(hi, 24) {
+                    run = (run + 1) * h[j - 1]
+                    best = max(best, run)
+                }
+            }
+            return .scalar(best)
+        case "rolls_hitting":
+            let mask = try F(0).map { $0 > 0 }
+            let r = try reach(Self.other(s))
+            return .scalar(Float(r.filter { roll in (0..<24).contains { roll[$0] && mask[$0] } }.count))
+        case "contact":
+            var myRear = 0, oppRear = 99
+            for k in 0..<24 {
+                if pos.meN[k] + pos.meTrap[k] > 0 { myRear = max(myRear, k + 1) }
+                if pos.opN[k] + pos.opTrap[k] > 0 { oppRear = min(oppRear, k + 1) }
+            }
+            return .scalar(myRear > oppRear ? 1 : 0)
+        case "rear":
+            let (n, tr, _, dir) = try side(s)
+            var v = 99
+            for k in 0..<24 where n[k] + tr[k] > 0 { v = min(v, dir < 0 ? 24 - k : k + 1) }
+            return .scalar(Float(v == 99 ? 25 : v))
+        // arithmetic / logic
+        case "add", "mul", "and", "or":
+            guard !args.isEmpty else { throw ExplainerError.badProgram("\(op): needs arguments") }
+            var acc = try A(0)
+            for i in 1..<max(args.count, 1) where i < args.count {
+                let x = try A(i)
+                switch op {
+                case "add": acc = Self.lift(acc, x, +)
+                case "mul": acc = Self.lift(acc, x, *)
+                case "and": acc = Self.lift(acc, x) { ($0 > 0 && $1 > 0) ? 1 : 0 }
+                default: acc = Self.lift(acc, x) { ($0 > 0 || $1 > 0) ? 1 : 0 }
+                }
+            }
+            if (op == "and" || op == "or") && args.count == 1 { acc = Self.map(acc) { $0 > 0 ? 1 : 0 } }
+            return acc
+        case "sub": return Self.lift(try A(0), try A(1), -)
+        case "div": return Self.lift(try A(0), try A(1)) { abs($1) > 1e-9 ? $0 / $1 : 0 }
+        case "min2": return Self.lift(try A(0), try A(1)) { min($0, $1) }
+        case "max2": return Self.lift(try A(0), try A(1)) { max($0, $1) }
+        case "gt": return Self.lift(try A(0), try A(1)) { $0 > $1 ? 1 : 0 }
+        case "ge": return Self.lift(try A(0), try A(1)) { $0 >= $1 ? 1 : 0 }
+        case "lt": return Self.lift(try A(0), try A(1)) { $0 < $1 ? 1 : 0 }
+        case "le": return Self.lift(try A(0), try A(1)) { $0 <= $1 ? 1 : 0 }
+        case "eq": return Self.lift(try A(0), try A(1)) { abs($0 - $1) < 1e-6 ? 1 : 0 }
+        case "neg": return Self.map(try A(0)) { -$0 }
+        case "abs": return Self.map(try A(0)) { abs($0) }
+        case "not": return Self.map(try A(0)) { $0 <= 0 ? 1 : 0 }
+        case "clip":
+            let lo = Float(num(params["lo"], -1e9)), hi = Float(num(params["hi"], 1e9))
+            return Self.map(try A(0)) { min(max($0, lo), hi) }
+        case "if":
+            let c = try A(0), a = try A(1), b = try A(2)
+            // where(c > 0, a, b), broadcasting scalars against fields
+            func asField(_ v: ProgramValue) -> [Float]? { if case .field(let f) = v { return f }; return nil }
+            func at(_ v: ProgramValue, _ p: Int) -> Float {
+                switch v { case .scalar(let x): return x; case .field(let f): return f[p] }
+            }
+            if asField(c) == nil && asField(a) == nil && asField(b) == nil {
+                return .scalar(at(c, 0) > 0 ? at(a, 0) : at(b, 0))
+            }
+            return .field((0..<24).map { at(c, $0) > 0 ? at(a, $0) : at(b, $0) })
+        default:
+            throw ExplainerError.badProgram("unknown op \(op)")
+        }
+    }
+}

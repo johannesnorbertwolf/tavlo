@@ -11,6 +11,7 @@ let package = Package(
     targets: [
         .target(
             name: "TavliEngine",
+            resources: [.copy("ExplainResources")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .target(
@@ -21,7 +22,7 @@ let package = Package(
         .testTarget(
             name: "TavliEngineTests",
             dependencies: ["TavliEngine", "BoardGeometry"],
-            resources: [.copy("Fixtures")],
+            resources: [.copy("Fixtures"), .copy("ExplainFixtures")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(

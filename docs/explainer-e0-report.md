@@ -10,13 +10,13 @@ from every narrator: `docs/explainer-e0/explanations.md`.
 | Gate | Target | Result | |
 |---|---|---|---|
 | **A1** sparsity | ≤ 3 L2 units reproduce 70–130% of the gap in ≥ 65% of mistakes | **62.9%** (1,515 mistakes); 68.3% where the static gap is ≥ 2pp and agrees with 2-ply | narrow miss |
-| **A2** nameability | ≥ 8 of 20 units get a program with rank corr ≥ 0.7 | **8** pooled (Claude 6, DeepSeek 6, Apple 0); 9 accepted pooled, which also requires contrast sign ≥ 0.8 | pass, at the threshold |
+| **A2** nameability | ≥ 8 of 20 units get a program with rank corr ≥ 0.7 | **9** pooled (Claude 7, DeepSeek 6, Apple 0); 8 accepted pooled, which also requires contrast sign ≥ 0.8 | pass |
 | **A3** consequences | ≥ 60% of mistakes show an event shift ≥ 10pp at q = 0.05 | **98%** (59 of 60) | clear pass |
 | **A4** integrity | ≥ 95% of claims pass the checker | Claude **100%**, DeepSeek **100%**, Apple 89% (after one regeneration); templates 100% | pass (Claude, DeepSeek) |
 | **A5** beats trivial explainer | — | faithfulness: **51% vs 14%** (3 reasons reproduce 70–130% of the gap); specificity judge: 100% vs 100%, a ceiling, so inconclusive | pass on faithfulness only |
 
-**Reading under §8.1:** this is the "all pass" branch with two caveats. A1 misses by 2 points,
-and A2 passes only at the threshold. Recommendation:
+**Reading under §8.1:** this is the "all pass" branch with one caveat: A1 misses by 2 points.
+Recommendation:
 - Pursue both tracks.
 - Ship **consequence-first**: rolls, events, edits and move parts are strong and cheap.
 - Treat the **mechanism** track (named network concepts) as research that needs §3.2 M2
@@ -24,7 +24,7 @@ and A2 passes only at the threshold. Recommendation:
   about a third of a decision's gap (§4).
 
 **Backend recommendation:**
-- **Claude** for naming and narration: best on every quality metric, and fastest in wall time.
+- **Claude** for naming and narration: as good as or better than DeepSeek on every naming metric, clearly better at narration, and fastest in wall time.
 - **DeepSeek** as a second, paid proposer for naming at scale. It is nearly as good and finds
   different units.
 - **Apple's on-device model** for neither naming nor narration in its current form (§5).
@@ -87,16 +87,19 @@ These three are cheap, exact and already narratable.
 ## 4. Naming: what the network's units are
 
 **The vocabulary is pin-centric.** The 20 most decision-relevant units are mostly about pins.
-Accepted names (best per unit, pooled over backends):
-- Opponent board control while you hold no pins.
-- Exposed while already pinned.
-- Pinned straggler blocks the opponent's bear-off.
-- Mutual back-game, safe blots.
+Accepted names (best per unit, pooled over backends; this is the vocabulary shipped to the
+app, `ExplainerVocabulary.json`):
+- Opponent pin mass edge (the opponent's weight on its pins minus yours).
 - Net pin advantage.
+- Safe pinning with few own blots.
+- Pinning dominance, own pins penalty.
+- Home-board pins held.
 - Opponent pin pressure, shot-weighted.
 - Home pin backed by stack.
-- Deep pins far from home.
 - Pin stack margin over free opponents.
+
+Before the correction in §7, "Exposed while already pinned" and "Pinned straggler blocks the
+opponent's bear-off" were also accepted; they now score just below the bar.
 
 Some read as expert-level, for example "Pinned straggler blocks the opponent's bear-off" and
 "Exposed while already pinned". Others are close to the standard features: the units' linear
@@ -121,20 +124,20 @@ splitting by regime helped little.
 | | Claude | DeepSeek | Apple on-device |
 |---|---|---|---|
 | How | Claude Code subagents read prompt files and wrote answer files: subscription, not API. `claude -p` was not usable (expired CLI login) | `deepseek-v4-pro` API, JSON mode | `FoundationModels` via `explain/apple_fm/fmcli`, compact prompt (~4k context) |
-| Accepted | **8 / 20** | 7 / 20 | 0 / 20 |
-| Units with ρ ≥ 0.7 | 6 | 6 | 0 |
-| Mean best fidelity (ρ) | **0.63** | 0.62 | 0 |
-| Median contrast sign | **0.80** | 0.73 | — |
-| Accepted in round 1 / 2 / 3 | 4 / 4 / 0 | 2 / 2 / 3 | — |
+| Accepted | **6 / 20** | 6 / 20 | 0 / 20 |
+| Units with ρ ≥ 0.7 | **7** | 6 | 0 |
+| Mean best fidelity (ρ) | **0.64** | 0.62 | 0 |
+| Median contrast sign | 0.73 | 0.73 | — |
+| Accepted in round 1 / 2 / 3 | 3 / 3 / 0 | 2 / 1 / 3 | — |
 | Program errors / unparseable answers | 0 / 0 | 0 / 0 | 18 of 18 programs invalid; 44 of 60 answers unparseable |
 | Calls | 48 | 54 | 60 |
 | Time per answer | **~29 s** (subagent wall time, 4 in parallel) | ~193 s (reasoning-heavy: 1.37M output tokens) | ~31 s |
 | Cost | subscription: ~1.1M subagent tokens; one 5-hour usage limit was hit during the run | **$5.58** at peak list price (≈ $2.8 off-peak) | 0 |
 
 The two capable backends are **complementary**:
-- Only Claude reaches ρ ≥ 0.7 on units 34 and 102.
+- Only Claude reaches ρ ≥ 0.7 on units 31, 34 and 102.
 - Only DeepSeek does on 124 and 116.
-- Pooled they give the 8 that pass A2.
+- Pooled they give the 9 that pass A2.
 
 Apple's model cannot follow a formal grammar in its context. It invents operators
 (`rank_positions`, `rank_by_pin_horizon`), mixes prose into JSON and nests brackets wrongly.
@@ -169,7 +172,7 @@ recorded as inconclusive, not as a pass.
 ## 6. Recommendation for the next phase
 
 1. **Naming at scale (P2): Claude first, DeepSeek second.**
-   - Claude gave the best names and programs, never broke the grammar and was 6–7× faster per
+   - Claude named slightly more units (7 vs 6 at ρ ≥ 0.7), never broke the grammar and was 6–7× faster per
      answer. Its limit is the subscription quota: one 5-hour limit hit during E0. P2's ~1–2k
      hypotheses need batching over days.
    - DeepSeek is a good, cheap (~$0.10 per call at peak) and complementary second proposer.
@@ -194,6 +197,16 @@ recorded as inconclusive, not as a pass.
    to read a board, so E0 did not depend on it.
 
 ## 7. Caveats
+
+- **Correction, 2026-12-06 (found by the on-device parity tests).** `Pos.to_board` left the
+  bear-off trays empty, so naming-data positions with borne-off checkers were encoded
+  without them. After the fix, the naming data was rebuilt and every stored hypothesis
+  re-scored (`explain.report rescore`). A2 rose from 8 to 9 pooled units; accepted names
+  went from Claude 8 / DeepSeek 7 to 6 / 6. All naming numbers in this report are the
+  corrected ones. The 30 narration packets, narrations and the judge (§5) were produced
+  before the fix with the earlier vocabulary; their pass rates are unaffected as
+  measurements of narration, but their concept lists differ slightly from the shipped
+  vocabulary. A1, A3 and the channel statistics did not use this function.
 
 - **Claude's single-shot condition.** "Claude" was Claude Code subagents answering prompt
   files. They were told to use only the prompt, run no code and test nothing: the same

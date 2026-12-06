@@ -134,9 +134,15 @@ public struct AnalysisEntry: Codable, Equatable, Sendable {
     /// it (no schema bump). An entry with an **empty `playedMove`** is a pass ply that
     /// carries only luck (`GameReview.cachedResult` never matches it to a move).
     public let luck: Double?
+    /// Why `bestMove` beats `playedMove` (the on-device move explainer, house Plakoto
+    /// only), or `nil` until explained / when the ply is not a mistake. Optional and
+    /// omitted when `nil` (no schema bump; the Python reader ignores it). Valid only
+    /// while its `bestMove` equals this entry's (`explanationIfCurrent`).
+    public let explanation: ExplanationPacket?
 
     public init(plyNumber: Int, playedMove: [[Int]], playedScore: Double,
-                bestMove: [[Int]], bestScore: Double, depth: Int, luck: Double? = nil) {
+                bestMove: [[Int]], bestScore: Double, depth: Int, luck: Double? = nil,
+                explanation: ExplanationPacket? = nil) {
         self.plyNumber = plyNumber
         self.playedMove = playedMove
         self.playedScore = playedScore
@@ -144,12 +150,27 @@ public struct AnalysisEntry: Codable, Equatable, Sendable {
         self.bestScore = bestScore
         self.depth = depth
         self.luck = luck
+        self.explanation = explanation
     }
 
     /// This entry with `luck` replaced.
     public func withLuck(_ luck: Double?) -> AnalysisEntry {
         AnalysisEntry(plyNumber: plyNumber, playedMove: playedMove, playedScore: playedScore,
-                      bestMove: bestMove, bestScore: bestScore, depth: depth, luck: luck)
+                      bestMove: bestMove, bestScore: bestScore, depth: depth, luck: luck,
+                      explanation: explanation)
+    }
+
+    /// This entry with `explanation` replaced.
+    public func withExplanation(_ explanation: ExplanationPacket?) -> AnalysisEntry {
+        AnalysisEntry(plyNumber: plyNumber, playedMove: playedMove, playedScore: playedScore,
+                      bestMove: bestMove, bestScore: bestScore, depth: depth, luck: luck,
+                      explanation: explanation)
+    }
+
+    /// The explanation if it still describes this entry's played and best move.
+    public var explanationIfCurrent: ExplanationPacket? {
+        guard let e = explanation, e.playedMove == playedMove, e.bestMove == bestMove else { return nil }
+        return e
     }
 
     /// A pass ply's luck-only entry (empty moves, #231).
