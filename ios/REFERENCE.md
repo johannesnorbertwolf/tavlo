@@ -1819,6 +1819,21 @@ much the best move improves the underlying roll / event fact. `MoveExplainer.int
 (100 pairs) and `with(settings:)` serve the drill's live explanations. Tested by
 `ExplanationHintsTests` (no solution leaks, every key in every language).
 
+**Plain layer** (`ExplanationSimple`): what the drill shows first, for players who know the
+rules but no strategy — one sentence, no percentages or "of 36", no strategy jargon (wall,
+prime, timing, blot), no concept names; rule words (pin, point) stay. Roll counts become
+words (`rolls`: 0 none · 1–3 a few · 4–7 some · 8–14 about a third · 15–22 about half ·
+23–30 most · 31+ almost all); simulated events become comparisons ("more often").
+`problem` (→ `Hints.simpleProblem`): a pin on a named point (≥ 2 more rolls than the best
+move; "the checker you moved to point p" when a played part lands there) → any pin → an
+instant win → a new point for the opponent (≥ 3) → the first event in `eventProblem` /
+`eventMissed` that the move makes worse → the costliest played part. `nudge(key)` is the
+nudges' only text. `why`: the theme of the strongest nudge (`why_<theme>`) plus, for
+"safer", the pin-roll comparison in words; else the main move part. The detailed texts
+(`problems`, `ExplanationText`) sit behind the drill's "More detail ›". There are no
+levels or settings: one ladder for everyone. Tested by `testSimpleTextsArePlainAndHideTheSolution`
+/ `testSimpleTableComplete`.
+
 **Parity** (`swift test --filter Explain`): net activations/values/gradients, 37 programs on
 160 positions, and 12 decisions end to end (values, IG, k70, roll groups and per-roll values,
 edits, segments, concept values, rollout event vectors under fixed dice).

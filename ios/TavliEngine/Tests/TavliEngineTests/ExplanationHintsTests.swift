@@ -44,6 +44,48 @@ final class ExplanationHintsTests: XCTestCase {
         print("with problems \(withProblems), with nudges \(withNudges) of \(try packets().count)")
     }
 
+    /// The plain layer (what the drill shows first): no numbers, no "%", no placeholders,
+    /// never the solution before it is shown, and something to say for most mistakes.
+    func testSimpleTextsArePlainAndHideTheSolution() throws {
+        var withProblem = 0, withWhy = 0
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
+        for p in try packets() {
+            for lang in ExplanationText.languages {
+                let h = ExplanationHints.hints(p, language: lang)
+                let before = ([h.simpleProblem ?? ""] + h.nudges).joined(separator: " ")
+                let why = ExplanationSimple.why(p, language: lang) ?? ""
+                for text in [before, why] {
+                    XCTAssertFalse(text.contains("{"), "\(lang): placeholder in \(text)")
+                    XCTAssertFalse(text.contains("%") || text.contains("٪"), "\(lang): percentage in \(text)")
+                    XCTAssertFalse(text.contains("36"), "\(lang): roll count in \(text)")
+                    for c in voc.concepts { XCTAssertFalse(text.contains(c.name(lang)), "\(lang): concept name in \(text)") }
+                }
+                XCTAssertFalse(before.contains(p.bestText), "\(lang): best move named: \(before)")
+                for s in p.segments where !s.played {
+                    XCTAssertFalse(before.contains(ExplanationText.part(s)), "\(lang): best move's part named: \(before)")
+                }
+            }
+            let h = ExplanationHints.hints(p, language: "en")
+            let why = ExplanationSimple.why(p, language: "en")
+            if h.simpleProblem != nil { withProblem += 1 }
+            if why != nil { withWhy += 1 }
+            print("[\(p.playedText) vs \(p.bestText)]\n  PLAIN WRONG: \(h.simpleProblem ?? "—")\n  HINT: \(h.nudges.joined(separator: " / "))\n  PLAIN WHY: \(why ?? "—")")
+        }
+        XCTAssertGreaterThanOrEqual(withProblem, 10)
+        XCTAssertGreaterThanOrEqual(withWhy, 10)
+    }
+
+    func testSimpleTableComplete() {
+        let keys = Set(ExplanationSimple.table["en"]!.keys)
+        for lang in ExplanationText.languages { XCTAssertEqual(Set(ExplanationSimple.table[lang]!.keys), keys, lang) }
+        for k in ExplanationSimple.eventProblem.values { XCTAssertNotNil(ExplanationSimple.table["en"]![k], k) }
+        for k in ExplanationSimple.eventMissed.values { XCTAssertNotNil(ExplanationSimple.table["en"]![k], k) }
+        for t in ["safer", "pin", "keepPin", "wall", "timing", "together", "block", "start", "trap"] {
+            XCTAssertNotNil(ExplanationSimple.table["en"]!["why_" + t], t)
+            XCTAssertNotNil(ExplanationSimple.table["en"]!["nudge_" + t], t)
+        }
+    }
+
     func testEveryLanguageHasEveryKey() {
         let keys = Set(ExplanationHints.table["en"]!.keys)
         for lang in ExplanationText.languages { XCTAssertEqual(Set(ExplanationHints.table[lang]!.keys), keys, lang) }

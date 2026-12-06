@@ -14,6 +14,7 @@ STRINGS = {
     "Why?": {"de": "Warum?", "nl": "Waarom?", "el": "Γιατί;", "fa": "چرا؟"},
     "Looking at this move…": {"de": "Ich sehe mir diesen Zug an …", "nl": "Even naar deze zet kijken…",
                                "el": "Εξετάζω αυτή την κίνηση…", "fa": "در حال بررسی این حرکت…"},
+    "More detail": {"de": "Mehr Details", "nl": "Meer details", "el": "Περισσότερες λεπτομέρειες", "fa": "جزئیات بیشتر"},
 }
 
 SPEC = re.compile(r"%(?:\d+\$)?(@|lld)")

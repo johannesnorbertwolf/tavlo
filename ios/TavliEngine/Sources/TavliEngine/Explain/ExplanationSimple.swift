@@ -1,0 +1,351 @@
+import Foundation
+
+/// The plain-language layer of the drill explanations: the first thing a player reads,
+/// written for someone who knows the rules but no strategy yet. One sentence (two at
+/// most), no percentages, no "of 36 rolls", no strategy jargon (wall, prime, timing,
+/// blot) and never a discovered concept name. Rule words (pin, point) stay. Numbers
+/// become words ("about half of their rolls"); simulated consequences become
+/// comparisons ("more often"). The detailed texts (`ExplanationHints.problems`,
+/// `ExplanationText`) sit behind "More detail" in the drill.
+///
+/// Built from the same `ExplanationPacket`, so every sentence is still a computed fact:
+/// - `problem`: what is wrong with the explained move — never the solution.
+/// - `nudge(key)`: the plain text of an `ExplanationHints.nudges` key.
+/// - `why`: after the solution, the main reason the best move is better.
+public enum ExplanationSimple {
+
+    /// What is wrong with the explained move, in one plain sentence (nil = nothing
+    /// clear enough to say).
+    public static func problem(_ p: ExplanationPacket, language: String) -> String? {
+        let lang = ExplanationText.languages.contains(language) ? language : "en"
+        let costly = p.segments.filter { $0.played && $0.pp >= 0.5 }.max { $0.pp < $1.pp }
+        let worse = p.rolls.filter { $0.played > $0.best && $0.kind != "pass" }
+        // 1. The opponent can pin a checker of yours (the clearest, most concrete danger).
+        if let r = worse.first(where: { $0.kind == "pinOn" }), let point = r.point, r.played - r.best >= 2 {
+            let moved = p.segments.contains { $0.played && $0.to == point }
+            return f(lang, moved ? "prob_pinOn_moved" : "prob_pinOn",
+                     ["p": "\(point)", "rolls": rolls(r.played, lang)])
+        }
+        if let r = worse.first(where: { $0.kind == "pin" }), r.played - r.best >= 2 {
+            return f(lang, "prob_pin", ["rolls": rolls(r.played, lang)])
+        }
+        if let r = worse.first(where: { $0.kind == "win" }) {
+            return f(lang, "prob_win", ["rolls": rolls(r.played, lang)])
+        }
+        if let r = worse.first(where: { $0.kind == "point" }), r.played - r.best >= 3 {
+            return f(lang, "prob_point")
+        }
+        // 2. A simulated consequence that is worse for you, as a comparison.
+        for e in p.events {
+            let name = String(e.event.split(separator: "@")[0])
+            if let key = eventProblem[name], e.played > e.best { return f(lang, key) }
+            if let key = eventMissed[name], e.played < e.best { return f(lang, key) }
+        }
+        // 3. Only the costly part of the move is known.
+        if let s = costly {
+            return f(lang, "prob_part", ["part": ExplanationText.isolate(ExplanationText.part(s), lang)])
+        }
+        return nil
+    }
+
+    /// The plain text of a nudge key from `ExplanationHints.nudges`.
+    public static func nudge(_ key: String, language: String) -> String {
+        f(ExplanationText.languages.contains(language) ? language : "en", key)
+    }
+
+    /// After the solution: the main reason the best move is better, in one or two plain
+    /// sentences (nil = nothing clear enough to say).
+    public static func why(_ p: ExplanationPacket, language: String) -> String? {
+        let lang = ExplanationText.languages.contains(language) ? language : "en"
+        guard let theme = ExplanationHints.nudges(p).first else {
+            if let s = p.segments.first, abs(s.pp) >= 0.5 {
+                return f(lang, s.played ? "why_partPlayed" : "why_partBest",
+                         ["part": ExplanationText.isolate(ExplanationText.part(s), lang)])
+            }
+            return nil
+        }
+        var out = f(lang, "why_" + theme.dropFirst("nudge_".count))
+        // A concrete comparison for the most common case: how often you can be pinned.
+        if theme == "nudge_safer",
+           let r = p.rolls.filter({ ($0.kind == "pin" || $0.kind == "pinOn") && $0.played - $0.best >= 3 })
+               .max(by: { $0.played - $0.best < $1.played - $1.best }) {
+            out += " " + f(lang, r.best == 0 ? "why_pinRolls_none" : "why_pinRolls",
+                           ["a": rolls(r.played, lang), "b": rolls(r.best, lang)])
+        }
+        return out
+    }
+
+    // MARK: Helpers
+
+    /// "about half of their rolls" — a share of the 36 rolls in words.
+    static func rolls(_ n: Int, _ lang: String) -> String {
+        let key: String
+        switch n {
+        case ...0: key = "r_none"
+        case 1...3: key = "r_few"
+        case 4...7: key = "r_some"
+        case 8...14: key = "r_third"
+        case 15...22: key = "r_half"
+        case 23...30: key = "r_most"
+        default: key = "r_almostAll"
+        }
+        return f(lang, key)
+    }
+
+    static func f(_ lang: String, _ key: String, _ args: [String: String] = [:]) -> String {
+        var s = table[lang]?[key] ?? table["en"]![key]!
+        for (k, v) in args { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
+        return s
+    }
+
+    /// Events that are bad for you when the explained move makes them more likely.
+    static let eventProblem: [String: String] = [
+        "you_gets_a_checker_pinned": "prob_getPinned", "opp_pins_a_checker": "prob_getPinned",
+        "you_forced_to_break_a_point": "prob_break",
+        "you_forced_to_leave_a_blot": "prob_alone", "you_has_3plus_blots": "prob_alone",
+        "you_passes": "prob_stuck",
+        "opp_builds_4prime": "prob_oppBuilds", "opp_builds_5prime": "prob_oppBuilds",
+        "opp_makes_a_home_point": "prob_oppBuilds",
+        "opp_frees_a_pinned_checker": "prob_oppFrees",
+        "you_down_to_last_start_checker": "prob_lastStart",
+    ]
+    /// Events that are good for you when the explained move makes them less likely.
+    static let eventMissed: [String: String] = [
+        "you_pins_a_checker": "prob_missPin", "you_holds_2plus_pins": "prob_missPin",
+        "you_holds_a_pin_at_horizon": "prob_missKeep",
+        "you_builds_4prime": "prob_missBuild", "you_builds_5prime": "prob_missBuild",
+        "you_makes_a_home_point": "prob_missBuild",
+        "opp_passes": "prob_missTrap", "opp_forced_to_break_a_point": "prob_missTrap",
+        "you_has_all_start_checkers_moved": "prob_missStart",
+    ]
+
+    // MARK: Texts
+
+    static let table: [String: [String: String]] = [
+        "en": [
+            "r_none": "none of their rolls", "r_few": "a few of their rolls", "r_some": "some of their rolls",
+            "r_third": "about a third of their rolls", "r_half": "about half of their rolls",
+            "r_most": "most of their rolls", "r_almostAll": "almost all of their rolls",
+            "prob_pinOn_moved": "The checker you moved to point {p} now stands alone. Your opponent can pin it with {rolls}.",
+            "prob_pinOn": "Your checker on point {p} stands alone. Your opponent can pin it with {rolls}.",
+            "prob_pin": "This move leaves a checker alone. Your opponent can pin it with {rolls}.",
+            "prob_win": "After this move your opponent can win straight away with {rolls}.",
+            "prob_point": "This move makes it easy for your opponent to build a new point.",
+            "prob_getPinned": "With this move your checkers get pinned more often.",
+            "prob_break": "With this move you will soon have to give up one of your points.",
+            "prob_alone": "With this move you will soon have more checkers standing alone.",
+            "prob_stuck": "With this move you risk getting stuck with no move at all.",
+            "prob_oppBuilds": "This move makes it easier for your opponent to block your way.",
+            "prob_oppFrees": "This move makes it easier for your opponent to free their pinned checker.",
+            "prob_lastStart": "With this move you soon have only one checker left on your starting point — an easy target.",
+            "prob_missPin": "This move gives up chances to pin your opponent's checkers.",
+            "prob_missKeep": "This move makes it easier for your opponent to escape your pin.",
+            "prob_missBuild": "This move gives up chances to build your own points.",
+            "prob_missTrap": "This move gives your opponent more room to move.",
+            "prob_missStart": "This move leaves too many of your checkers on the starting point.",
+            "prob_part": "The part of your move that costs the most is {part}.",
+            "nudge_safer": "Try to leave fewer checkers standing alone.",
+            "nudge_pin": "Can you land on one of your opponent's lone checkers and pin it?",
+            "nudge_keepPin": "Don't let go of a checker you are pinning too early.",
+            "nudge_wall": "Try to build points next to each other, so your opponent can't get past.",
+            "nudge_timing": "Don't rush: keep some moves in reserve, so you won't have to give up your points later.",
+            "nudge_together": "Keep your checkers together in pairs.",
+            "nudge_block": "Make it harder for your opponent to build points.",
+            "nudge_start": "Bring more checkers away from your starting point.",
+            "nudge_trap": "Look for a move that leaves your opponent with nowhere to go.",
+            "why_safer": "The best move leaves fewer of your checkers where your opponent can pin them.",
+            "why_pin": "The best move gives you more chances to pin your opponent's checkers.",
+            "why_keepPin": "The best move holds on to your pin longer.",
+            "why_wall": "The best move helps you build points next to each other, which are hard for your opponent to get past.",
+            "why_timing": "With the best move you won't have to give up your points so soon.",
+            "why_together": "The best move keeps your checkers together, so fewer stand alone.",
+            "why_block": "The best move makes it harder for your opponent to build points.",
+            "why_start": "The best move gets your checkers away from the starting point sooner.",
+            "why_trap": "After the best move your opponent gets stuck more often.",
+            "why_pinRolls": "After your move they can pin you with {a}, after the best move with {b}.",
+            "why_pinRolls_none": "After your move they can pin you with {a}, after the best move not at all.",
+            "why_partPlayed": "The main difference is your {part}: it costs the most.",
+            "why_partBest": "The main difference is {part} in the best move.",
+        ],
+        "de": [
+            "r_none": "keinem Wurf", "r_few": "wenigen Würfen", "r_some": "einigen Würfen",
+            "r_third": "etwa einem Drittel der Würfe", "r_half": "etwa der Hälfte der Würfe",
+            "r_most": "den meisten Würfen", "r_almostAll": "fast allen Würfen",
+            "prob_pinOn_moved": "Der Stein, den du auf Feld {p} gezogen hast, steht jetzt allein. Der Gegner kann ihn mit {rolls} festsetzen.",
+            "prob_pinOn": "Dein Stein auf Feld {p} steht allein. Der Gegner kann ihn mit {rolls} festsetzen.",
+            "prob_pin": "Dieser Zug lässt einen Stein allein stehen. Der Gegner kann ihn mit {rolls} festsetzen.",
+            "prob_win": "Nach diesem Zug kann der Gegner mit {rolls} sofort gewinnen.",
+            "prob_point": "Dieser Zug macht es dem Gegner leicht, ein neues Feld zu bauen.",
+            "prob_getPinned": "Mit diesem Zug werden deine Steine öfter festgesetzt.",
+            "prob_break": "Mit diesem Zug musst du bald eines deiner Felder aufgeben.",
+            "prob_alone": "Mit diesem Zug stehen bald mehr deiner Steine allein.",
+            "prob_stuck": "Mit diesem Zug riskierst du, gar nicht mehr ziehen zu können.",
+            "prob_oppBuilds": "Dieser Zug macht es dem Gegner leichter, dir den Weg zu versperren.",
+            "prob_oppFrees": "Dieser Zug macht es dem Gegner leichter, seinen festgesetzten Stein zu befreien.",
+            "prob_lastStart": "Mit diesem Zug steht bald nur noch ein Stein auf deinem Startfeld – ein leichtes Ziel.",
+            "prob_missPin": "Mit diesem Zug verschenkst du Chancen, Steine des Gegners festzusetzen.",
+            "prob_missKeep": "Dieser Zug macht es dem Gegner leichter, sich aus deiner Festsetzung zu befreien.",
+            "prob_missBuild": "Mit diesem Zug verschenkst du Chancen, eigene Felder zu bauen.",
+            "prob_missTrap": "Dieser Zug lässt dem Gegner mehr Platz zum Ziehen.",
+            "prob_missStart": "Dieser Zug lässt zu viele deiner Steine auf dem Startfeld.",
+            "prob_part": "Der schwache Teil deines Zuges ist {part}.",
+            "nudge_safer": "Versuch, weniger Steine allein stehen zu lassen.",
+            "nudge_pin": "Kannst du auf einem einzelnen Stein des Gegners landen und ihn festsetzen?",
+            "nudge_keepPin": "Lass einen festgesetzten Stein nicht zu früh los.",
+            "nudge_wall": "Versuch, Felder direkt nebeneinander zu bauen, damit der Gegner nicht vorbeikommt.",
+            "nudge_timing": "Nicht hetzen: Behalte Züge in Reserve, damit du deine Felder später nicht aufgeben musst.",
+            "nudge_together": "Halte deine Steine paarweise zusammen.",
+            "nudge_block": "Mach es dem Gegner schwerer, Felder zu bauen.",
+            "nudge_start": "Hol mehr Steine von deinem Startfeld weg.",
+            "nudge_trap": "Such einen Zug, nach dem der Gegner nicht mehr weiterkommt.",
+            "why_safer": "Beim besten Zug stehen weniger deiner Steine dort, wo der Gegner sie festsetzen kann.",
+            "why_pin": "Der beste Zug gibt dir mehr Chancen, Steine des Gegners festzusetzen.",
+            "why_keepPin": "Mit dem besten Zug hältst du deinen festgesetzten Stein länger fest.",
+            "why_wall": "Der beste Zug hilft dir, Felder nebeneinander zu bauen, an denen der Gegner schwer vorbeikommt.",
+            "why_timing": "Mit dem besten Zug musst du deine Felder nicht so bald aufgeben.",
+            "why_together": "Der beste Zug hält deine Steine zusammen, sodass weniger allein stehen.",
+            "why_block": "Der beste Zug macht es dem Gegner schwerer, Felder zu bauen.",
+            "why_start": "Mit dem besten Zug kommen deine Steine früher vom Startfeld weg.",
+            "why_trap": "Nach dem besten Zug kommt der Gegner öfter nicht weiter.",
+            "why_pinRolls": "Nach deinem Zug kann er dich mit {a} festsetzen, nach dem besten Zug mit {b}.",
+            "why_pinRolls_none": "Nach deinem Zug kann er dich mit {a} festsetzen, nach dem besten Zug gar nicht.",
+            "why_partPlayed": "Der Hauptunterschied ist dein {part}: Das kostet am meisten.",
+            "why_partBest": "Der Hauptunterschied ist {part} im besten Zug.",
+        ],
+        "nl": [
+            "r_none": "geen enkele worp", "r_few": "een paar worpen", "r_some": "een aantal worpen",
+            "r_third": "ongeveer een derde van de worpen", "r_half": "ongeveer de helft van de worpen",
+            "r_most": "de meeste worpen", "r_almostAll": "bijna alle worpen",
+            "prob_pinOn_moved": "De steen die je naar punt {p} hebt gezet, staat nu alleen. De tegenstander kan hem vastzetten met {rolls}.",
+            "prob_pinOn": "Je steen op punt {p} staat alleen. De tegenstander kan hem vastzetten met {rolls}.",
+            "prob_pin": "Deze zet laat een steen alleen staan. De tegenstander kan hem vastzetten met {rolls}.",
+            "prob_win": "Na deze zet kan de tegenstander direct winnen met {rolls}.",
+            "prob_point": "Deze zet maakt het de tegenstander makkelijk om een nieuw punt te bouwen.",
+            "prob_getPinned": "Met deze zet worden je stenen vaker vastgezet.",
+            "prob_break": "Met deze zet moet je binnenkort een van je punten opgeven.",
+            "prob_alone": "Met deze zet staan er binnenkort meer van je stenen alleen.",
+            "prob_stuck": "Met deze zet loop je het risico helemaal niet meer te kunnen spelen.",
+            "prob_oppBuilds": "Deze zet maakt het de tegenstander makkelijker om je de weg te versperren.",
+            "prob_oppFrees": "Deze zet maakt het de tegenstander makkelijker om zijn vastgezette steen te bevrijden.",
+            "prob_lastStart": "Met deze zet staat er binnenkort nog maar één steen op je startpunt — een makkelijk doelwit.",
+            "prob_missPin": "Met deze zet laat je kansen liggen om stenen van de tegenstander vast te zetten.",
+            "prob_missKeep": "Deze zet maakt het de tegenstander makkelijker om los te komen.",
+            "prob_missBuild": "Met deze zet laat je kansen liggen om eigen punten te bouwen.",
+            "prob_missTrap": "Deze zet geeft de tegenstander meer ruimte om te spelen.",
+            "prob_missStart": "Deze zet laat te veel van je stenen op het startpunt staan.",
+            "prob_part": "Het zwakke deel van je zet is {part}.",
+            "nudge_safer": "Probeer minder stenen alleen te laten staan.",
+            "nudge_pin": "Kun je op een losse steen van de tegenstander landen en hem vastzetten?",
+            "nudge_keepPin": "Laat een vastgezette steen niet te vroeg los.",
+            "nudge_wall": "Probeer punten naast elkaar te bouwen, zodat de tegenstander er niet langs kan.",
+            "nudge_timing": "Haast je niet: houd zetten in reserve, zodat je later je punten niet hoeft op te geven.",
+            "nudge_together": "Houd je stenen in paren bij elkaar.",
+            "nudge_block": "Maak het de tegenstander moeilijker om punten te bouwen.",
+            "nudge_start": "Haal meer stenen weg van je startpunt.",
+            "nudge_trap": "Zoek een zet waarna de tegenstander nergens heen kan.",
+            "why_safer": "Bij de beste zet staan minder van je stenen waar de tegenstander ze kan vastzetten.",
+            "why_pin": "De beste zet geeft je meer kansen om stenen van de tegenstander vast te zetten.",
+            "why_keepPin": "Met de beste zet houd je je vastgezette steen langer vast.",
+            "why_wall": "De beste zet helpt je punten naast elkaar te bouwen, waar de tegenstander moeilijk langs komt.",
+            "why_timing": "Met de beste zet hoef je je punten niet zo snel op te geven.",
+            "why_together": "De beste zet houdt je stenen bij elkaar, zodat er minder alleen staan.",
+            "why_block": "De beste zet maakt het de tegenstander moeilijker om punten te bouwen.",
+            "why_start": "Met de beste zet komen je stenen sneller weg van het startpunt.",
+            "why_trap": "Na de beste zet komt de tegenstander vaker vast te staan.",
+            "why_pinRolls": "Na jouw zet kan hij je vastzetten met {a}, na de beste zet met {b}.",
+            "why_pinRolls_none": "Na jouw zet kan hij je vastzetten met {a}, na de beste zet helemaal niet.",
+            "why_partPlayed": "Het grootste verschil is jouw {part}: dat kost het meest.",
+            "why_partBest": "Het grootste verschil is {part} in de beste zet.",
+        ],
+        "el": [
+            "r_none": "καμία ζαριά", "r_few": "λίγες ζαριές", "r_some": "αρκετές ζαριές",
+            "r_third": "περίπου το ένα τρίτο των ζαριών", "r_half": "περίπου τις μισές ζαριές",
+            "r_most": "τις περισσότερες ζαριές", "r_almostAll": "σχεδόν όλες τις ζαριές",
+            "prob_pinOn_moved": "Το πούλι που έπαιξες στη θέση {p} μένει τώρα μόνο του. Ο αντίπαλος μπορεί να το πλακώσει με {rolls}.",
+            "prob_pinOn": "Το πούλι σου στη θέση {p} είναι μόνο του. Ο αντίπαλος μπορεί να το πλακώσει με {rolls}.",
+            "prob_pin": "Αυτή η κίνηση αφήνει ένα πούλι μόνο του. Ο αντίπαλος μπορεί να το πλακώσει με {rolls}.",
+            "prob_win": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να κερδίσει αμέσως με {rolls}.",
+            "prob_point": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να πιάσει νέα πόρτα.",
+            "prob_getPinned": "Με αυτή την κίνηση τα πούλια σου πλακώνονται πιο συχνά.",
+            "prob_break": "Με αυτή την κίνηση σύντομα θα πρέπει να χαλάσεις μια πόρτα σου.",
+            "prob_alone": "Με αυτή την κίνηση σύντομα θα έχεις περισσότερα πούλια μόνα τους.",
+            "prob_stuck": "Με αυτή την κίνηση κινδυνεύεις να μη μπορείς να παίξεις καθόλου.",
+            "prob_oppBuilds": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να σου κλείσει τον δρόμο.",
+            "prob_oppFrees": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να ελευθερώσει το πλακωμένο πούλι του.",
+            "prob_lastStart": "Με αυτή την κίνηση σύντομα μένει μόνο ένα πούλι στη μάνα σου — εύκολος στόχος.",
+            "prob_missPin": "Με αυτή την κίνηση χάνεις ευκαιρίες να πλακώσεις πούλια του αντιπάλου.",
+            "prob_missKeep": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να ξεφύγει από το πλάκωμά σου.",
+            "prob_missBuild": "Με αυτή την κίνηση χάνεις ευκαιρίες να πιάσεις δικές σου πόρτες.",
+            "prob_missTrap": "Αυτή η κίνηση αφήνει στον αντίπαλο περισσότερο χώρο να παίξει.",
+            "prob_missStart": "Αυτή η κίνηση αφήνει πάρα πολλά πούλια σου στη μάνα.",
+            "prob_part": "Το αδύναμο κομμάτι της κίνησής σου είναι το {part}.",
+            "nudge_safer": "Προσπάθησε να αφήσεις λιγότερα πούλια μόνα τους.",
+            "nudge_pin": "Μπορείς να πέσεις πάνω σε ένα μοναχό πούλι του αντιπάλου και να το πλακώσεις;",
+            "nudge_keepPin": "Μην αφήσεις πολύ νωρίς ένα πούλι που πλακώνεις.",
+            "nudge_wall": "Προσπάθησε να πιάσεις πόρτες τη μία δίπλα στην άλλη, για να μην περνά ο αντίπαλος.",
+            "nudge_timing": "Μη βιάζεσαι: κράτα κινήσεις σε εφεδρεία, για να μη χαλάσεις τις πόρτες σου αργότερα.",
+            "nudge_together": "Κράτα τα πούλια σου μαζί, ανά δύο.",
+            "nudge_block": "Δυσκόλεψε τον αντίπαλο να πιάνει πόρτες.",
+            "nudge_start": "Βγάλε περισσότερα πούλια από τη μάνα σου.",
+            "nudge_trap": "Ψάξε κίνηση που αφήνει τον αντίπαλο χωρίς διέξοδο.",
+            "why_safer": "Με την καλύτερη κίνηση λιγότερα πούλια σου μένουν εκεί όπου μπορεί να τα πλακώσει ο αντίπαλος.",
+            "why_pin": "Η καλύτερη κίνηση σου δίνει περισσότερες ευκαιρίες να πλακώσεις πούλια του αντιπάλου.",
+            "why_keepPin": "Με την καλύτερη κίνηση κρατάς το πλάκωμά σου περισσότερο.",
+            "why_wall": "Η καλύτερη κίνηση σε βοηθά να πιάσεις πόρτες τη μία δίπλα στην άλλη, που ο αντίπαλος περνά δύσκολα.",
+            "why_timing": "Με την καλύτερη κίνηση δεν θα χρειαστεί να χαλάσεις τις πόρτες σου τόσο σύντομα.",
+            "why_together": "Η καλύτερη κίνηση κρατά τα πούλια σου μαζί, ώστε λιγότερα να μένουν μόνα τους.",
+            "why_block": "Η καλύτερη κίνηση δυσκολεύει τον αντίπαλο να πιάνει πόρτες.",
+            "why_start": "Με την καλύτερη κίνηση τα πούλια σου φεύγουν νωρίτερα από τη μάνα.",
+            "why_trap": "Μετά την καλύτερη κίνηση ο αντίπαλος κολλάει πιο συχνά.",
+            "why_pinRolls": "Μετά την κίνησή σου μπορεί να σε πλακώσει με {a}, μετά την καλύτερη κίνηση με {b}.",
+            "why_pinRolls_none": "Μετά την κίνησή σου μπορεί να σε πλακώσει με {a}, μετά την καλύτερη κίνηση καθόλου.",
+            "why_partPlayed": "Η κύρια διαφορά είναι το δικό σου {part}: αυτό κοστίζει περισσότερο.",
+            "why_partBest": "Η κύρια διαφορά είναι το {part} της καλύτερης κίνησης.",
+        ],
+        "fa": [
+            "r_none": "هیچ تاسی", "r_few": "چند تاس", "r_some": "تعدادی از تاس‌ها",
+            "r_third": "حدود یک‌سوم تاس‌ها", "r_half": "حدود نیمی از تاس‌ها",
+            "r_most": "بیشتر تاس‌ها", "r_almostAll": "تقریباً همهٔ تاس‌ها",
+            "prob_pinOn_moved": "مهره‌ای که به خانهٔ {p} بردی حالا تنهاست. حریف با {rolls} می‌تواند آن را حبس کند.",
+            "prob_pinOn": "مهره‌ات در خانهٔ {p} تنهاست. حریف با {rolls} می‌تواند آن را حبس کند.",
+            "prob_pin": "این حرکت یک مهره را تنها می‌گذارد. حریف با {rolls} می‌تواند آن را حبس کند.",
+            "prob_win": "پس از این حرکت حریف با {rolls} می‌تواند فوراً ببرد.",
+            "prob_point": "این حرکت بستن خانهٔ تازه را برای حریف آسان می‌کند.",
+            "prob_getPinned": "با این حرکت مهره‌هایت بیشتر حبس می‌شوند.",
+            "prob_break": "با این حرکت به‌زودی مجبور می‌شوی یکی از خانه‌هایت را باز کنی.",
+            "prob_alone": "با این حرکت به‌زودی مهره‌های تنهای بیشتری خواهی داشت.",
+            "prob_stuck": "با این حرکت ممکن است اصلاً نتوانی حرکت کنی.",
+            "prob_oppBuilds": "این حرکت بستن راهت را برای حریف آسان‌تر می‌کند.",
+            "prob_oppFrees": "این حرکت آزاد کردن مهرهٔ حبس‌شدهٔ حریف را آسان‌تر می‌کند.",
+            "prob_lastStart": "با این حرکت به‌زودی فقط یک مهره در خانهٔ شروعت می‌ماند — هدفی آسان.",
+            "prob_missPin": "با این حرکت فرصت حبس کردن مهره‌های حریف را از دست می‌دهی.",
+            "prob_missKeep": "این حرکت فرار از حبس تو را برای حریف آسان‌تر می‌کند.",
+            "prob_missBuild": "با این حرکت فرصت بستن خانه‌های خودت را از دست می‌دهی.",
+            "prob_missTrap": "این حرکت به حریف جای بیشتری برای حرکت می‌دهد.",
+            "prob_missStart": "این حرکت مهره‌های زیادی را در خانهٔ شروع نگه می‌دارد.",
+            "prob_part": "بخش ضعیف حرکتت {part} است.",
+            "nudge_safer": "سعی کن مهره‌های کمتری را تنها بگذاری.",
+            "nudge_pin": "آیا می‌توانی روی یک مهرهٔ تنهای حریف بنشینی و آن را حبس کنی؟",
+            "nudge_keepPin": "مهره‌ای را که حبس کرده‌ای زود رها نکن.",
+            "nudge_wall": "سعی کن خانه‌ها را کنار هم ببندی تا حریف نتواند رد شود.",
+            "nudge_timing": "عجله نکن: حرکت‌هایی ذخیره نگه دار تا بعداً مجبور نشوی خانه‌هایت را باز کنی.",
+            "nudge_together": "مهره‌هایت را دوتایی کنار هم نگه دار.",
+            "nudge_block": "بستن خانه را برای حریف سخت‌تر کن.",
+            "nudge_start": "مهره‌های بیشتری را از خانهٔ شروع بیرون بیاور.",
+            "nudge_trap": "دنبال حرکتی باش که حریف را بی‌راه بگذارد.",
+            "why_safer": "با بهترین حرکت مهره‌های کمتری از تو جایی می‌مانند که حریف بتواند حبسشان کند.",
+            "why_pin": "بهترین حرکت فرصت بیشتری برای حبس کردن مهره‌های حریف به تو می‌دهد.",
+            "why_keepPin": "با بهترین حرکت حبست را بیشتر نگه می‌داری.",
+            "why_wall": "بهترین حرکت کمکت می‌کند خانه‌ها را کنار هم ببندی تا حریف به‌سختی رد شود.",
+            "why_timing": "با بهترین حرکت لازم نیست به این زودی خانه‌هایت را باز کنی.",
+            "why_together": "بهترین حرکت مهره‌هایت را کنار هم نگه می‌دارد تا کمتر تنها بمانند.",
+            "why_block": "بهترین حرکت بستن خانه را برای حریف سخت‌تر می‌کند.",
+            "why_start": "با بهترین حرکت مهره‌هایت زودتر از خانهٔ شروع بیرون می‌آیند.",
+            "why_trap": "پس از بهترین حرکت حریف بیشتر گیر می‌کند.",
+            "why_pinRolls": "پس از حرکت تو حریف با {a} می‌تواند حبست کند، پس از بهترین حرکت با {b}.",
+            "why_pinRolls_none": "پس از حرکت تو حریف با {a} می‌تواند حبست کند، پس از بهترین حرکت اصلاً نه.",
+            "why_partPlayed": "تفاوت اصلی {part} توست: بیشترین هزینه را دارد.",
+            "why_partBest": "تفاوت اصلی {part} در بهترین حرکت است.",
+        ],
+    ]
+}

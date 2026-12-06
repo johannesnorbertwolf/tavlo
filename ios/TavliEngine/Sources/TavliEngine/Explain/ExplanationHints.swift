@@ -15,9 +15,13 @@ import Foundation
 /// then offers no hint rather than an invented one).
 public enum ExplanationHints {
     public struct Hints: Equatable, Sendable {
+        /// The detailed facts ("More detail"), with numbers.
         public let problems: [String]
+        /// Plain directions (`ExplanationSimple.nudge`), strongest first.
         public let nudges: [String]
-        public var isEmpty: Bool { problems.isEmpty && nudges.isEmpty }
+        /// One plain sentence — what the drill shows first (`ExplanationSimple.problem`).
+        public let simpleProblem: String?
+        public var isEmpty: Bool { problems.isEmpty && nudges.isEmpty && simpleProblem == nil }
     }
 
     /// The hints for `packet` in `language` (anything unknown → English).
@@ -58,7 +62,9 @@ public enum ExplanationHints {
                 break
             }
         }
-        return Hints(problems: Array(problems.prefix(3)), nudges: nudges(packet).map { f($0) })
+        return Hints(problems: Array(problems.prefix(3)),
+                     nudges: nudges(packet).map { ExplanationSimple.nudge($0, language: lang) },
+                     simpleProblem: ExplanationSimple.problem(packet, language: lang))
     }
 
     /// +1: good for the mover ("you" events that help you, "opp" events that hurt them);
@@ -136,15 +142,6 @@ public enum ExplanationHints {
             "event_bad_one": "{What} on the next turn in {a}% of simulated games.",
             "event_missed": "{What} within {r} rounds in only {a}% of simulated games — that can be better.",
             "event_missed_one": "{What} on the next turn in only {a}% of simulated games — that can be better.",
-            "nudge_safer": "Look for a safer play: fewer checkers the opponent can pin.",
-            "nudge_pin": "Is there a pin available?",
-            "nudge_keepPin": "Hold on to your pins.",
-            "nudge_wall": "Think about building points in a row — a wall.",
-            "nudge_timing": "Think about timing: keep spare moves so you don't have to break your points later.",
-            "nudge_together": "Keep your checkers together — fewer lone checkers.",
-            "nudge_block": "Don't make it easy for the opponent to build its points.",
-            "nudge_start": "Think about getting your checkers off the start point.",
-            "nudge_trap": "Look for a move that leaves the opponent stuck.",
         ],
         "de": [
             "costlyPart": "Der teure Teil dieses Zuges ist {part}.",
@@ -157,15 +154,6 @@ public enum ExplanationHints {
             "event_bad_one": "{What} im nächsten Zug in {a} % der simulierten Partien.",
             "event_missed": "{What} innerhalb von {r} Runden nur in {a} % der simulierten Partien – das geht besser.",
             "event_missed_one": "{What} im nächsten Zug nur in {a} % der simulierten Partien – das geht besser.",
-            "nudge_safer": "Such einen sichereren Zug: weniger Steine, die der Gegner festsetzen kann.",
-            "nudge_pin": "Kannst du einen Stein festsetzen?",
-            "nudge_keepPin": "Halte deine festgesetzten Steine fest.",
-            "nudge_wall": "Denk daran, Felder in Folge zu bauen – eine Mauer.",
-            "nudge_timing": "Denk an das Timing: Behalte Reservezüge, damit du deine Felder später nicht aufgeben musst.",
-            "nudge_together": "Halte deine Steine zusammen – weniger einzelne Steine.",
-            "nudge_block": "Mach es dem Gegner nicht leicht, seine Felder zu bauen.",
-            "nudge_start": "Denk daran, deine Steine vom Startfeld zu holen.",
-            "nudge_trap": "Such einen Zug, nach dem der Gegner blockiert ist.",
         ],
         "nl": [
             "costlyPart": "Het dure deel van deze zet is {part}.",
@@ -178,15 +166,6 @@ public enum ExplanationHints {
             "event_bad_one": "{What} in de volgende beurt in {a}% van de gesimuleerde partijen.",
             "event_missed": "{What} binnen {r} rondes in maar {a}% van de gesimuleerde partijen — dat kan beter.",
             "event_missed_one": "{What} in de volgende beurt in maar {a}% van de gesimuleerde partijen — dat kan beter.",
-            "nudge_safer": "Zoek een veiligere zet: minder stenen die de tegenstander kan vastzetten.",
-            "nudge_pin": "Kun je een steen vastzetten?",
-            "nudge_keepPin": "Houd je vastgezette stenen vast.",
-            "nudge_wall": "Denk aan punten op een rij bouwen — een muur.",
-            "nudge_timing": "Denk aan timing: houd reservezetten zodat je later je punten niet hoeft op te geven.",
-            "nudge_together": "Houd je stenen bij elkaar — minder losse stenen.",
-            "nudge_block": "Maak het de tegenstander niet makkelijk om zijn punten te bouwen.",
-            "nudge_start": "Denk eraan je stenen van het startpunt te halen.",
-            "nudge_trap": "Zoek een zet waarna de tegenstander vaststaat.",
         ],
         "el": [
             "costlyPart": "Το ακριβό κομμάτι αυτής της κίνησης είναι το {part}.",
@@ -199,15 +178,6 @@ public enum ExplanationHints {
             "event_bad_one": "{What} στον επόμενο γύρο στο {a}% των προσομοιωμένων παρτίδων.",
             "event_missed": "{What} μέσα σε {r} γύρους μόνο στο {a}% των προσομοιωμένων παρτίδων — γίνεται καλύτερα.",
             "event_missed_one": "{What} στον επόμενο γύρο μόνο στο {a}% των προσομοιωμένων παρτίδων — γίνεται καλύτερα.",
-            "nudge_safer": "Ψάξε πιο ασφαλή κίνηση: λιγότερα πούλια που μπορεί να πλακώσει ο αντίπαλος.",
-            "nudge_pin": "Υπάρχει πλάκωμα διαθέσιμο;",
-            "nudge_keepPin": "Κράτα τα πλακώματά σου.",
-            "nudge_wall": "Σκέψου να πιάσεις πόρτες στη σειρά — έναν τοίχο.",
-            "nudge_timing": "Σκέψου το τάιμινγκ: κράτα εφεδρικές κινήσεις για να μη χαλάσεις τις πόρτες σου αργότερα.",
-            "nudge_together": "Κράτα τα πούλια σου μαζί — λιγότερα μοναχά πούλια.",
-            "nudge_block": "Μην αφήνεις τον αντίπαλο να πιάνει εύκολα πόρτες.",
-            "nudge_start": "Σκέψου να βγάλεις τα πούλια σου από την αρχική θέση.",
-            "nudge_trap": "Ψάξε κίνηση που αφήνει τον αντίπαλο κολλημένο.",
         ],
         "fa": [
             "costlyPart": "بخش پرهزینهٔ این حرکت {part} است.",
@@ -220,15 +190,6 @@ public enum ExplanationHints {
             "event_bad_one": "{What} در نوبت بعد در {a}٪ بازی‌های شبیه‌سازی‌شده.",
             "event_missed": "{What} در {r} دور فقط در {a}٪ بازی‌های شبیه‌سازی‌شده — می‌شود بهتر بازی کرد.",
             "event_missed_one": "{What} در نوبت بعد فقط در {a}٪ بازی‌های شبیه‌سازی‌شده — می‌شود بهتر بازی کرد.",
-            "nudge_safer": "دنبال حرکت امن‌تری باش: مهره‌های کمتری که حریف بتواند حبس کند.",
-            "nudge_pin": "آیا می‌توانی مهره‌ای را حبس کنی؟",
-            "nudge_keepPin": "حبس‌هایت را نگه دار.",
-            "nudge_wall": "به بستن خانه‌های پشت‌سرهم فکر کن — یک دیوار.",
-            "nudge_timing": "به زمان‌بندی فکر کن: حرکت‌های ذخیره نگه دار تا بعداً مجبور نشوی خانه‌هایت را باز کنی.",
-            "nudge_together": "مهره‌هایت را کنار هم نگه دار — مهره‌های تنهای کمتر.",
-            "nudge_block": "نگذار حریف به‌راحتی خانه ببندد.",
-            "nudge_start": "به بیرون بردن مهره‌هایت از خانهٔ شروع فکر کن.",
-            "nudge_trap": "دنبال حرکتی باش که حریف را گیر بیندازد.",
         ],
     ]
 }

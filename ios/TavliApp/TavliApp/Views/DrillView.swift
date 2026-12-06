@@ -639,6 +639,8 @@ private struct DrillCard: View {
     /// and whether the "Why?" text is open after the solution.
     @State private var hintLevel = 0
     @State private var showWhy = false
+    /// "More detail" is open: the facts with numbers under the plain line.
+    @State private var showDetail = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -657,7 +659,7 @@ private struct DrillCard: View {
                                 .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                             feedbackLine
                             movesPanel
-                            explainPanel
+                            explainPanel(compact: true)
                             Spacer(minLength: 0)
                             controls(alignment: .leading)
                         }
@@ -679,7 +681,7 @@ private struct DrillCard: View {
                         VStack(spacing: 10) {
                             feedbackLine
                             movesPanel
-                            explainPanel
+                            explainPanel(compact: true)
                             controls(alignment: .center)
                         }
                         .padding(.horizontal, 12)
@@ -698,7 +700,7 @@ private struct DrillCard: View {
                             .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                         feedbackLine
                         movesPanel
-                        explainPanel
+                        explainPanel(compact: false)
                         Spacer(minLength: 0)
                         controls(alignment: .leading)
                     }
@@ -712,7 +714,7 @@ private struct DrillCard: View {
                     board.layoutPriority(1).padding(.horizontal, 12)
                     feedbackLine
                     movesPanel
-                    explainPanel.padding(.horizontal, 20)
+                    explainPanel(compact: false).padding(.horizontal, 20)
                     controls(alignment: .center).padding(.horizontal, 20)
                 }
                 .padding(.vertical, 12)
@@ -825,11 +827,14 @@ private struct DrillCard: View {
         return explanation
     }
 
-    /// Before the solution: "What's wrong?" → what is wrong with the move (no solution) →
-    /// "Give me a hint" → a direction. After the solution: "Why?" → the comparison.
+    /// Before the solution: "What's wrong?" → one plain sentence on what is wrong with the
+    /// move (no solution; "More detail" opens the facts with numbers) → "Give me a hint" →
+    /// a plain direction. After the solution: the plain reason the best move is better,
+    /// with "More detail" for the full comparison — shown at once where there is room
+    /// (iPad), behind the "Why?" info button on the compact (iPhone) layouts.
     /// Nothing at all for games the explainer does not cover (other variants).
     @ViewBuilder
-    private var explainPanel: some View {
+    private func explainPanel(compact: Bool) -> some View {
         if explaining && currentExplanation == nil && !solved && !celebrating {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
@@ -837,7 +842,7 @@ private struct DrillCard: View {
             }
         } else if let x = currentExplanation, !celebrating {
             if showingSolution {
-                whyPanel(x)
+                whyPanel(x, compact: compact)
             } else if !solved {
                 hintPanel(x)
             }
@@ -852,9 +857,17 @@ private struct DrillCard: View {
                 if hintLevel == 0 {
                     explainButton(Text("What's wrong?"), systemImage: "questionmark.circle") { hintLevel = 1 }
                 } else {
+                    let plain = hints.simpleProblem ?? hints.problems.first
+                    let detail = hints.problems.filter { $0 != plain }
                     explainCard {
-                        ForEach(Array(hints.problems.enumerated()), id: \.offset) { _, line in
-                            Text(line)
+                        if let plain { Text(plain) }
+                        if !detail.isEmpty {
+                            detailToggle
+                            if showDetail {
+                                ForEach(Array(detail.enumerated()), id: \.offset) { _, line in
+                                    Text(line).foregroundStyle(ChromeKit.inkDim(0.75))
+                                }
+                            }
                         }
                         if hintLevel >= 2 {
                             ForEach(Array(hints.nudges.enumerated()), id: \.offset) { _, line in
@@ -871,21 +884,49 @@ private struct DrillCard: View {
     }
 
     @ViewBuilder
-    private func whyPanel(_ x: ExplanationPacket) -> some View {
+    private func whyPanel(_ x: ExplanationPacket, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            explainButton(Text("Why?"), systemImage: showWhy ? "info.circle.fill" : "info.circle") {
-                showWhy.toggle()
+            if compact {
+                explainButton(Text("Why?"), systemImage: showWhy ? "info.circle.fill" : "info.circle") {
+                    showWhy.toggle()
+                }
             }
-            if showWhy, let voc = AnalysisService.app.explainer?.vocabulary {
+            if !compact || showWhy, let voc = AnalysisService.app.explainer?.vocabulary {
                 let why = ExplanationText.render(x, vocabulary: voc, language: explainLanguage)
+                let plain = ExplanationSimple.why(x, language: explainLanguage)
                 explainCard {
-                    Text(why.headline).bold()
-                    ForEach(Array(why.sentences.dropFirst().enumerated()), id: \.offset) { _, line in
-                        Text(line)
+                    if let plain {
+                        Text(plain)
+                        detailToggle
+                    }
+                    if plain == nil || showDetail {
+                        Text(why.headline).bold()
+                        ForEach(Array(why.sentences.dropFirst().enumerated()), id: \.offset) { _, line in
+                            Text(line).foregroundStyle(plain == nil ? ChromeTheme.ink : ChromeKit.inkDim(0.75))
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// "More detail ›" — opens the explanation's facts with numbers under the plain line.
+    private var detailToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { showDetail.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text("More detail")
+                // forward = right, left under Persian; down while open
+                Image(systemName: showDetail ? "chevron.down" : "chevron.forward")
+                    .font(.caption.bold())
+            }
+            .font(.callout.bold())
+            .foregroundStyle(ChromeKit.inkDim(0.7))
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func explainButton(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
