@@ -63,11 +63,11 @@ final class HandicapVariantTests: XCTestCase {
     }
 
     func testRestrictedKeepsTheModelFreeItemsOnly() {
-        let full = HandicapSetup(white: HandicapItems(headStart: 3, weightedDice: WeightedDice(mode: .hybrid, level: 2), rerolls: 2, hints: 1,
+        let full = HandicapSetup(white: HandicapItems(headStart: 3, weightedDice: WeightedDice(mode: .fixedGain, level: 2), rerolls: 2, hints: 1,
                                                       overshoot: true, safePoint: 4, checkers: 16),
                                  black: HandicapItems(movesFirst: true, homeSize: 4))
         XCTAssertEqual(full.restricted(toVariantID: "plakoto"), full, "house Plakoto keeps everything")
-        let expected = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .hybrid, level: 2), rerolls: 2, hints: 1),
+        let expected = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .fixedGain, level: 2), rerolls: 2, hints: 1),
                                      black: HandicapItems(movesFirst: true))
         for id in ["plakoto_standard", "fevga", "portes"] {
             XCTAssertEqual(full.restricted(toVariantID: id), expected, id)
@@ -344,9 +344,9 @@ final class HandicapVariantTests: XCTestCase {
         for v in Self.variants {
             let s = GameSession(startingPlayer: .white, config: config(v), animationTimings: .off,
                                 handicap: HandicapSetup(white: HandicapItems(hints: 1)))
-            s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .hybrid, level: 2), rerollsLeft: 2)
+            s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 2), rerollsLeft: 2)
             let setup = try! XCTUnwrap(s.record.handicap, v.id)
-            XCTAssertEqual(setup.black.weightedDice, WeightedDice(mode: .hybrid, level: 2), v.id)
+            XCTAssertEqual(setup.black.weightedDice, WeightedDice(mode: .fixedGain, level: 2), v.id)
             XCTAssertEqual(s.rerollsLeft(.black), 2, v.id)
             XCTAssertTrue(setup.adjusted, v.id)
         }
@@ -392,12 +392,12 @@ final class HandicapVariantTests: XCTestCase {
     // MARK: - Full Tavli
 
     private let ftSetup = HandicapSetup(
-        white: HandicapItems(headStart: 2, weightedDice: WeightedDice(mode: .hybrid, level: 1), rerolls: 2, hints: 3, overshoot: true),
+        white: HandicapItems(headStart: 2, weightedDice: WeightedDice(mode: .fixedGain, level: 1), rerolls: 2, hints: 3, overshoot: true),
         black: HandicapItems(movesFirst: true, homeSize: 5))
 
     func testFullTavliKeepsOneSetupThroughEveryLegAndTheFavouredSideStartsEach() throws {
         var ft = FullTavliSession(aiColor: .black, handicap: ftSetup)
-        let expected = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .hybrid, level: 1), rerolls: 2, hints: 3),
+        let expected = HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .fixedGain, level: 1), rerolls: 2, hints: 3),
                                      black: HandicapItems(movesFirst: true))
         XCTAssertEqual(ft.handicap, expected, "head start and rule changes are off in Full Tavli")
         var legs: [String] = []

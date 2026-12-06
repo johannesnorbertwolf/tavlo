@@ -60,32 +60,13 @@ enum HandicapDiceStrength: Int, CaseIterable, Identifiable {
     }
 }
 
-/// The weighted-dice modes as the builder and the handicap card name them (#261).
-extension WeightedDiceMode: Identifiable {
-    public var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .lean:      return String(localized: "Lean")
-        case .fixedGain: return String(localized: "Fixed gain")
-        case .hybrid:    return String(localized: "Hybrid")
-        }
-    }
-
-    /// The one-line plain explanation under the mode choice; fixed gain names its gain per
-    /// roll at `level` (the first step when off).
-    func explanation(level: Int) -> String {
-        switch self {
-        case .lean:
-            return String(localized: "Good rolls are a bit more likely, the same in every position.")
-        case .fixedGain:
-            let g = strengths[min(max(level, 1), strengths.count) - 1]
-            let pct = ChromeDigits.localized(String(format: "+%.1f%%", g))
-            return String(localized: "About \(pct) win chance per roll on average, steady through the game.")
-        case .hybrid:
-            return String(localized: "Steady gain, but never bends the dice much in quiet positions.")
-        }
-    }
+/// The one-line plain explanation under the weighted-dice slider (#261): fixed gain, the only
+/// mode (#282), names its gain per roll at `level` (the first step when off).
+func weightedDiceExplanation(level: Int) -> String {
+    let steps = WeightedDiceMode.fixedGain.strengths
+    let g = steps[min(max(level, 1), steps.count) - 1]
+    let pct = ChromeDigits.localized(String(format: "+%.1f%%", g))
+    return String(localized: "About \(pct) win chance per roll on average, steady through the game.")
 }
 
 /// The builder's persisted state.
@@ -96,7 +77,6 @@ struct HandicapPreferences: Codable, Equatable {
     var movesFirst = false
     var movesFirstSide: HandicapRole = .a
     var dice: Int = 0                     // weighted-dice level (HandicapDiceStrength raw value)
-    var diceMode: WeightedDiceMode = .hybrid
     var diceSide: HandicapRole = .a
     var rerolls = 0
     var rerollsSide: HandicapRole = .a
@@ -118,7 +98,7 @@ struct HandicapPreferences: Codable, Equatable {
     static let legacyDiceBetas: [Double] = [0.3, 0.6, 1.2, 2.0]
 
     /// The weighted dice this builder sets (mode + level).
-    var weightedDice: WeightedDice { WeightedDice(mode: diceMode, level: dice).clamped }
+    var weightedDice: WeightedDice { WeightedDice(mode: .fixedGain, level: dice).clamped }
 
     var diceStrength: HandicapDiceStrength {
         get { HandicapDiceStrength(rawValue: dice) ?? .off }
@@ -139,6 +119,14 @@ struct HandicapPreferences: Codable, Equatable {
     /// Whether handicaps are on and do something.
     var isActive: Bool { enabled && hasItems }
 
+    /// Reads the retired `diceMode` key only to tell a pre-#261 save (no key) from a later one.
+    private struct LegacyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
+    }
+
     // Tolerant decode (missing keys = defaults).
     init() {}
     init(from decoder: Decoder) throws {
@@ -150,14 +138,14 @@ struct HandicapPreferences: Codable, Equatable {
         movesFirst = try c.decodeIfPresent(Bool.self, forKey: .movesFirst) ?? d.movesFirst
         movesFirstSide = try c.decodeIfPresent(HandicapRole.self, forKey: .movesFirstSide) ?? d.movesFirstSide
         dice = try c.decodeIfPresent(Int.self, forKey: .dice) ?? d.dice
-        if let mode = try? c.decodeIfPresent(WeightedDiceMode.self, forKey: .diceMode) {
-            diceMode = mode
-        } else if dice > 0 {
-            // Saved before #261: `dice` was a step of the old fixed-β grid — hybrid dice of a
+        // Fixed gain is the only mode (#282): a saved `diceMode` (lean, hybrid, …) is ignored,
+        // so the saved level carries over as fixed gain at the same level.
+        let legacy = try decoder.container(keyedBy: LegacyKey.self)
+        if dice > 0, !legacy.contains(LegacyKey(stringValue: "diceMode")) {
+            // Saved before #261: `dice` was a step of the old fixed-β grid — fixed-gain dice of a
             // comparable strength (the same mapping as an old saved game).
             let beta = Self.legacyDiceBetas[min(dice, Self.legacyDiceBetas.count) - 1]
             dice = WeightedDice.migrating(beta: beta).level
-            diceMode = .hybrid
         }
         diceSide = try c.decodeIfPresent(HandicapRole.self, forKey: .diceSide) ?? d.diceSide
         rerolls = try c.decodeIfPresent(Int.self, forKey: .rerolls) ?? d.rerolls

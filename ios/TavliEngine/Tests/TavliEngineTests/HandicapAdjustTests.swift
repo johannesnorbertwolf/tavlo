@@ -85,8 +85,8 @@ final class HandicapAdjustTests: XCTestCase {
         XCTAssertFalse(s.isHumanSide(.black))
 
         // The level is clamped to the steps; any mode.
-        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .lean, level: 9))
-        XCTAssertEqual(s.handicap?.setup.black.weightedDice, WeightedDice(mode: .lean, level: WeightedDice.levels))
+        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 9))
+        XCTAssertEqual(s.handicap?.setup.black.weightedDice, WeightedDice(mode: .fixedGain, level: WeightedDice.levels))
         s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 2))
         XCTAssertEqual(s.handicap?.setup.black.weightedDice, WeightedDice(mode: .fixedGain, level: 2))
         XCTAssertTrue(s.record.handicap?.altersDice == true)
@@ -117,7 +117,7 @@ final class HandicapAdjustTests: XCTestCase {
 
     func testDiceMarkStaysWhenWeightedDiceAreSwitchedOff() {
         let s = GameSession(startingPlayer: .white, aiColor: .black, animationTimings: .off,
-                            handicap: HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .hybrid, level: 2))))
+                            handicap: HandicapSetup(white: HandicapItems(weightedDice: WeightedDice(mode: .fixedGain, level: 2))))
         s.adjustHandicap(for: .white, weightedDice: .off)
         let final = try! XCTUnwrap(s.record.handicap)
         XCTAssertFalse(final.hasWeightedDice)
@@ -130,7 +130,7 @@ final class HandicapAdjustTests: XCTestCase {
         let t = GameSession(startingPlayer: .white, aiColor: .black, animationTimings: .off,
                             handicap: HandicapSetup(white: HandicapItems(hints: 1)))
         XCTAssertFalse(t.record.handicap!.altersDice)
-        t.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .lean, level: 3))
+        t.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 3))
         XCTAssertTrue(t.record.handicap!.altersDice)
         XCTAssertFalse(t.record.handicap!.alteredDiceEarlier)
     }
@@ -143,7 +143,7 @@ final class HandicapAdjustTests: XCTestCase {
                             handicap: HandicapSetup(white: HandicapItems(headStart: 1)),
                             handicapAgent: agent)
         let values = try HandicapDice.rollValues(agent: agent, board: s.game.board, color: .white)
-        let dice = WeightedDice(mode: .lean, level: WeightedDice.levels)
+        let dice = WeightedDice(mode: .fixedGain, level: WeightedDice.levels)
         let beta = HandicapDice.beta(values: values, dice: dice)
         let u = try XCTUnwrap(discriminatingUniforms(values: values, beta: beta),
                               "the tilt must change some draw")
@@ -281,7 +281,7 @@ final class HandicapAdjustTests: XCTestCase {
         let setup = HandicapSetup(black: HandicapItems(headStart: 2, rerolls: 1))
         let s = GameSession(startingPlayer: .black, aiColor: .white, animationTimings: .off,
                             handicap: setup)
-        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .hybrid, level: 2), rerollsLeft: 3, hintsLeft: 2)
+        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 2), rerollsLeft: 3, hintsLeft: 2)
         s.adjustHandicap(for: .white, rerollsLeft: 1)
         let back = try roundTrip(s.snapshot(name: "adj"))
         XCTAssertEqual(back.handicap, s.handicap)
@@ -355,12 +355,12 @@ final class HandicapAdjustTests: XCTestCase {
         let s = GameSession(startingPlayer: .white, aiColor: .black, animationTimings: .off,
                             handicap: HandicapSetup(white: HandicapItems(headStart: 1, rerolls: 1)))
         s.adjustHandicap(for: .white, rerollsLeft: 3)
-        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .hybrid, level: 1))
+        s.adjustHandicap(for: .black, weightedDice: WeightedDice(mode: .fixedGain, level: 1))
         // The best-of-three's next game (RootView.startNextMatchGame).
         let next = GameSession(startingPlayer: .black, aiColor: .black, animationTimings: .off,
                                handicap: s.record.handicap?.forNextGame)
         XCTAssertEqual(next.rerollsLeft(.white), 3)
-        XCTAssertEqual(next.handicap?.setup.black.weightedDice, WeightedDice(mode: .hybrid, level: 1))
+        XCTAssertEqual(next.handicap?.setup.black.weightedDice, WeightedDice(mode: .fixedGain, level: 1))
         XCTAssertEqual(next.handicap?.setup.adjusted, false, "a fresh game is not adjusted")
         XCTAssertEqual(next.game.board.points[7].pieces.count, 1)
 
@@ -371,7 +371,7 @@ final class HandicapAdjustTests: XCTestCase {
         s.newGame(startingPlayer: .white)
         XCTAssertEqual(s.rerollsLeft(.white), 3)
         XCTAssertEqual(s.record.handicap?.adjusted, false)
-        XCTAssertEqual(s.record.handicap?.black.weightedDice, WeightedDice(mode: .hybrid, level: 1))
+        XCTAssertEqual(s.record.handicap?.black.weightedDice, WeightedDice(mode: .fixedGain, level: 1))
 
         // Everything switched off: the next game is a normal one.
         let t = GameSession(startingPlayer: .white, aiColor: .black, animationTimings: .off,

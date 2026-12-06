@@ -106,7 +106,7 @@ public struct LiveTurn: Codable, Equatable, Sendable {
 /// requester itself when its own turn comes (`OnlineMatchController`).
 public struct OnlineDiceHandicap: Codable, Equatable, Sendable {
     /// The one mode used online (no mode picker online).
-    public static let mode: WeightedDiceMode = .hybrid
+    public static let mode: WeightedDiceMode = .fixedGain
     /// Fair dice, never changed (an absent key decodes as this).
     public static let fair = OnlineDiceHandicap()
 
@@ -140,7 +140,7 @@ public struct OnlineDiceHandicap: Codable, Equatable, Sendable {
     public var isFair: Bool { whiteLevel == 0 }
     /// The level seen from `color`'s side: positive = favours `color`.
     public func level(towards color: Color) -> Int { color == .white ? whiteLevel : -whiteLevel }
-    /// The favoured side's weighted dice (hybrid; off when fair).
+    /// The favoured side's weighted dice (fixed gain; off when fair).
     public var weightedDice: WeightedDice { WeightedDice(mode: Self.mode, level: level) }
     /// The player who made the latest change, if any.
     public var changedBy: Color? { by.flatMap(Color.init(rawValue:)) }
