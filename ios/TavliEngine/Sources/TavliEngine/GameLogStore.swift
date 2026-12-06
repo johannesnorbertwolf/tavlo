@@ -1,26 +1,41 @@
 import Foundation
 
-/// Lightweight description of a logged game, for listing the history without fully
-/// decoding every entry. Mirrors `SaveMetadata` but adds the per-game fields the log
-/// keeps (#104): the outcome, the AI opponent, and whether analysis has been saved.
+/// Lightweight description of a logged game, for the history list (#104; the game
+/// history adds variant, result, opponent and analysis state). Mirrors `SaveMetadata`.
 public struct GameLogMetadata: Equatable, Identifiable {
     public var id: UUID { gameId }
     public let gameId: UUID
     public let filename: String
     public let name: String
+    /// When the game finished (the entry's `savedAt`).
     public let playedAt: Date
-    /// The winner's raw `Color` value ("W"/"B"), or `nil` if the game was logged
-    /// without a decided outcome.
+    /// The winner's raw `Color` value ("W"/"B"), `"draw"`, or `nil` if the game was
+    /// logged without a decided outcome.
     public let outcome: String?
     /// The side the AI played, raw `Color` value, or `nil` for human-vs-human.
     public let aiColor: String?
     public let plyCount: Int
-    /// Whether post-game analysis has already been written back for this game.
+    /// Whether any analysis has been written for this game.
     public let hasAnalysis: Bool
+    /// `GameVariant.id` of the game's rules.
+    public var variantID: String = GameVariants.defaultID
+    /// A drawn game.
+    public var isDraw: Bool = false
+    /// Points the result was worth (2-point variants only).
+    public var points: Int? = nil
+    /// The game was played with a handicap (#148).
+    public var hasHandicap: Bool = false
+    /// The computer's level (vs-computer games since #231).
+    public var aiLevel: Int? = nil
+    /// Who it was against, its series, analysis state (derived for older entries).
+    public var info: GameHistoryInfo = GameHistoryInfo(kind: .twoPlayer, localColor: .white)
+    /// Some ply moved a checker (a review has something to show).
+    public var hasMoves: Bool = false
 }
 
-/// Append-only log of **every** finished game (#104), one JSON file per game under
-/// `directory` (the app uses `Documents/GameLog`). Distinct from the `SaveStore`
+/// Append-only log of **every** finished game (#104) — the game history — one JSON file
+/// per game under `directory` (the app uses `Application Support/GameHistory`; it was
+/// `Documents/GameLog` until the history, and `importLegacy(from:)` moves those in). Distinct from the `SaveStore`
 /// autosave slot — that keeps only the last in-progress game for resume, whereas the
 /// log keeps every completed game and is never pruned by default. Reuses `GameSave`
 /// as the wire format, so a logged game is itself replayable; post-game analysis is
@@ -29,17 +44,62 @@ public struct GameLogMetadata: Equatable, Identifiable {
 ///
 /// All IO is synchronous, matching `SaveStore` (the end-of-game append must complete
 /// before the app suspends).
-public final class GameLogStore {
+public final class GameLogStore: @unchecked Sendable {
     public let directory: URL
 
     public init(directory: URL) {
         self.directory = directory
     }
 
-    /// A store rooted at `Documents/GameLog`.
+    /// The app's history: `Application Support/GameHistory`.
     public static func `default`() -> GameLogStore {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return GameLogStore(directory: docs.appendingPathComponent("GameLog", isDirectory: true))
+        GameLogStore(directory: applicationSupport().appendingPathComponent("GameHistory", isDirectory: true))
+    }
+
+    /// Where the log lived before the history (`Documents/GameLog`).
+    public static var legacyDirectory: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("GameLog", isDirectory: true)
+    }
+
+    /// The app's Application Support directory.
+    public static func applicationSupport() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    }
+
+    // ── Migration ──────────────────────────────────────────────────────────────
+
+    /// Move every readable game of an older log directory (`legacyDirectory`) into this
+    /// store: a game not here yet is moved as is; one already here keeps the deeper
+    /// analysis of both (`AnalysisEntry.merge`) and the old file goes. Unreadable files
+    /// stay where they are (never deleted). The old directory is removed once empty.
+    /// Returns how many games were brought over. Safe to call on every launch.
+    @discardableResult
+    public func importLegacy(from legacy: URL) -> Int {
+        let fm = FileManager.default
+        guard legacy.standardizedFileURL != directory.standardizedFileURL,
+              let urls = try? fm.contentsOfDirectory(at: legacy, includingPropertiesForKeys: nil)
+        else { return 0 }
+        try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        var moved = 0
+        for url in urls where url.pathExtension == "json" {
+            guard let save = try? read(url), let id = save.gameId else { continue }
+            let dest = directory.appendingPathComponent(Self.filename(for: id))
+            if let existing = try? read(dest) {
+                var merged = existing
+                let analysis = AnalysisEntry.merge(save.analysis ?? [], existing.analysis ?? [])
+                merged.analysis = analysis.isEmpty ? nil : analysis
+                guard (try? write(merged, gameId: id)) != nil else { continue }
+                try? fm.removeItem(at: url)
+            } else {
+                guard (try? fm.moveItem(at: url, to: dest)) != nil else { continue }
+            }
+            moved += 1
+        }
+        if let left = try? fm.contentsOfDirectory(atPath: legacy.path), left.isEmpty {
+            try? fm.removeItem(at: legacy)
+        }
+        return moved
     }
 
     /// The per-game filename for a stable game id. One file per game id, so a re-log
@@ -62,6 +122,21 @@ public final class GameLogStore {
         stamped.gameId = id
         try write(stamped, gameId: id)
         return id
+    }
+
+    /// Log `save` unless its game is already logged (the online history: a game may be
+    /// seen again on every reopen of its match; the first write stays, analysis merges
+    /// in through `mergeAnalysis`). Returns whether it was written.
+    @discardableResult
+    public func appendIfAbsent(_ save: GameSave) throws -> Bool {
+        guard let id = save.gameId, !contains(gameId: id) else { return false }
+        try append(save)
+        return true
+    }
+
+    /// Whether game `gameId` is logged.
+    public func contains(gameId: UUID) -> Bool {
+        FileManager.default.fileExists(atPath: directory.appendingPathComponent(Self.filename(for: gameId)).path)
     }
 
     private func write(_ save: GameSave, gameId: UUID) throws {
@@ -104,13 +179,52 @@ public final class GameLogStore {
     /// wins and luck is kept from either side (`AnalysisEntry.merge`), so a write can
     /// never lose depth or luck already stored. Same no-op-safe contract as
     /// `attachAnalysis` (returns `false` when the game isn't logged).
+    /// `complete`: the job has nothing left to do — the entry is marked so
+    /// (`GameHistoryInfo.analysisComplete`) and no later launch analyses it again.
     @discardableResult
-    public func mergeAnalysis(_ analysis: [AnalysisEntry], forGameId gameId: UUID) throws -> Bool {
+    public func mergeAnalysis(_ analysis: [AnalysisEntry], forGameId gameId: UUID,
+                              complete: Bool = false) throws -> Bool {
         let url = directory.appendingPathComponent(Self.filename(for: gameId))
         guard var save = try? read(url) else { return false }
         save.analysis = AnalysisEntry.merge(save.analysis ?? [], analysis)
+        if complete {
+            var info = save.resolvedLogInfo
+            info.analysisComplete = true
+            save.logInfo = info
+        }
         try write(save, gameId: gameId)
         return true
+    }
+
+    /// Mark a logged game's analysis complete (a job seeded from the log that had
+    /// nothing left to do). Returns whether the game is logged.
+    @discardableResult
+    public func markAnalysisComplete(gameId: UUID) throws -> Bool {
+        let url = directory.appendingPathComponent(Self.filename(for: gameId))
+        guard var save = try? read(url) else { return false }
+        guard save.logInfo?.analysisComplete != true else { return true }
+        var info = save.resolvedLogInfo
+        info.analysisComplete = true
+        save.logInfo = info
+        try write(save, gameId: gameId)
+        return true
+    }
+
+    /// The newest `limit` logged games whose analysis isn't complete (and that moved a
+    /// checker), filtered by `include` (e.g. "its model is bundled") — what a launch
+    /// hands to the background analysis again, so a game left before its analysis
+    /// finished is analysed after all (continuing from what was saved).
+    public func pendingAnalysis(limit: Int,
+                                where include: (GameLogMetadata) -> Bool = { _ in true }) -> [GameSave] {
+        list()
+            .filter { $0.needsAnalysis && include($0) }
+            .prefix(limit)
+            .compactMap { load(gameId: $0.gameId) }
+    }
+
+    /// The online matches with at least one logged game.
+    public func loggedMatchIDs() -> Set<String> {
+        Set(list().compactMap { $0.info.matchID })
     }
 
     /// `fresh` with luck carried over from `stored` (see `attachAnalysis`).
@@ -147,7 +261,14 @@ public final class GameLogStore {
                     outcome: save.outcome,
                     aiColor: save.aiColor,
                     plyCount: save.history.count,
-                    hasAnalysis: save.analysis != nil
+                    hasAnalysis: save.analysis != nil,
+                    variantID: save.variant,
+                    isDraw: save.outcome == GameSave.drawOutcome,
+                    points: save.points,
+                    hasHandicap: save.handicap != nil,
+                    aiLevel: save.aiLevel,
+                    info: save.resolvedLogInfo,
+                    hasMoves: save.history.contains { !$0.halfMoves.isEmpty }
                 )
             }
             .sorted { $0.playedAt > $1.playedAt }

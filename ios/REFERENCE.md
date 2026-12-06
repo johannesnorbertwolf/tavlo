@@ -236,7 +236,8 @@ so the game flow is validated without a simulator.
     `.aiThinking`), so the gate is released and the analysis of the plies played goes on.
   - **Persistence (incremental).** Each landing marks the job dirty; after `persistDelay` (1 s,
     coalesced) `flush()` writes `entries` (`[AnalysisEntry](reviewResult:).withLuck`, luck-only pass
-    entries included) — into the **game log** when the game is logged (`GameLogStore.mergeAnalysis`),
+    entries included) — into the **game log** when the game is logged (`GameLogStore.mergeAnalysis`;
+    a job with nothing left also marks the entry `analysisComplete`, see "Game history"),
     else into the **autosave** when it holds this `gameId` (its `analysis` merged, everything else
     kept). Merging uses `AnalysisEntry.merge` (per ply the deeper entry wins for the same played
     move, luck kept from either; a different played move — a replayed line — replaces). The app also
@@ -661,8 +662,9 @@ tests, no model/fixtures needed):
   `loadAutosave` / `clearAutosave` manage the reserved slot; `writeManual` returns the generated
   filename. `SaveStore.default()` roots it at `Documents/SavedGames`. Reads any schema **≤**
   `currentSchemaVersion` (so v1 *and* v2 both load); only a *newer* version throws/skips (#104).
-- **`GameLogStore.swift`** (#104) — append-only log of **every finished game**, one JSON file per
-  `gameId` (`game-<uuid>.json`) under `Documents/GameLog`, written from `GameSession.onGameOver`
+- **`GameLogStore.swift`** (#104) — append-only log of **every finished game** (the **game
+  history**, see "Game history" below), one JSON file per `gameId` (`game-<uuid>.json`) under
+  `Application Support/GameHistory` (`Documents/GameLog` before the history), written from `GameSession.onGameOver`
   regardless of outcome or whether the game was ever manually saved (distinct from the single
   resume autosave slot, which `SaveStore` keeps). Reuses `GameSave` as the wire format, so a logged
   game is itself replayable. `append` writes/overwrites by id; `list()` returns `GameLogMetadata`
@@ -677,8 +679,88 @@ tests, no model/fixtures needed):
   (`GameSave(record:name:analysis:)`, empty ⇒ stays v1); the service merges every later result in.
 
 The app wiring (autosave after every move, every roll (#171) and on background, auto-resume on launch, the
-saved-games list, and the in-game manual save) lives in `RootView`/`GameView` — see
+"My games" list, and the in-game manual save) lives in `RootView`/`GameView` — see
 `Views/CLAUDE.md`.
+
+## Game history
+
+Every finished game — vs the computer, two players, each Full Tavli leg / best-of-three game, and
+online games — is kept for good with its analysis, so any game can be reviewed and drilled again
+at any time. Engine: `GameLogStore.swift` (storage) + `GameHistory.swift` (info, resume point,
+online import). App: `Views/GameHistoryViews.swift`.
+
+**Why it was needed.** The start screen's "Saved games" sheet listed only *manual* saves (it
+filtered out the autosave, and a finished game is never resumable), so for a player who never
+saves by hand it was always empty; the game log (#104) already held every finished game but had
+no UI. And everything the review / drill showed lived in view `@State`: a language change in the
+iOS Settings (which always terminates the app), a crash or a background kill lost it, and a
+finished game's autosave is cleared, so the relaunch landed on the start screen with no way back.
+Online games were never logged at all (analysis in memory only, #315).
+
+**Storage.** One `GameSave` JSON per game under `Application Support/GameHistory`
+(`GameLogStore.default()`), the move record + the computed analysis (`[AnalysisEntry]`, no board
+states — lean, replayable, model-independent). The history's extra info is
+`GameSave.logInfo: GameHistoryInfo?` (optional key, **no schema bump**, older readers ignore it,
+unreadable → `nil`): `kind` (`computer` / `twoPlayer` / `online`), `localColor`, `opponentName`
+(online), `matchID` + `gameIndex` (online), `series` (`bestOfThree` / `fullTavli`) + `gameNumber`,
+`analysisComplete`. Handicap = the record's `handicap` (offline) / `PlyRecord.weighted` (online
+shared dice); the date is `savedAt` (the finish time). Entries logged before the history have no
+info: `resolvedLogInfo` / `GameHistoryInfo.derived(from:)` — a computer side → `computer`, you the
+other colour; none → `twoPlayer`, White. `GameLogMetadata` (the list) adds variant, draw, points,
+`hasHandicap`, `aiLevel`, `info`, `hasMoves`, and `result` (`GameHistoryResult`: won / lost / draw
+/ `winner(color)` for two players) + `needsAnalysis` (moved a checker, not complete).
+
+**Migration.** `GameLogStore.importLegacy(from: legacyDirectory)` (the app calls it once per launch
+from `App.init`, before anything reads the history): every readable game of `Documents/GameLog`
+moves in; a game already here keeps the deeper analysis of both (`AnalysisEntry.merge`) and the old
+file goes; unreadable files are never deleted; the old folder is removed once empty. Manual saves
+and the autosave stay in `Documents/SavedGames` (`SaveStore`, unchanged).
+
+**What is written when.**
+- *Offline game over* (`RootView`'s `onGameFinished`, every end incl. draws and two players):
+  `append` with `session.inPlayAnalysis` and the info (kind, local colour, series + game number,
+  read before the result is recorded).
+- *Online*: `ServerOnlineCoordinator` logs the open match's `finishedGameRecords` (debounced on the
+  controller's changes, `GameHistory.logOnline` → `appendIfAbsent`, carrying the analysis job's
+  entries so far), and imports matches that **ended elsewhere**: on every lobby update, ended
+  matches with no logged game (`loggedMatchIDs`) are fetched (`loadSnapshot`, ≤ 8 per update, once
+  per match per run) and `OnlineMatchPayload.historySaves(matchID:opponentPlayerID:opponentName:finishedAt:)`
+  turns their complete games into entries (local seat = the colour the opponent doesn't play;
+  stable per-game id `gameId(matchID:gameIndex:)`, so the analysis of play lines up).
+- *Analysis*: the background service merges results in as they land (`mergeAnalysis`), now for
+  online games too (they are logged); a write of a job with nothing left (`isComplete && hasModel`)
+  passes `complete: true`, which sets `analysisComplete`.
+
+**Incomplete analysis is redone.** A game left before its analysis finished (app ended, crash)
+has `analysisComplete != true`. ~4 s after launch the app takes the newest
+`GameHistory.catchUpLimit` (5) such games whose model is bundled (`pendingAnalysis(limit:where:)`,
+listed off the main thread) and calls `AnalysisService.analyseIfNeeded(record)`: the job is seeded
+from the log (so it **resumes** where the saved analysis stopped — 1-ply / luck / 2-ply / 3-ply
+done stays done) and saves as it goes; a seeded job with nothing left is marked complete at once.
+Older ones follow on later launches, or immediately when their review is opened (the review
+always goes through the service's job).
+
+**Where was I (review / drill).** `ReviewResumePoint` (Codable, `version` 1; newer ignored):
+`gameId`, `screen` (`review` / `drill`), the review's `selectedPly`, `drill`
+(`ReviewResumePoint.Drill`: `scope`, `cardPly` — the card **by ply**, so a deeper analysis that
+adds or drops cards still lands right (`cardIndex(in:)`: that ply, else the next, else the last) —
+`solved`, `skipped`), `restoreAttempts`. `ReviewResumeStore` keeps the one point in
+`Application Support/ReviewResume.json` (synchronous atomic writes): `save` (a live change: resets
+the crash guard), `update(gameId:)` (only the same game's point), `clear`, `takeForRestore` (counts
+the attempt; a point restored `maxRestoreAttempts` (2) times without settling is dropped, so a
+review that crashes on open can't trap the app), `markSettled` (the app, 8 s after a restore). The
+review writes it on open, on every move change and when the drill opens / changes card / closes;
+Close clears it. At launch (`GameHistory.restoredReview`, never for `-debug*` / `-screenshot*` /
+`-uiTest*` launches) a point whose game is in the history reopens that review full screen (on its
+move), and a drill point reopens the drill once the first analysis pass is in, on its card with its
+tally. A point for a game not in the history (a DEBUG sample) is dropped.
+
+Tests: `GameHistoryTests.swift` (`GameHistoryInfoTests` Codable round trip / omitted key / tolerant
+decode / derived info; `GameHistoryStoreTests` list + result, `appendIfAbsent`, pending →
+complete, `importLegacy` move + merge + unreadable kept; `ReviewResumeStoreTests` round trip,
+crash-loop guard, newer version, `cardIndex`; `OnlineHistoryImportTests`;
+`HistoryAnalysisTriggerTests`: a logged game without analysis is pending, `analyseIfNeeded` +
+the service complete and mark it, a new service then runs nothing).
 
 ## Online match model (#134, #145, engine)
 

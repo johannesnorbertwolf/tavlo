@@ -51,6 +51,13 @@ struct GameReviewView: View {
     @State private var filter: ReviewFilter = .mine
     /// The page shown on an iPhone in portrait (#259); opens on the game overview.
     @State private var page: ReviewPage = .game
+    /// Where this review / its drill was when the app last ended (game history): the
+    /// move to show, and the drill to reopen once the first analysis pass is in.
+    private let restore: ReviewResumePoint?
+    /// The drill still to reopen (cleared once it is open).
+    @State private var pendingDrillRestore: ReviewResumePoint.Drill?
+    /// The progress the open drill starts from (a restored one), `nil` = from its start.
+    @State private var drillRestore: ReviewResumePoint.Drill?
 
     /// #233: the navigation scope. `.mine` = your plies with a choice (forced skipped),
     /// `.mistakes` = your ? and ?? plies, `.all` = every evaluated ply, both sides.
@@ -60,12 +67,18 @@ struct GameReviewView: View {
     enum ReviewPage: Hashable { case game, moves }
 
     init(record: GameRecord, agent: Agent?, humanColor: TavliEngine.Color,
-         opponentName: String? = nil) {
+         opponentName: String? = nil, restore: ReviewResumePoint? = nil) {
         self.record = record
         self.agent = agent
         self.humanColor = humanColor
         self.opponentName = opponentName
+        let restore = restore?.gameId == record.gameId ? restore : nil
+        self.restore = restore
         _model = StateObject(wrappedValue: GameReviewModel())
+        if let restore {
+            _selectedPly = State(initialValue: restore.selectedPly)
+            _pendingDrillRestore = State(initialValue: restore.screen == .drill ? restore.drill : nil)
+        }
         #if DEBUG
         // App Store screenshot scene (#184): open on the chosen move.
         if ScreenshotScenes.analysis(for: record.gameId) != nil {
@@ -83,6 +96,7 @@ struct GameReviewView: View {
         self.agent = nil
         self.humanColor = humanColor
         self.opponentName = nil
+        self.restore = nil
         _model = StateObject(wrappedValue: GameReviewModel(preview: previewPhase, trajectory: trajectory))
     }
 
@@ -127,7 +141,7 @@ struct GameReviewView: View {
                 // itself lays Close out as part of its chrome on every layout (#193),
                 // so it can never float over the board, chart or panel.
                 if !isReviewing {
-                    CloseButton { dismiss() }
+                    CloseButton { close() }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(compact ? 12 : 20)
                 }
@@ -137,11 +151,64 @@ struct GameReviewView: View {
         // Keep the card inside the filter: switching scope snaps to the nearest move
         // it contains (#132, #233).
         .onChange(of: filter) { _, _ in snapIntoFilter() }
-        .fullScreenCover(isPresented: $showDrill) {
+        .fullScreenCover(isPresented: $showDrill, onDismiss: {
+            // Back on the review: a relaunch reopens the review, not the drill.
+            drillRestore = nil
+            updateResume { $0.screen = .review; $0.drill = nil }
+        }) {
             DrillView(record: record, precomputed: model.result,
                       agent: agent, humanColor: humanColor,
-                      scope: drillScope, opponentName: opponentName)
+                      scope: drillScope, opponentName: opponentName,
+                      restore: drillRestore,
+                      onProgress: { progress in
+                          updateResume { $0.screen = .drill; $0.drill = progress }
+                      })
         }
+        // Game history: remember the review (and the move shown) so a relaunch, a crash
+        // or a language switch comes back here.
+        .onAppear {
+            guard tracksResume else { return }
+            if restore == nil { GameHistory.resume.save(ReviewResumePoint(gameId: record.gameId)) }
+            reopenDrillIfReady()
+        }
+        .onChange(of: selectedPly) { _, ply in updateResume { $0.selectedPly = ply } }
+        .onChange(of: model.firstPassComplete) { _, _ in reopenDrillIfReady() }
+    }
+
+    // ── Game history: where was I ─────────────────────────────────────────────────
+
+    /// Whether this review is remembered for a relaunch (not a DEBUG sample / screenshot).
+    private var tracksResume: Bool {
+        #if DEBUG
+        if ScreenshotScenes.analysis(for: record.gameId) != nil || DebugReviewSample.isRequested { return false }
+        #endif
+        return true
+    }
+
+    private func updateResume(_ change: (inout ReviewResumePoint) -> Void) {
+        guard tracksResume else { return }
+        GameHistory.resume.update(gameId: record.gameId, change)
+    }
+
+    /// Close the review: it is no longer where the player is.
+    private func close() {
+        if tracksResume { GameHistory.resume.clear() }
+        dismiss()
+    }
+
+    /// A restored drill reopens once every move has its first evaluation (the drill's
+    /// cards are then all there), on the card it was on.
+    private func reopenDrillIfReady() {
+        guard let pending = pendingDrillRestore, model.firstPassComplete else { return }
+        pendingDrillRestore = nil
+        let scopes = drillScopes
+        guard !scopes.isEmpty else {
+            updateResume { $0.screen = .review; $0.drill = nil }
+            return
+        }
+        drillScope = scopes.contains(pending.scope) ? pending.scope : scopes[0]
+        drillRestore = drillScope == pending.scope ? pending : nil
+        showDrill = true
     }
 
     private var isReviewing: Bool {
@@ -461,7 +528,7 @@ struct GameReviewView: View {
 
     private var closeDrillBar: some View {
         HStack(spacing: 12) {
-            CloseButton { dismiss() }
+            CloseButton { close() }
             Spacer(minLength: 0)
             if !drillScopes.isEmpty {
                 drillButton(fullWidth: false)
@@ -539,7 +606,7 @@ struct GameReviewView: View {
     private var compactTopBar: some View {
         let bar = ZStack {
             HStack {
-                CloseButton { dismiss() }
+                CloseButton { close() }
                 Spacer(minLength: 0)
             }
             ReviewPageSwitch(page: $page)

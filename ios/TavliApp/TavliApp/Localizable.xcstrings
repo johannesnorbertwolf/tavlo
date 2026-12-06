@@ -4680,6 +4680,34 @@
         }
       }
     },
+    "Every game you finish is kept here, with its review and drill." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede beendete Partie bleibt hier, mit Analyse und Drill."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κάθε παρτίδα που τελειώνεις φυλάγεται εδώ, με την ανάλυση και την εξάσκησή της."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هر بازی که تمام می‌کنی با بررسی و تمرینش اینجا نگه داشته می‌شود."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke uitgespeelde partij blijft hier bewaard, met analyse en drill."
+          }
+        }
+      }
+    },
     "Every other game and Full Tavli: weighted dice, rerolls, hints and moves first." : {
       "localizations" : {
         "de" : {
@@ -6358,6 +6386,34 @@
         }
       }
     },
+    "In progress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufend"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σε εξέλιξη"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "در جریان"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezig"
+          }
+        }
+      }
+    },
     "Inaccuracy" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7364,6 +7420,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Begint"
+          }
+        }
+      }
+    },
+    "My games" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Partien"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι παρτίδες μου"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازی‌های من"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn partijen"
           }
         }
       }

@@ -44,6 +44,10 @@ final class ServerOnlineCoordinator: ObservableObject {
     private var pendingOpenMatchID: String?
     /// Token last registered for which account (avoid re-sending on every rebuild).
     private var registeredToken: (token: String, account: String)?
+    /// Game history: the current account's observers (finished games → the history).
+    private var historyCancellables: Set<AnyCancellable> = []
+    /// Game history: ended matches already looked at for import this run.
+    private var historyCheckedMatchIDs: Set<String> = []
 
     /// Inert (no account observation, no network) until `activate()` (at launch, from the
     /// root view) or a link / push routes here.
@@ -102,6 +106,7 @@ final class ServerOnlineCoordinator: ObservableObject {
         presence?.stop()
         presence = nil
         serviceAccountID = account
+        historyCancellables = []
         guard let client, account != nil else {
             service = nil
             controller = nil
@@ -136,6 +141,7 @@ final class ServerOnlineCoordinator: ObservableObject {
         self.people = people
         self.presence = presence
         if UIApplication.shared.applicationState != .background { presence.start() }
+        observeHistory(controller: controller, lobby: lobby, service: service)
         Task { await people.refresh() }
         refreshMatches()
         registerPushToken()
@@ -209,6 +215,58 @@ final class ServerOnlineCoordinator: ObservableObject {
     /// Show the server lobby (DEBUG launch arguments).
     func showLobby() {
         activate()
+    }
+
+    // MARK: Game history
+
+    /// Every finished online game goes into the game history (review + drill at any
+    /// time, kept with its analysis): the open match's games as they finish, and the
+    /// games of matches that ended while this device wasn't watching (from the lobby's
+    /// Finished rows).
+    private func observeHistory(controller: OnlineMatchController, lobby: ServerLobby,
+                                service: ServerMatchService) {
+        controller.objectWillChange
+            .debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)
+            .sink { [weak controller] _ in
+                guard let controller, let matchID = controller.activeMatchID else { return }
+                let records = controller.finishedGameRecords
+                guard !records.isEmpty else { return }
+                GameHistory.logOnline(records, localColor: controller.localColor,
+                                      opponentName: controller.opponentName,
+                                      matchID: matchID, isSeries: controller.matchState.isMatch)
+            }
+            .store(in: &historyCancellables)
+        lobby.$matches
+            .debounce(for: .seconds(1), scheduler: DispatchQueue.main)
+            .sink { [weak self, weak service] matches in
+                guard let self, let service else { return }
+                Task { await self.importEndedMatches(matches, service: service) }
+            }
+            .store(in: &historyCancellables)
+    }
+
+    /// At most this many ended matches are fetched per lobby update.
+    private static let historyImportBatch = 8
+
+    /// Log the finished games of ended matches not in the history yet (once per match
+    /// per run; a failed fetch is tried again on a later update).
+    private func importEndedMatches(_ matches: [ServerAPI.MatchSummary], service: ServerMatchService) async {
+        let ended = matches.filter { $0.state == .ended && !historyCheckedMatchIDs.contains($0.matchID) }
+        guard !ended.isEmpty else { return }
+        let store = GameHistory.store
+        let logged = await Task.detached(priority: .utility) { store.loggedMatchIDs() }.value
+        let todo = ended.filter { !logged.contains($0.matchID) }
+        ended.filter { logged.contains($0.matchID) }.forEach { historyCheckedMatchIDs.insert($0.matchID) }
+        for summary in todo.prefix(Self.historyImportBatch) {
+            guard let snap = try? await service.loadSnapshot(matchID: summary.matchID) else { continue }
+            historyCheckedMatchIDs.insert(summary.matchID)
+            guard let data = snap.data, let payload = try? OnlineMatchPayload.decoded(from: data) else { continue }
+            let saves = payload.historySaves(
+                matchID: summary.matchID, opponentPlayerID: summary.opponent.playerID,
+                opponentName: summary.opponent.displayName,
+                finishedAt: Date(timeIntervalSince1970: TimeInterval(summary.updatedAt) / 1000))
+            for save in saves { _ = try? store.appendIfAbsent(save) }
+        }
     }
 
     // MARK: Lobby

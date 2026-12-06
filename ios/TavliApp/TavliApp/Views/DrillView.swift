@@ -26,19 +26,28 @@ struct DrillView: View {
     /// The online opponent's name (#315), as in the review: "Alex played". `nil`
     /// offline (vs the computer / two players: White / Red).
     let opponentName: String?
+    /// Game history: the progress to pick up from (a drill brought back after a
+    /// relaunch), `nil` = from the first card.
+    var restore: ReviewResumePoint.Drill? = nil
+    /// Game history: called with the progress whenever a card opens, so a relaunch can
+    /// come back to it.
+    var onProgress: ((ReviewResumePoint.Drill) -> Void)? = nil
 
     @StateObject private var model: DrillModel
     @Environment(\.dismiss) private var dismiss
 
     init(record: GameRecord, precomputed: GameReviewResult?, agent: Agent?,
          humanColor: TavliEngine.Color, scope: DrillScope = .mine,
-         opponentName: String? = nil) {
+         opponentName: String? = nil, restore: ReviewResumePoint.Drill? = nil,
+         onProgress: ((ReviewResumePoint.Drill) -> Void)? = nil) {
         self.record = record
         self.precomputed = precomputed
         self.agent = agent
         self.humanColor = humanColor
         self.scope = scope
         self.opponentName = opponentName
+        self.restore = restore
+        self.onProgress = onProgress
         _model = StateObject(wrappedValue: DrillModel())
     }
 
@@ -90,8 +99,10 @@ struct DrillView: View {
         }
         .background(ChromeKit.pageColor)
         .task {
+            model.onProgress = onProgress
             await model.start(record: record, precomputed: precomputed,
-                              agent: agent, humanColor: humanColor, scope: scope)
+                              agent: agent, humanColor: humanColor, scope: scope,
+                              restore: restore)
         }
     }
 
@@ -290,6 +301,8 @@ final class DrillModel: ObservableObject {
 
     var total: Int { blunders.count }
     var current: PlyEvaluation? { index < blunders.count ? blunders[index] : nil }
+    /// Game history: told the progress whenever a card opens (`DrillView.onProgress`).
+    var onProgress: ((ReviewResumePoint.Drill) -> Void)?
 
     init() {}
 
@@ -307,7 +320,8 @@ final class DrillModel: ObservableObject {
     }
 
     func start(record: GameRecord, precomputed: GameReviewResult?, agent: Agent?,
-               humanColor: TavliEngine.Color, scope: DrillScope = .mine) async {
+               humanColor: TavliEngine.Color, scope: DrillScope = .mine,
+               restore: ReviewResumePoint.Drill? = nil) async {
         guard !started else { return }
         started = true
         self.agent = agent
@@ -335,7 +349,14 @@ final class DrillModel: ObservableObject {
         // grading every position alike.
         blunders = result.drillPositions(scope, for: humanColor)
         guard !blunders.isEmpty else { phase = .empty; return }
-        loadCard(0)
+        if let restore {
+            // Back where the drill was (game history): its card, by ply, and its tally.
+            solvedCount = restore.solved
+            skippedCount = restore.skipped
+            loadCard(restore.cardIndex(in: blunders.map(\.plyNumber)))
+        } else {
+            loadCard(0)
+        }
         phase = .drilling
         #if DEBUG
         // App Store drill scene (#184): the last card (not the review scene's position),
@@ -359,6 +380,8 @@ final class DrillModel: ObservableObject {
         s.onMoveAttempt = { [weak self] move in self?.grade(move) }
         s.holdAttempts = true   // keep the attempt on the board until "Try again" (#114)
         session = s
+        onProgress?(ReviewResumePoint.Drill(scope: scope, cardPly: b.plyNumber,
+                                            solved: solvedCount, skipped: skippedCount))
     }
 
     /// Grade a player's attempt: score it off the main actor and set feedback.
