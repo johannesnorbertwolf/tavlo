@@ -162,7 +162,7 @@ final class HandicapTests: XCTestCase {
 
     func testSetupNormalisesAndRoundTrips() throws {
         let raw = HandicapSetup(white: HandicapItems(headStart: 12, movesFirst: true,
-                                                     weightedDice: WeightedDice(mode: .lean, level: -1),
+                                                     weightedDice: WeightedDice(mode: .fixedGain, level: -1),
                                                      rerolls: 9, hints: 9),
                                 black: HandicapItems(movesFirst: true))
         let n = raw.normalized
@@ -173,7 +173,7 @@ final class HandicapTests: XCTestCase {
         XCTAssertFalse(n.white.movesFirst)   // both sides cancel out
         XCTAssertNil(n.forcedStarter)
 
-        let s = HandicapSetup(black: HandicapItems(headStart: 2, movesFirst: true, weightedDice: WeightedDice(mode: .lean, level: 3),
+        let s = HandicapSetup(black: HandicapItems(headStart: 2, movesFirst: true, weightedDice: WeightedDice(mode: .fixedGain, level: 3),
                                                    rerolls: 3, hints: 1))
         let data = try JSONEncoder().encode(s)
         XCTAssertEqual(try JSONDecoder().decode(HandicapSetup.self, from: data), s)
