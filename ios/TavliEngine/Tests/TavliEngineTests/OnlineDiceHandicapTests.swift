@@ -322,5 +322,49 @@ final class OnlineDiceHandicapTests: XCTestCase {
         XCTAssertEqual(alice.controller.diceHandicap, .fair)
         await drain()
         XCTAssertNil(serverPayload?.diceHandicap)
+        // #282: no slider, no "Fair game" note either.
+        XCTAssertNil(alice.controller.fairDiceSuggestion(
+            myRating: ServerAPI.Rating(value: 1300, provisional: false, ratedMatches: 30),
+            opponentRating: ServerAPI.Rating(value: 1700, provisional: false, ratedMatches: 30),
+            levelLogOdds: [0, 0.2, 0.4, 0.7, 1.0]))
+    }
+
+    // MARK: - The "Fair game" note (#282)
+
+    /// Before the match's first roll only; one tap (`setDiceHandicap`) sets it on both devices,
+    /// then the note goes; either player can still change the slider afterwards.
+    func testFairDiceSuggestionOnlyBeforeTheFirstRoll() async {
+        await startMatch()
+        let strong = ServerAPI.Rating(value: 1700, provisional: false, ratedMatches: 40)
+        let weak = ServerAPI.Rating(value: 1300, provisional: false, ratedMatches: 40)
+        let table = [0, 0.2, 0.4, 0.7, 1.0]
+        XCTAssertEqual(alice.controller.matchVariantID, server.snapshot(matchID).payload?.variant)
+        XCTAssertTrue(alice.controller.isBeforeFirstRoll)
+        XCTAssertTrue(bob.controller.isBeforeFirstRoll)
+        // Alice is the stronger one: both devices suggest the same dice, for Bob.
+        let forBob = bob.controller.fairDiceSuggestion(myRating: weak, opponentRating: strong, levelLogOdds: table)
+        let aliceView = alice.controller.fairDiceSuggestion(myRating: strong, opponentRating: weak, levelLogOdds: table)
+        XCTAssertEqual(forBob, EloHandicap.levels)
+        XCTAssertEqual(aliceView, -EloHandicap.levels)
+
+        // Bob takes it (waiting, so it travels as a request): both now show it, no note.
+        bob.controller.setDiceHandicap(levelTowardsMe: forBob!)
+        await drain()
+        XCTAssertEqual(alice.controller.diceHandicap.level(towards: .black), EloHandicap.levels)
+        XCTAssertNil(bob.controller.fairDiceSuggestion(myRating: weak, opponentRating: strong, levelLogOdds: table))
+        XCTAssertNil(alice.controller.fairDiceSuggestion(myRating: strong, opponentRating: weak, levelLogOdds: table))
+
+        // Alice moves it again before rolling: the note is back for both.
+        alice.controller.setDiceHandicap(levelTowardsMe: 0)
+        await drain()
+        XCTAssertEqual(bob.controller.fairDiceSuggestion(myRating: weak, opponentRating: strong, levelLogOdds: table),
+                       EloHandicap.levels)
+
+        // After the first roll: never again in this match.
+        await rollAndPlay(alice)
+        XCTAssertFalse(alice.controller.isBeforeFirstRoll)
+        XCTAssertFalse(bob.controller.isBeforeFirstRoll)
+        XCTAssertNil(alice.controller.fairDiceSuggestion(myRating: strong, opponentRating: weak, levelLogOdds: table))
+        XCTAssertNil(bob.controller.fairDiceSuggestion(myRating: weak, opponentRating: strong, levelLogOdds: table))
     }
 }

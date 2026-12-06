@@ -11,7 +11,7 @@ Only cells made purely of dice levers are kept: position levers (head start, mov
 are estimated on device from the net. Every app step without a measurement stays `null`
 (the builder then says "not measured yet"). #261 replaced the fixed-β `weighted_dice:β` of E1
 with the three modes `weighted_lean` / `weighted_gain` / `weighted_hybrid`; the old E1 weighted-dice
-cells are dropped. Hybrid is measured since #282 (`--slider`); lean / fixed gain stay "not measured yet". The Swift reader is `HandicapTable` in
+cells are dropped. Fixed gain (the online slider, the only mode since 2026-12-06) is measured since #282 (`--slider`); lean stays "not measured yet" (hybrid cells from the first #282 run linger in the bundled table until a full rebuild). The Swift reader is `HandicapTable` in
 `ios/TavliEngine/Sources/TavliEngine/HandicapDice.swift`.
 
 Tier 2 (#148 E3): `--tier2 <sweep.json>` merges a tier-2 sweep run with the handicap-aware
@@ -23,7 +23,7 @@ like tier 1. (The Swift side does not read tier-2 cells yet: the engine needs th
 and the new model first, P3b.)
 
 Shared slider (#282): `--slider docs/handicap-slider-282.json` re-merges the per-variant
-`weighted_hybrid` cells (`ios/scripts/make_slider_calibration.py`, which also writes the
+`weighted_gain` (fixed gain) cells (`ios/scripts/make_slider_calibration.py`, which also writes the
 server's copy) — pass it on every rebuild, or they are dropped. Full rebuild:
 `make_handicap_table.py docs/handicap-e1-tier1.json --tier2 docs/handicap-e3-tier2.json
 --slider docs/handicap-slider-282.json`.

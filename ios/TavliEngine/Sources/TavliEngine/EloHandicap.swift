@@ -9,7 +9,7 @@ import Foundation
 /// (`gameWinChance(matchWinChance:gamesToWin:)`), because the slider was measured per game.
 ///
 /// **Slider side.** `HandicapTable` holds, per variant, the measured log-odds shift of each
-/// slider level for the favoured side (`weighted_hybrid:<g>` cells, gold self-play, #282,
+/// slider level for the favoured side (`weighted_gain:<g>` cells — fixed gain, the only weighted-dice mode — gold self-play, #282,
 /// `scripts/slider_calibration.py`); `sliderLogOdds(table:variantID:)` reads them as
 /// `[0, s1, s2, s3, s4]`. Levers combine by adding log-odds (concept §5), so with the slider
 /// at level L favouring the weaker player the stronger one's per-game log-odds become
@@ -65,12 +65,12 @@ public enum EloHandicap {
     }
 
     /// The measured log-odds shift per slider level for `variantID`, `[0, s1, …, s4]`, from the
-    /// table's `weighted_hybrid:<g>` cells; `nil` when any level is not measured there.
+    /// table's `weighted_gain:<g>` (fixed gain) cells; `nil` when any level is not measured there.
     public static func sliderLogOdds(table: HandicapTable, variantID: String) -> [Double]? {
         let t = table.forVariant(variantID)
         var out = [0.0]
-        for g in WeightedDiceMode.hybrid.strengths {
-            guard let s = t.cells[HandicapTable.label(WeightedDiceMode.hybrid.harnessKind, g)]?.logOddsShift
+        for g in WeightedDiceMode.fixedGain.strengths {
+            guard let s = t.cells[HandicapTable.label(WeightedDiceMode.fixedGain.harnessKind, g)]?.logOddsShift
             else { return nil }
             out.append(s)
         }
@@ -104,5 +104,23 @@ public enum EloHandicap {
         return Recommendation(level: best == 0 ? 0 : (towardsA ? best : -best),
                               gameWinChanceA: pA,
                               adjustedGameWinChanceA: 1 / (1 + exp(-adjusted)))
+    }
+
+    /// The online game's "Fair game" note (#282): the shared slider level, seen from the local
+    /// player's side (+ favours me, − the opponent), that best evens out the two ratings for
+    /// this match (`recommend` with `eloDiff` = mine − theirs and the match's `gamesToWin`).
+    /// `nil` = no note: a rating is missing or provisional (not reliable yet), the variant's
+    /// slider is not measured, the ratings are close enough that the best level is 0, or the
+    /// slider already shows that level. When to ask (before the match's first roll, the dice
+    /// changeable) is `OnlineMatchController.fairDiceSuggestion`'s part.
+    public static func fairDiceSuggestion(mine: ServerAPI.Rating?, opponent: ServerAPI.Rating?,
+                                          levelLogOdds: [Double]?, gamesToWin: Int,
+                                          currentLevelTowardsMe: Int) -> Int? {
+        guard let mine, let opponent, !mine.provisional, !opponent.provisional,
+              let levelLogOdds else { return nil }
+        let level = recommend(eloDiff: Double(mine.value - opponent.value), levelLogOdds: levelLogOdds,
+                              gamesToWin: gamesToWin).level
+        guard level != 0, level != currentLevelTowardsMe else { return nil }
+        return level
     }
 }

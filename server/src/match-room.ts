@@ -27,7 +27,8 @@ import {
   WS_PONG,
 } from "./api";
 import { cryptoRandom, type DiceRandom, drawRoll } from "./dice";
-import { applyMatchRating, type RatedSide, ratingOf, type SideResult } from "./rating";
+import { applyMatchRating, diceAdjustedExpectation, type RatedSide, ratingOf, type SideResult } from "./rating";
+import { SLIDER_LOG_ODDS } from "./elo-handicap";
 import { starterRuleFor } from "./client-version";
 import { Logger } from "./log";
 import { checkPayloadSize, PayloadError, type PlyDice, readPlyDice } from "./payload";
@@ -956,14 +957,15 @@ export class MatchRoom extends DurableObject<Env> {
 
   /**
    * Whether the ended match counts (REFERENCE.md "Ratings"): two real, not deleted accounts;
-   * fair dice the whole match (the slider never moved: `dice_rev` 0); a result (won / lost /
-   * tied, a quit loses); both sides made at least one move. Else the reason it doesn't.
+   * a result (won / lost / tied, a quit loses); both sides made at least one move. Else the
+   * reason it doesn't. #282: weighted dice count too — `diceShift` = the average, over every
+   * played roll (a ply in the payload), of the per-game log-odds shift of the level it was
+   * drawn with, in seat 0's favour (0 = fair the whole time).
    */
-  ratingDecision(): { sides: [RatedSide, RatedSide] } | { unrated: string } {
+  ratingDecision(): { sides: [RatedSide, RatedSide]; diceShift: number } | { unrated: string } {
     const m = this.requireMatch();
     const seats = this.seats();
     if (seats.length !== 2 || seats.some((s) => s.player_id === null || s.deleted)) return { unrated: "seat" };
-    if (m.dice_rev > 0 || m.dice_level !== 0) return { unrated: "handicap" };
     const score = (o: string) => (o === "won" ? 1 : o === "lost" || o === "quit" ? 0 : o === "tied" ? 0.5 : null);
     const scores = seats.map((s) => score(s.outcome));
     if (scores.some((x) => x === null) || scores[0]! + scores[1]! !== 1) return { unrated: "no_result" };
@@ -973,19 +975,35 @@ export class MatchRoom extends DurableObject<Env> {
     } catch {
       return { unrated: "no_moves" };
     }
-    const byPly = new Map<string, string>();
-    for (const r of this.sql.exec<RollRow>("SELECT * FROM rolls").toArray()) byPly.set(`${r.game_index}/${r.ply_index}`, r.player);
+    const byPly = new Map<string, RollRow>();
+    for (const r of this.sql.exec<RollRow>("SELECT * FROM rolls").toArray()) byPly.set(`${r.game_index}/${r.ply_index}`, r);
     const moved = new Set<string>();
+    // #282: the weighted-dice slider is rated too — each played roll at the level it was drawn
+    // with (signed vs White), averaged into one per-game log-odds shift for White.
+    const table = SLIDER_LOG_ODDS[m.variant];
+    let whiteShift = 0;
+    let rolls = 0;
+    let unknownLevel = false;
     plies.forEach((game, g) => game.forEach((_, p) => {
-      const who = byPly.get(`${g}/${p}`);
-      if (who) moved.add(who);
+      const roll = byPly.get(`${g}/${p}`);
+      if (!roll) return;
+      moved.add(roll.player);
+      rolls += 1;
+      const level = roll.weighted ?? 0;
+      if (level === 0) return;
+      const step = table?.[Math.abs(level)];
+      if (step === undefined) unknownLevel = true;
+      else whiteShift += Math.sign(level) * step;
     }));
     if (moved.size < 2) return { unrated: "no_moves" };
+    if (unknownLevel) return { unrated: "handicap" };
+    const shiftWhite = rolls ? whiteShift / rolls : 0;
     return {
       sides: [
         { accountID: seats[0]!.player_id!, score: scores[0]! },
         { accountID: seats[1]!.player_id!, score: scores[1]! },
       ],
+      diceShift: seats[0]!.color === "W" ? shiftWhite : -shiftWhite,
     };
   }
 
@@ -1009,6 +1027,8 @@ export class MatchRoom extends DurableObject<Env> {
         matchID: m.match_id,
         variant: m.variant as VariantID,
         sides: decision.sides,
+        expected: diceAdjustedExpectation(decision.diceShift, m.target_wins),
+        diceShift: decision.diceShift,
         now: this.now(),
       });
     } catch (error) {

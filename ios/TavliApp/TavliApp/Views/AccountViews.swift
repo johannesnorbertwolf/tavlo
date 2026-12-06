@@ -616,7 +616,7 @@ private struct AccountRatingBlock: View {
             Text(verbatim: RatingCopy.detail(rating))
                 .font(ChromeType.caption)
                 .foregroundStyle(ChromeKit.inkSecondary)
-            Text("One rating for all online games. A match counts when both players are signed in and the dice stay fair.")
+            Text("One rating for all online games. A match counts when both players are signed in; weighted dice are taken into account.")
                 .font(ChromeType.caption)
                 .foregroundStyle(ChromeKit.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)

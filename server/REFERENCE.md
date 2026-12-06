@@ -355,7 +355,7 @@ The roller asks the server for its dice; no client can choose them.
   stored data must be the caller's own roll; else `400 bad_request`, `path: "data"`. Forced
   passes are plies too and need a roll. Rewriting an older ply's dice fails the same way.
 
-### Slider recommendation from Elo (#282, groundwork — not wired to an endpoint yet)
+### Slider ↔ Elo (#282, pure math; no endpoint)
 
 `src/elo-handicap.ts` (pure; port of the app's `EloHandicap`): which slider level best cancels
 a rating gap. `eloWinChance(d) = 1/(1+10^(−d/400))` (log-odds `d·ln10/400`, `eloLogOdds`);
@@ -365,15 +365,18 @@ first-to-k match; `recommendSliderLevel(eloDiff, levelLogOdds, gamesToWin = 1)` 
 the level whose measured log-odds shift is nearest the gap's per-game log-odds (ties → lower),
 always towards the lower-rated player; `recommendForVariant(variant, eloDiff, k)` uses
 `SLIDER_LOG_ODDS` from `src/slider-calibration.json` (per variant `[0, s1..s4]` + win rates,
-points per game, CIs). The data is **generated**: gold self-play per variant
+points per game, CIs; **fixed gain** g = 0.1 / 0.2 / 0.4 / 0.7 pp since 2026-12-06 — the one
+weighted-dice mode, the bend `src/dice.ts` draws with; e.g. Plakoto 0.32 / 0.59 / 1.23 / 2.16,
+Portes 0.10 / 0.23 / 0.45 / 0.85). The data is **generated**: gold self-play per variant
 (`scripts/slider_calibration.py`, method in `ai/REFERENCE.md` "Slider calibration") →
 `ios/scripts/make_slider_calibration.py`, which also writes the app's `HandicapTable.json`
 cells and the shared fixture `test/data/elo-handicap-cases.json` (Python reference results)
 that `test/elo-handicap.test.ts` and the Swift `EloHandicapTests` both check. The measurement
 is per game, and #281 rates once per match, so a best-of-3 match passes `gamesToWin = 2`.
-Next step (not built): recommend the level in the lobby/challenge flow, and hand `rating.ts`
-an `Expectation` adjusted by the slider level actually played (the level's log-odds added to
-the Elo log-odds, converted back to a match chance).
+Used by: the ratings (`SLIDER_LOG_ODDS` + the chance conversions → `rating.ts`
+`diceAdjustedExpectation`, "Ratings" below). The recommendation itself is shown by the app
+only ("Fair game: Level 3 for Sam" before a match's first roll, from both ratings in the
+snapshot, Swift `EloHandicap`); the server never sets the slider.
 
 ### WebSocket (#286)
 
@@ -597,16 +600,31 @@ rated matches per variant (for per-variant ratings later; not shown).
   `round(K · (S − E))` with its **own** K: **40 while provisional** (fewer than 10 rated
   matches; the app shows "1500?"), then **20**. Both sides' changes come from the ratings
   *before* the match, so they may differ by K. The expectation is a parameter
-  (`Expectation`, default `eloExpected`): #282 will pass a handicap-adjusted one.
+  (`Expectation`, default `eloExpected`); a weighted-dice match passes an adjusted one (below).
+- **Weighted dice (#282) are rated**, with the expectation adjusted for the dice
+  (`diceAdjustedExpectation(shiftA, gamesToWin)`): the Elo gap → A's match chance →
+  per-game chance (`gameWinChance`, `gamesToWin` = the match's `target_wins`) → add the
+  dice's per-game log-odds shift `shiftA` → back to a match chance (`matchWinChance`). The
+  shift is the **average over every played roll** (a roll whose `(game, ply)` is in the
+  stored payload; drawn-but-unplayed ones don't count) of the signed per-level shift the roll
+  was drawn with: `rolls.weighted` (signed vs White) → `sign · SLIDER_LOG_ODDS[variant][|level|]`
+  (`slider-calibration.json`), fair rolls 0 — so a slider moved mid-match counts per roll,
+  and seat 0 (White) gets the average, seat 1 its negative. A favoured winner thus gains less
+  and an unfavoured loser loses less (the reverse when the underdog wins). Shift 0 (fair the
+  whole match, also a slider moved but back at fair before any roll) = `eloExpected` itself,
+  exactly the #281 numbers. A level with no calibration value would leave the match unrated
+  (`handicap`; not reachable: every variant is measured and levels are clamped to ±4).
+  Each player's `match_ratings.dice_shift` (migration `0007`) keeps the shift from their side
+  (NULL = fair), for re-fitting the calibration from real results later.
 - **One result per match**, not per game: a best-of-three counts once. Score: `won` 1,
   `lost` 0, `tied` 0.5, `quit` 0 (the other seat then has `won`).
 - **Rated only when** (`MatchRoom.ratingDecision`, checked once the match ends): both seats
-  are accounts and neither was deleted; the shared dice were **fair the whole match** —
-  `dice_rev == 0` (the slider never moved; any change, even back to 0, makes it unrated);
-  both seats have a result (`won`/`lost`/`tied`/`quit`; a decline or closed challenge has
+  are accounts and neither was deleted (the dice may be weighted, #282, above); both seats
+  have a result (`won`/`lost`/`tied`/`quit`; a decline or closed challenge has
   `none`); and **both sides made at least one move** (a ply in the stored payload rolled by
   each colour — Lichess's "abort": a quit before both players moved is unrated, whoever quits).
-  Unrated reasons are logged (`match.unrated` `why`: `seat`, `handicap`, `no_result`,
+  Unrated reasons are logged (`match.unrated` `why`: `seat`, `handicap` (an uncalibrated
+  level only, see above), `no_result`,
   `no_moves`, `deleted`, `account_gone`, `before_ratings`).
 - **Exactly once** (`applyMatchRating`): one D1 batch (a transaction) inserts side A's
   `match_ratings` row only when the match has none yet **and** both accounts still hold the
@@ -689,7 +707,7 @@ ended, rated match (#281). Change the TS schema, the Swift type and the fixture 
 | `src/usage.ts` | Hourly free-plan usage check + alert webhook |
 | `src/match-room.ts` | `MatchRoom` DO (#286): storage migrations, the match state + every operation (`RoomResult`), dice verification, lobby index writes, hibernatable sockets + fan-out, `accountDeleted`, keepalive auto-response, `info()`; test seams `random` / `now` |
 | `src/matches.ts` | #286 match handlers (validate → room → response), lobby list from D1 (+ #287 open invites), socket hand-off, the account-deletion hook; #287 pushes after create / accept / end-turn / end-match / quit, `removeMatch`, `autoMatch` |
-| `src/rating.ts` | #281 Elo: `eloExpected`, `kFactor`, `ratingDelta`, `computeMatchRating` (pure), `ratingOf` (wire form), `applyMatchRating` (one guarded D1 batch, exactly once) |
+| `src/rating.ts` | #281 Elo: `eloExpected`, `kFactor`, `ratingDelta`, `computeMatchRating` (pure), `ratingOf` (wire form), `applyMatchRating` (one guarded D1 batch, exactly once; stores `dice_shift`); #282 `diceAdjustedExpectation` (weighted-dice matches) |
 | `src/dice.ts` | #286 server dice: crypto fair dice, the hybrid bend port (`turnBeta`, `mirroredBeta`, `rollBeta`, `weightedFaces`), `drawRoll` |
 | `src/elo-handicap.ts` · `src/slider-calibration.json` | #282 Elo ↔ slider: Elo win chance, match ↔ game chance, recommended slider level per variant (generated calibration data) |
 | `src/payload.ts` | #286 reads the plies' dice from a base64 payload (the only payload read) + size check |
@@ -708,7 +726,7 @@ ended, rated match (#281). Change the TS schema, the Swift type and the fixture 
 | `src/names.ts` | #303 the name rule (`normalizeName`, `nameProblem`, `nameKey`), `setName` (409 on a taken one), `playingNames` (403 `name_required`), `GET /v1/names/{name}` |
 | `src/version.ts` | `SERVER_VERSION` (= package.json), service name |
 | `src/secrets.d.ts` | Types for the optional secrets |
-| `migrations/` | D1 migrations (`0001_initial.sql`; `0002_sessions.sql`: `sessions`, `account_identities.provider_refresh_token`; `0003_invites_push.sql`: `invites`, `push_tokens`; `0004_people.sql`: `match_index.played` (+ backfill), `accounts.hide_presence` / `challenge_policy` / `handle*` (+ generated handles), `contact_prefs`, `challenges`, `blocks`; `0005_names.sql` (#303): the handle columns dropped, `accounts.name_key` UNIQUE (NULL = name not chosen yet)) |
+| `migrations/` | D1 migrations (`0001_initial.sql`; `0002_sessions.sql`: `sessions`, `account_identities.provider_refresh_token`; `0003_invites_push.sql`: `invites`, `push_tokens`; `0004_people.sql`: `match_index.played` (+ backfill), `accounts.hide_presence` / `challenge_policy` / `handle*` (+ generated handles), `contact_prefs`, `challenges`, `blocks`; `0005_names.sql` (#303): the handle columns dropped, `accounts.name_key` UNIQUE (NULL = name not chosen yet); `0006_ratings.sql` (#281): `accounts.rating` + `rated_matches`, `match_ratings`, `account_variant_stats`; `0007_rating_dice.sql` (#282): `match_ratings.dice_shift`) |
 | `worker-configuration.d.ts` | Generated by `npm run types` (`wrangler types --strict-vars=false`); CI checks it is current |
 
 **Tests** (`npm test`, vitest + `@cloudflare/vitest-plugin` — the renamed
@@ -781,11 +799,16 @@ Swift `ServerPeopleTests`), and **every push `loc-key` in all five languages** o
 having chosen their name (`markNameChosen`: a per-account key, so many can be "Alice").
 
 **Ratings** (`test/rating.test.ts`, #281): expectation, K 40 → 20 after 10, whole-number
-deltas, a replaceable expectation; a finished match (both ±20 at 1500, provisional, variant
-count), the lost-reply retry and replayed / concurrent applies changing nothing, a draw, a
-quit after both moved; unrated: dice moved (even back to fair), a quit before both moved,
-a decline, a deletion mid-match; a deletion after a rated match (survivor kept, rows gone);
-ratings in account, people, search and lobby.
+deltas, a replaceable expectation, the dice-adjusted expectation (#282: no shift = `eloExpected`
+itself, one game = logistic of Elo log-odds + shift, first-to-2 via the per-game chance); a
+finished match (both ±20 at 1500, provisional, variant count), the lost-reply retry and
+replayed / concurrent applies changing nothing, a draw, a quit after both moved; #282 weighted
+dice: rated, the favoured winner gains less / the unfavoured loser loses less (and the
+reverse), a slider moved mid-match averaged per played roll, a drawn-but-unplayed weighted
+roll ignored, moved but back at fair before any roll = exactly ±20, `dice_shift` stored with
+opposite signs (NULL when fair); unrated: a quit before both moved, a decline, a deletion
+mid-match; a deletion after a rated match (survivor kept, rows gone); ratings in account,
+people, search and lobby.
 
 **Rate limits**: `IP_LIMITER` 120 req/min per IP on everything but `/health`;
 `ACCOUNT_LIMITER` 240 req/min per account (after token verification, #285); `SEARCH_LIMITER`

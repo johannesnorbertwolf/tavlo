@@ -3,30 +3,30 @@
   "plakoto": [
    0.0,
    0.3156,
-   0.5917,
-   1.059,
-   1.4762
+   0.5928,
+   1.2268,
+   2.1643
   ],
   "plakoto_standard": [
    0.0,
    0.2184,
    0.2864,
-   0.537,
-   0.8036
+   0.6488,
+   1.1113
   ],
   "portes": [
    0.0,
    0.1011,
-   0.226,
-   0.3609,
-   0.5797
+   0.227,
+   0.4494,
+   0.8521
   ],
   "fevga": [
    0.0,
    0.2544,
-   0.4779,
-   0.8833,
-   1.2111
+   0.4768,
+   1.0035,
+   1.7926
   ]
  },
  "elo": [
@@ -250,7 +250,7 @@
    "gamesToWin": 1,
    "level": -2,
    "gameWinChanceA": 0.6400649998028851,
-   "adjustedGameWinChanceA": 0.4959866545057577
+   "adjustedGameWinChanceA": 0.4957116734650745
   },
   {
    "variant": "plakoto",
@@ -258,15 +258,15 @@
    "gamesToWin": 1,
    "level": -2,
    "gameWinChanceA": 0.672509643334985,
-   "adjustedGameWinChanceA": 0.5319209862007259
+   "adjustedGameWinChanceA": 0.5316470974555603
   },
   {
    "variant": "plakoto",
    "eloDiff": 150,
    "gamesToWin": 1,
-   "level": -3,
+   "level": -2,
    "gameWinChanceA": 0.7033850034718286,
-   "adjustedGameWinChanceA": 0.4512725003079806
+   "adjustedGameWinChanceA": 0.5672572367265762
   },
   {
    "variant": "plakoto",
@@ -274,15 +274,15 @@
    "gamesToWin": 1,
    "level": -3,
    "gameWinChanceA": 0.7597469266479578,
-   "adjustedGameWinChanceA": 0.5230567726464201
+   "adjustedGameWinChanceA": 0.48113210018774444
   },
   {
    "variant": "plakoto",
    "eloDiff": 250,
    "gamesToWin": 1,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.8083176725494586,
-   "adjustedGameWinChanceA": 0.4907299831358689
+   "adjustedGameWinChanceA": 0.5528804247699857
   },
   {
    "variant": "plakoto",
@@ -290,7 +290,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8490204427886767,
-   "adjustedGameWinChanceA": 0.5623583412446603
+   "adjustedGameWinChanceA": 0.39236992648870184
   },
   {
    "variant": "plakoto",
@@ -298,7 +298,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9090909090909091,
-   "adjustedGameWinChanceA": 0.6955900346529607
+   "adjustedGameWinChanceA": 0.534516286861862
   },
   {
    "variant": "plakoto",
@@ -306,7 +306,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9693465699682844,
-   "adjustedGameWinChanceA": 0.8784333793396604
+   "adjustedGameWinChanceA": 0.7840756916998757
   },
   {
    "variant": "plakoto",
@@ -314,7 +314,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9968476908167399,
-   "adjustedGameWinChanceA": 0.9863498787311322
+   "adjustedGameWinChanceA": 0.9731993481854423
   },
   {
    "variant": "plakoto",
@@ -338,7 +338,7 @@
    "gamesToWin": 1,
    "level": 2,
    "gameWinChanceA": 0.34678283278113026,
-   "adjustedGameWinChanceA": 0.48962376480221775
+   "adjustedGameWinChanceA": 0.4898986494791126
   },
   {
    "variant": "plakoto",
@@ -346,7 +346,7 @@
    "gamesToWin": 1,
    "level": 3,
    "gameWinChanceA": 0.2674927102443324,
-   "adjustedGameWinChanceA": 0.5129018907984806
+   "adjustedGameWinChanceA": 0.5546357293766501
   },
   {
    "variant": "plakoto",
@@ -354,7 +354,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.11766170295305857,
-   "adjustedGameWinChanceA": 0.3685221712273779
+   "adjustedGameWinChanceA": 0.5373150014653734
   },
   {
    "variant": "plakoto",
@@ -410,7 +410,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.6171501447719729,
-   "adjustedGameWinChanceA": 0.4714733755142658
+   "adjustedGameWinChanceA": 0.471199279287983
   },
   {
    "variant": "plakoto",
@@ -418,7 +418,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.6391851563402231,
-   "adjustedGameWinChanceA": 0.49503247435748404
+   "adjustedGameWinChanceA": 0.49475750303167226
   },
   {
    "variant": "plakoto",
@@ -426,7 +426,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.6810816427128759,
-   "adjustedGameWinChanceA": 0.5416649198940349
+   "adjustedGameWinChanceA": 0.5413918169669848
   },
   {
    "variant": "plakoto",
@@ -434,7 +434,7 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.7196807267188601,
-   "adjustedGameWinChanceA": 0.4710021928762975
+   "adjustedGameWinChanceA": 0.4294926224506491
   },
   {
    "variant": "plakoto",
@@ -442,15 +442,15 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.7547146617215399,
-   "adjustedGameWinChanceA": 0.5162236946403257
+   "adjustedGameWinChanceA": 0.4743020551456797
   },
   {
    "variant": "plakoto",
    "eloDiff": 400,
    "gamesToWin": 2,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.8140101244397211,
-   "adjustedGameWinChanceA": 0.5000201410129251
+   "adjustedGameWinChanceA": 0.5620486458687116
   },
   {
    "variant": "plakoto",
@@ -458,7 +458,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8951887104394571,
-   "adjustedGameWinChanceA": 0.6612059703283832
+   "adjustedGameWinChanceA": 0.49514341644181015
   },
   {
    "variant": "plakoto",
@@ -466,7 +466,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.9672243630124273,
-   "adjustedGameWinChanceA": 0.8708556005721291
+   "adjustedGameWinChanceA": 0.7721418558274923
   },
   {
    "variant": "plakoto",
@@ -498,15 +498,15 @@
    "gamesToWin": 2,
    "level": 2,
    "gameWinChanceA": 0.33948042989367333,
-   "adjustedGameWinChanceA": 0.4815307941325321
+   "adjustedGameWinChanceA": 0.4818054244615428
   },
   {
    "variant": "plakoto",
    "eloDiff": -350,
    "gamesToWin": 2,
-   "level": 4,
+   "level": 3,
    "gameWinChanceA": 0.21387551262768872,
-   "adjustedGameWinChanceA": 0.5435094185939561
+   "adjustedGameWinChanceA": 0.4812784984885769
   },
   {
    "variant": "plakoto_standard",
@@ -544,9 +544,9 @@
    "variant": "plakoto_standard",
    "eloDiff": 75,
    "gamesToWin": 1,
-   "level": -3,
+   "level": -2,
    "gameWinChanceA": 0.6062878237854281,
-   "adjustedGameWinChanceA": 0.4737079497920965
+   "adjustedGameWinChanceA": 0.5362698571703913
   },
   {
    "variant": "plakoto_standard",
@@ -554,23 +554,23 @@
    "gamesToWin": 1,
    "level": -3,
    "gameWinChanceA": 0.6400649998028851,
-   "adjustedGameWinChanceA": 0.5096603660012818
+   "adjustedGameWinChanceA": 0.48171971977927014
   },
   {
    "variant": "plakoto_standard",
    "eloDiff": 125,
    "gamesToWin": 1,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.672509643334985,
-   "adjustedGameWinChanceA": 0.47900181826296756
+   "adjustedGameWinChanceA": 0.5176820836393893
   },
   {
    "variant": "plakoto_standard",
    "eloDiff": 150,
    "gamesToWin": 1,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.7033850034718286,
-   "adjustedGameWinChanceA": 0.514962883388931
+   "adjustedGameWinChanceA": 0.5534622019590757
   },
   {
    "variant": "plakoto_standard",
@@ -578,7 +578,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.7597469266479578,
-   "adjustedGameWinChanceA": 0.5860579158444025
+   "adjustedGameWinChanceA": 0.5099968042492339
   },
   {
    "variant": "plakoto_standard",
@@ -586,7 +586,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8083176725494586,
-   "adjustedGameWinChanceA": 0.6537390723998
+   "adjustedGameWinChanceA": 0.5812278041760245
   },
   {
    "variant": "plakoto_standard",
@@ -594,7 +594,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8490204427886767,
-   "adjustedGameWinChanceA": 0.715721924505395
+   "adjustedGameWinChanceA": 0.6492260175492943
   },
   {
    "variant": "plakoto_standard",
@@ -602,7 +602,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9090909090909091,
-   "adjustedGameWinChanceA": 0.8174230576240201
+   "adjustedGameWinChanceA": 0.7669708232983756
   },
   {
    "variant": "plakoto_standard",
@@ -610,7 +610,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9693465699682844,
-   "adjustedGameWinChanceA": 0.9340281006070678
+   "adjustedGameWinChanceA": 0.9123424477753176
   },
   {
    "variant": "plakoto_standard",
@@ -618,7 +618,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9968476908167399,
-   "adjustedGameWinChanceA": 0.9929863783106861
+   "adjustedGameWinChanceA": 0.9904834685068057
   },
   {
    "variant": "plakoto_standard",
@@ -642,7 +642,7 @@
    "gamesToWin": 1,
    "level": 3,
    "gameWinChanceA": 0.34678283278113026,
-   "adjustedGameWinChanceA": 0.47596581144418687
+   "adjustedGameWinChanceA": 0.5038971959322593
   },
   {
    "variant": "plakoto_standard",
@@ -650,7 +650,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.2674927102443324,
-   "adjustedGameWinChanceA": 0.44923032534188734
+   "adjustedGameWinChanceA": 0.5259564007065983
   },
   {
    "variant": "plakoto_standard",
@@ -658,7 +658,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.11766170295305857,
-   "adjustedGameWinChanceA": 0.22949552073680507
+   "adjustedGameWinChanceA": 0.2883395841655083
   },
   {
    "variant": "plakoto_standard",
@@ -714,7 +714,7 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.6171501447719729,
-   "adjustedGameWinChanceA": 0.4851217564794708
+   "adjustedGameWinChanceA": 0.45727183251687153
   },
   {
    "variant": "plakoto_standard",
@@ -722,15 +722,15 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.6391851563402231,
-   "adjustedGameWinChanceA": 0.5087064307949802
+   "adjustedGameWinChanceA": 0.48076680555415485
   },
   {
    "variant": "plakoto_standard",
    "eloDiff": 200,
    "gamesToWin": 2,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.6810816427128759,
-   "adjustedGameWinChanceA": 0.48878864168776237
+   "adjustedGameWinChanceA": 0.5274591064676721
   },
   {
    "variant": "plakoto_standard",
@@ -738,7 +738,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.7196807267188601,
-   "adjustedGameWinChanceA": 0.5347634374602881
+   "adjustedGameWinChanceA": 0.45799386375977036
   },
   {
    "variant": "plakoto_standard",
@@ -746,7 +746,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.7547146617215399,
-   "adjustedGameWinChanceA": 0.5794016438111242
+   "adjustedGameWinChanceA": 0.5031543500053826
   },
   {
    "variant": "plakoto_standard",
@@ -754,7 +754,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8140101244397211,
-   "adjustedGameWinChanceA": 0.6621031222438287
+   "adjustedGameWinChanceA": 0.5902455512427712
   },
   {
    "variant": "plakoto_standard",
@@ -762,7 +762,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8951887104394571,
-   "adjustedGameWinChanceA": 0.7926992168837781
+   "adjustedGameWinChanceA": 0.7376080204056775
   },
   {
    "variant": "plakoto_standard",
@@ -770,7 +770,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.9672243630124273,
-   "adjustedGameWinChanceA": 0.9296382031160532
+   "adjustedGameWinChanceA": 0.9066537582229981
   },
   {
    "variant": "plakoto_standard",
@@ -792,9 +792,9 @@
    "variant": "plakoto_standard",
    "eloDiff": -110,
    "gamesToWin": 2,
-   "level": 3,
+   "level": 2,
    "gameWinChanceA": 0.39637141475703197,
-   "adjustedGameWinChanceA": 0.5290653454869679
+   "adjustedGameWinChanceA": 0.466498420745866
   },
   {
    "variant": "plakoto_standard",
@@ -802,7 +802,7 @@
    "gamesToWin": 2,
    "level": 3,
    "gameWinChanceA": 0.33948042989367333,
-   "adjustedGameWinChanceA": 0.46789163274048057
+   "adjustedGameWinChanceA": 0.49579748613499486
   },
   {
    "variant": "plakoto_standard",
@@ -810,7 +810,7 @@
    "gamesToWin": 2,
    "level": 4,
    "gameWinChanceA": 0.21387551262768872,
-   "adjustedGameWinChanceA": 0.3779823348192046
+   "adjustedGameWinChanceA": 0.45253807027888193
   },
   {
    "variant": "portes",
@@ -842,7 +842,7 @@
    "gamesToWin": 1,
    "level": -2,
    "gameWinChanceA": 0.5714631174083814,
-   "adjustedGameWinChanceA": 0.5154508632405407
+   "adjustedGameWinChanceA": 0.5152010981314428
   },
   {
    "variant": "portes",
@@ -850,15 +850,15 @@
    "gamesToWin": 1,
    "level": -3,
    "gameWinChanceA": 0.6062878237854281,
-   "adjustedGameWinChanceA": 0.5177012754254304
+   "adjustedGameWinChanceA": 0.49558379107798667
   },
   {
    "variant": "portes",
    "eloDiff": 100,
    "gamesToWin": 1,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.6400649998028851,
-   "adjustedGameWinChanceA": 0.4989865696999105
+   "adjustedGameWinChanceA": 0.5315197156735415
   },
   {
    "variant": "portes",
@@ -866,7 +866,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.672509643334985,
-   "adjustedGameWinChanceA": 0.5349075789495475
+   "adjustedGameWinChanceA": 0.4669128841626758
   },
   {
    "variant": "portes",
@@ -874,7 +874,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.7033850034718286,
-   "adjustedGameWinChanceA": 0.5704701017015702
+   "adjustedGameWinChanceA": 0.5028423218508897
   },
   {
    "variant": "portes",
@@ -882,7 +882,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.7597469266479578,
-   "adjustedGameWinChanceA": 0.6391305656757762
+   "adjustedGameWinChanceA": 0.5742451162367518
   },
   {
    "variant": "portes",
@@ -890,7 +890,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8083176725494586,
-   "adjustedGameWinChanceA": 0.7025385593479473
+   "adjustedGameWinChanceA": 0.6426801122445631
   },
   {
    "variant": "portes",
@@ -898,7 +898,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8490204427886767,
-   "adjustedGameWinChanceA": 0.7590062147720903
+   "adjustedGameWinChanceA": 0.7057515572405271
   },
   {
    "variant": "portes",
@@ -906,7 +906,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9090909090909091,
-   "adjustedGameWinChanceA": 0.8485000814053113
+   "adjustedGameWinChanceA": 0.8100730790410174
   },
   {
    "variant": "portes",
@@ -914,7 +914,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9693465699682844,
-   "adjustedGameWinChanceA": 0.9465550834425417
+   "adjustedGameWinChanceA": 0.9309758979224891
   },
   {
    "variant": "portes",
@@ -922,7 +922,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9968476908167399,
-   "adjustedGameWinChanceA": 0.9943854459067346
+   "adjustedGameWinChanceA": 0.9926403989217838
   },
   {
    "variant": "portes",
@@ -938,15 +938,15 @@
    "gamesToWin": 1,
    "level": 3,
    "gameWinChanceA": 0.4145013213281905,
-   "adjustedGameWinChanceA": 0.5038779812499883
+   "adjustedGameWinChanceA": 0.5259796414076288
   },
   {
    "variant": "portes",
    "eloDiff": -110,
    "gamesToWin": 1,
-   "level": 4,
+   "level": 3,
    "gameWinChanceA": 0.34678283278113026,
-   "adjustedGameWinChanceA": 0.4866254661094275
+   "adjustedGameWinChanceA": 0.4541762208216022
   },
   {
    "variant": "portes",
@@ -954,7 +954,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.2674927102443324,
-   "adjustedGameWinChanceA": 0.39468022831096117
+   "adjustedGameWinChanceA": 0.4612575712290961
   },
   {
    "variant": "portes",
@@ -962,7 +962,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.11766170295305857,
-   "adjustedGameWinChanceA": 0.19231119785947787
+   "adjustedGameWinChanceA": 0.23818393034441004
   },
   {
    "variant": "portes",
@@ -994,7 +994,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.5477875853087208,
-   "adjustedGameWinChanceA": 0.4914347330643721
+   "adjustedGameWinChanceA": 0.4911848085896666
   },
   {
    "variant": "portes",
@@ -1002,7 +1002,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.5713427076224975,
-   "adjustedGameWinChanceA": 0.5153280632008471
+   "adjustedGameWinChanceA": 0.5150782943427099
   },
   {
    "variant": "portes",
@@ -1010,23 +1010,23 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.594501947607166,
-   "adjustedGameWinChanceA": 0.5054267672955111
+   "adjustedGameWinChanceA": 0.4833081853737491
   },
   {
    "variant": "portes",
    "eloDiff": 125,
    "gamesToWin": 2,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.6171501447719729,
-   "adjustedGameWinChanceA": 0.4744645983539117
+   "adjustedGameWinChanceA": 0.5070169021301897
   },
   {
    "variant": "portes",
    "eloDiff": 150,
    "gamesToWin": 2,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.6391851563402231,
-   "adjustedGameWinChanceA": 0.49803232106546325
+   "adjustedGameWinChanceA": 0.5305691372475903
   },
   {
    "variant": "portes",
@@ -1034,7 +1034,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.6810816427128759,
-   "adjustedGameWinChanceA": 0.5446425638162503
+   "adjustedGameWinChanceA": 0.4766786963756015
   },
   {
    "variant": "portes",
@@ -1042,7 +1042,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.7196807267188601,
-   "adjustedGameWinChanceA": 0.5898096320470445
+   "adjustedGameWinChanceA": 0.5226790436338536
   },
   {
    "variant": "portes",
@@ -1050,7 +1050,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.7547146617215399,
-   "adjustedGameWinChanceA": 0.6327929848300294
+   "adjustedGameWinChanceA": 0.5675390605863694
   },
   {
    "variant": "portes",
@@ -1058,7 +1058,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8140101244397211,
-   "adjustedGameWinChanceA": 0.7102463009325944
+   "adjustedGameWinChanceA": 0.6511687544874585
   },
   {
    "variant": "portes",
@@ -1066,7 +1066,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8951887104394571,
-   "adjustedGameWinChanceA": 0.8270943999429432
+   "adjustedGameWinChanceA": 0.7846161876224289
   },
   {
    "variant": "portes",
@@ -1074,7 +1074,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.9672243630124273,
-   "adjustedGameWinChanceA": 0.9429478395921688
+   "adjustedGameWinChanceA": 0.9263989051427337
   },
   {
    "variant": "portes",
@@ -1090,7 +1090,7 @@
    "gamesToWin": 2,
    "level": 2,
    "gameWinChanceA": 0.4427507028287748,
-   "adjustedGameWinChanceA": 0.49899853960375345
+   "adjustedGameWinChanceA": 0.4992485388303616
   },
   {
    "variant": "portes",
@@ -1098,7 +1098,7 @@
    "gamesToWin": 2,
    "level": 3,
    "gameWinChanceA": 0.39637141475703197,
-   "adjustedGameWinChanceA": 0.4850775839150082
+   "adjustedGameWinChanceA": 0.5071976537712171
   },
   {
    "variant": "portes",
@@ -1106,7 +1106,7 @@
    "gamesToWin": 2,
    "level": 4,
    "gameWinChanceA": 0.33948042989367333,
-   "adjustedGameWinChanceA": 0.4785355872428248
+   "adjustedGameWinChanceA": 0.5464877346341626
   },
   {
    "variant": "portes",
@@ -1114,7 +1114,7 @@
    "gamesToWin": 2,
    "level": 4,
    "gameWinChanceA": 0.21387551262768872,
-   "adjustedGameWinChanceA": 0.3269480933211338
+   "adjustedGameWinChanceA": 0.389450872935886
   },
   {
    "variant": "fevga",
@@ -1154,7 +1154,7 @@
    "gamesToWin": 1,
    "level": -2,
    "gameWinChanceA": 0.6062878237854281,
-   "adjustedGameWinChanceA": 0.48846072556958714
+   "adjustedGameWinChanceA": 0.48873558256034777
   },
   {
    "variant": "fevga",
@@ -1162,15 +1162,15 @@
    "gamesToWin": 1,
    "level": -2,
    "gameWinChanceA": 0.6400649998028851,
-   "adjustedGameWinChanceA": 0.5244171306221802
+   "adjustedGameWinChanceA": 0.5246914674102544
   },
   {
    "variant": "fevga",
    "eloDiff": 125,
    "gamesToWin": 1,
-   "level": -3,
+   "level": -2,
    "gameWinChanceA": 0.672509643334985,
-   "adjustedGameWinChanceA": 0.45915567774668814
+   "adjustedGameWinChanceA": 0.5603931636331551
   },
   {
    "variant": "fevga",
@@ -1178,15 +1178,15 @@
    "gamesToWin": 1,
    "level": -3,
    "gameWinChanceA": 0.7033850034718286,
-   "adjustedGameWinChanceA": 0.49504251492899615
+   "adjustedGameWinChanceA": 0.4650494446689459
   },
   {
    "variant": "fevga",
    "eloDiff": 200,
    "gamesToWin": 1,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.7597469266479578,
-   "adjustedGameWinChanceA": 0.4850525918465775
+   "adjustedGameWinChanceA": 0.5368810294727651
   },
   {
    "variant": "fevga",
@@ -1194,7 +1194,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8083176725494586,
-   "adjustedGameWinChanceA": 0.5567582231535945
+   "adjustedGameWinChanceA": 0.41253773909835106
   },
   {
    "variant": "fevga",
@@ -1202,7 +1202,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.8490204427886767,
-   "adjustedGameWinChanceA": 0.6261742295181281
+   "adjustedGameWinChanceA": 0.48359060012381017
   },
   {
    "variant": "fevga",
@@ -1210,7 +1210,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9090909090909091,
-   "adjustedGameWinChanceA": 0.7486612711324013
+   "adjustedGameWinChanceA": 0.6248029799117439
   },
   {
    "variant": "fevga",
@@ -1218,7 +1218,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9693465699682844,
-   "adjustedGameWinChanceA": 0.904025725820187
+   "adjustedGameWinChanceA": 0.8404094364100694
   },
   {
    "variant": "fevga",
@@ -1226,7 +1226,7 @@
    "gamesToWin": 1,
    "level": -4,
    "gameWinChanceA": 0.9968476908167399,
-   "adjustedGameWinChanceA": 0.9894952011844657
+   "adjustedGameWinChanceA": 0.9813642649236322
   },
   {
    "variant": "fevga",
@@ -1250,7 +1250,7 @@
    "gamesToWin": 1,
    "level": 2,
    "gameWinChanceA": 0.34678283278113026,
-   "adjustedGameWinChanceA": 0.4612501355533803
+   "adjustedGameWinChanceA": 0.46097679893906823
   },
   {
    "variant": "fevga",
@@ -1258,7 +1258,7 @@
    "gamesToWin": 1,
    "level": 3,
    "gameWinChanceA": 0.2674927102443324,
-   "adjustedGameWinChanceA": 0.4690194934780815
+   "adjustedGameWinChanceA": 0.49902975667159244
   },
   {
    "variant": "fevga",
@@ -1266,7 +1266,7 @@
    "gamesToWin": 1,
    "level": 4,
    "gameWinChanceA": 0.11766170295305857,
-   "adjustedGameWinChanceA": 0.3092427363362033
+   "adjustedGameWinChanceA": 0.44468682676490934
   },
   {
    "variant": "fevga",
@@ -1314,7 +1314,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.594501947607166,
-   "adjustedGameWinChanceA": 0.47619499128214815
+   "adjustedGameWinChanceA": 0.47646937509307696
   },
   {
    "variant": "fevga",
@@ -1322,7 +1322,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.6171501447719729,
-   "adjustedGameWinChanceA": 0.4998923628404514
+   "adjustedGameWinChanceA": 0.5001673628325382
   },
   {
    "variant": "fevga",
@@ -1330,7 +1330,7 @@
    "gamesToWin": 2,
    "level": -2,
    "gameWinChanceA": 0.6391851563402231,
-   "adjustedGameWinChanceA": 0.5234650613386155
+   "adjustedGameWinChanceA": 0.5237394485585699
   },
   {
    "variant": "fevga",
@@ -1338,7 +1338,7 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.6810816427128759,
-   "adjustedGameWinChanceA": 0.46890195491951897
+   "adjustedGameWinChanceA": 0.4391153951447004
   },
   {
    "variant": "fevga",
@@ -1346,15 +1346,15 @@
    "gamesToWin": 2,
    "level": -3,
    "gameWinChanceA": 0.7196807267188601,
-   "adjustedGameWinChanceA": 0.5148902115613014
+   "adjustedGameWinChanceA": 0.4848492554113924
   },
   {
    "variant": "fevga",
    "eloDiff": 300,
    "gamesToWin": 2,
-   "level": -4,
+   "level": -3,
    "gameWinChanceA": 0.7547146617215399,
-   "adjustedGameWinChanceA": 0.47821818666434984
+   "adjustedGameWinChanceA": 0.5300680674048232
   },
   {
    "variant": "fevga",
@@ -1362,7 +1362,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8140101244397211,
-   "adjustedGameWinChanceA": 0.5659093600580463
+   "adjustedGameWinChanceA": 0.42157299045917107
   },
   {
    "variant": "fevga",
@@ -1370,7 +1370,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.8951887104394571,
-   "adjustedGameWinChanceA": 0.7178401291716666
+   "adjustedGameWinChanceA": 0.5871686800441022
   },
   {
    "variant": "fevga",
@@ -1378,7 +1378,7 @@
    "gamesToWin": 2,
    "level": -4,
    "gameWinChanceA": 0.9672243630124273,
-   "adjustedGameWinChanceA": 0.8978577339470443
+   "adjustedGameWinChanceA": 0.8309176788645496
   },
   {
    "variant": "fevga",
@@ -1402,7 +1402,7 @@
    "gamesToWin": 2,
    "level": 2,
    "gameWinChanceA": 0.39637141475703197,
-   "adjustedGameWinChanceA": 0.5143192343863503
+   "adjustedGameWinChanceA": 0.5140444556304944
   },
   {
    "variant": "fevga",
@@ -1410,15 +1410,15 @@
    "gamesToWin": 2,
    "level": 2,
    "gameWinChanceA": 0.33948042989367333,
-   "adjustedGameWinChanceA": 0.4532096954192853
+   "adjustedGameWinChanceA": 0.4529371177420251
   },
   {
    "variant": "fevga",
    "eloDiff": -350,
    "gamesToWin": 2,
-   "level": 4,
+   "level": 3,
    "gameWinChanceA": 0.21387551262768872,
-   "adjustedGameWinChanceA": 0.4773602334243352
+   "adjustedGameWinChanceA": 0.42599242425968054
   }
  ]
 }
