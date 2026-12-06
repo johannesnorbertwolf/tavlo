@@ -1,0 +1,139 @@
+# explain/ — reference (experiment E0)
+
+Implements experiment E0 of `docs/explainer-research-design.md` §8.1 for house Plakoto
+(`models/gold_v11.pth`, encoder `unary_v3`, hidden [256,128,64]). All commands run from the
+repo root with `.venv/bin/python -m explain.<module>`; outputs land in
+`training_runs/explain_e0/` (override with `$EXPLAIN_OUT`).
+
+## Pipeline and commands
+
+| Step | Command | Output | Cost (M3, ≤2 workers) |
+|---|---|---|---|
+| 1 decisions | `explain.dataset --games 160 --games-per-part 10 --workers 2` | `dataset/part_k.npz`, `decisions_k.jsonl` | ~25 min |
+| 2 per-decision analyses | `explain.analyze --n 2000 --workers 2` | `analysis/part_k.pkl` | ~1 min |
+| 3 rollouts | `explain.consequence --n 60 --pairs 300 --workers 2` | `rollouts/part_k.pkl` | ~8 min |
+| 4–5 evidence | `explain.naming prepare` | `naming/evidence/unit_NNN.{json,md}`, `naming_data.npz`, `meta.json` | ~5 min |
+| 5 naming | `explain.naming step --backend deepseek\|apple\|claude [--workers N]` | `naming/state_<backend>.json` | see report |
+| 6 packets | `explain.narrate packets` | `narration/packets.json` | seconds |
+| 6 narration | `explain.narrate narrate --backend …` | `narration/narr_<backend>.json` | see report |
+| A5 judge | `explain.narrate judge` | `narration/judge.json` | DeepSeek |
+| report | `explain.report rescore` then `explain.report` | `docs/explainer-e0/results.json`, `explanations.md` | seconds |
+
+Each driver is resumable: parts already on disk are skipped; naming/narration state files
+record every call.
+
+## Conventions
+
+- **Perspective.** "You" = the side that just moved. Afterstates are valued as `Agent` does:
+  `v = 1 − net(encode(board, opponent on roll))`. Hidden activations are those of that
+  same forward pass (the net sees the position from the opponent's side).
+- **Coordinates.** `Pos` and the board language use YOUR path: your checkers run 24 → 1,
+  home 1–6, start 24; the opponent starts on your 1 and runs 1 → 24. `to_you(i, you)` /
+  `from_you`. `Pos.to_row()` = 98 int8: your free checkers[24], opponent's[24], your trapped[24],
+  opponent trapped[24], your off, opponent off.
+- **Notation.** `move_notation` mirrors the app's mover-relative `13/7^ 8/4` (`^` = pin, `off`).
+
+## Step 1 — decision dataset (`dataset.py`)
+
+Self-play: each colour is gold_v11 (p = .5) or one of gold_v5/v7/v9/v10, all 1-ply, with 6%
+exploration (a random top-5 move). At every decision with ≥ 2 legal moves: gold_v11 1-ply
+values of all moves; 2-ply (`Agent._evaluate_moves_2ply_batch`) of the top 5 + the played move.
+A **mistake** is the first of (played move ≠ 2-ply best, gold_v11's 1-ply choice ≠ 2-ply best,
+top-3 1-ply moves) whose 2-ply loss is in [3, 15]pp; `source` records which. Also stored: all
+sibling afterstates (top 40 by 1-ply) as `Pos` rows, and for each played afterstate the event
+vector of its own self-play future (forecast data, M4).
+
+## Step 2 — per-decision analyses (`attribution.py`, `analyze.py`)
+
+Sample: up to 2,000 mistakes, ≤ 45% from one source family; decisions with a terminal or
+exact-race afterstate are skipped (the net is not used there).
+- **L2 attribution**: integrated gradients (32 steps) of YOUR value over the 128 L2 units from
+  A′ (played) to B′ (best); sums to the static gap. `k70` = smallest k such that copying the
+  top-k |attribution| units of B′ into A′ recovers 70–130% of the gap (the A1 measure).
+  `recover_with_units` gives sufficiency (copy B′→A′) and necessity (copy A′→B′).
+- **Opponent-roll channel**: for each of the 21 rolls the opponent's reply minimising YOUR value
+  after A′ and B′, with its one-ply effect (pins one of your checkers — and on which point —,
+  passes, makes a point, wins). Grouped as "x of 36 rolls".
+- **Edits**: move one of your free checkers in A′ from p to an empty/own q; recovery of the gap;
+  best = smallest |p − q| among those recovering ≥ 70%.
+- **Segments**: moves → checker paths (chained halves merged); shared paths removed; Shapley
+  over the differing paths with hybrid boards (`apply_half` on the pre-move board; invalid
+  coalitions take the mean of valid neighbours). A "played" part's pp = what undoing it gains;
+  a "best" part's pp = what adding it gains. Sum = gap.
+
+## Step 3 — consequences (`play.py`, `consequence.py`)
+
+60 decisions (24 at 3–5pp, 24 at 5–10pp, 12 at 10–15pp). 300 pairs, 16 plies, both sides
+gold_v11 1-ply with the bear-off DB; each pair shares one dice sequence. Event grammar: 17
+side events (passes, forced to break a point, forced to leave a blot, pins a checker, holds ≥ 2
+pins, gets a checker pinned, frees a pinned checker, start emptied, down to last start checker,
+builds 4/5-prime, ≥ 3 blots, new home point, first checker off, wins by start pin, wins, holds a
+pin at the horizon) × {you, opponent} + race reached = 35, × horizons {2, 4, 8, 16} plies = 140.
+Paired z-test on the per-pair difference, two-sided, Benjamini–Hochberg at q = 0.05 per
+decision. Stability: the top event on each half of the pairs.
+
+## Board language (`boardlang.py`)
+
+JSON trees `{"op", "args", params}`; values are SCALAR [N] or FIELD [N, 24]. Fields:
+`checkers held blot pinning trapped open shots point zone`; transforms `shift window`;
+reductions `sum max min count first last`; scalars `pips borne_off on_start start_trapped
+max_prime rolls_hitting contact rear`; arithmetic/logic `add sub mul div neg abs min2 max2 clip
+gt ge lt le eq and or not if`. `shots{side}` = rolls (of 36) on which the other side can land on a
+point directly (single die, both dice through an open stop, doubles up to 4 steps; no bear-off,
+no must-use-both-dice subtleties). `rolls_hitting{side}[F]` is the union over rolls. The full
+text given to models is `GRAMMAR`. Feature-bank names (e.g. `you.blot_shots@your_outer`) are
+accepted as programs (validated library reuse). The feature bank: 6 fields × side × (all, 4
+quarters, 8 three-point blocks) + per-side scalars + a few relational programs.
+
+## Steps 4–5 — units, evidence, naming (`units.py`, `naming.py`)
+
+- Relevance: share of analysed mistakes in which a unit is among the top-3 |IG|; top 20 named.
+- Naming data: sibling afterstates of ~60k positions from whole decisions, split by game into a
+  discovery half (evidence) and a held-out half (scoring). Regimes = the 8 most frequent L3
+  on/off patterns (+ other), described by mechanical means.
+- Evidence file (`evidence_text`): firing rate, value role (top-3 share, pp per unit of
+  activation), regimes, linear R² from the 18 smart features, bank correlates raw and after
+  removing the smart features, per-point profile (rank correlation with checker counts), forecast
+  profile (partial correlation with future events given value), 8 strongest examples by regime,
+  up to 8 minimal contrast pairs (same position and roll, two moves), non-firing look-alikes.
+  `compact=True` (Apple, ~4k context) keeps 3 examples, 2 pairs, no look-alikes, no grammar examples.
+- `UnitScorer.score(program, polarity)`: on held-out positions, Spearman ρ overall and within the
+  unit's primary regime (the regime with most activation mass), AUROC for "fires", and
+  **contrast sign**: over the held-out decisions where the unit changes most between siblings
+  (max vs min activation), the share where the program moves the same way (ties count as wrong).
+  **Accepted** = (max ρ ≥ 0.7 or max AUROC ≥ 0.85) and contrast ≥ 0.8. **A2 score** = max ρ.
+- Loop: round 1 = evidence; rounds 2–3 add all earlier scores, program errors and 3
+  counterexamples (unit high/program low and vice versa) of the best attempt. Stops at the first
+  accepted hypothesis or after 3 rounds. `report.py rescore` re-scores everything with the final
+  evaluator (and re-parses answers the loop's JSON extractor missed).
+
+## Backends (`llm.py`)
+
+`get_backend(name).complete(system, user, key, max_tokens) -> (text, meta)`.
+- `deepseek`: `deepseek-v4-pro`, JSON mode, `max_tokens` 48k (its reasoning tokens count
+  against the cap: 8k left no answer). Cost from `DEEPSEEK_PRICE` (peak list prices; off-peak is half).
+- `apple`: `apple_fm/fmcli` (built from `fmcli.swift` on first use): FoundationModels
+  `LanguageModelSession`, temperature 0.3. Gets the compact prompts.
+- `claude`: writes `exchange/claude/<key>.prompt.md`, raises `Pending` until
+  `<key>.response.json` exists. Answered by Claude Code subagents told to use only the prompt
+  file (no code, no testing) — the same single-shot condition as the API backends.
+  `explain.claude_meta <seconds> <tokens> keys…` records each batch's wall time/tokens.
+
+## Step 6 — narration (`narrate.py`)
+
+Packet (§5.8 shape): gap (2-ply and static), up to 3 move segments, up to 3 **named** reasons
+(top-6 attributed units with an accepted name in the pooled vocabulary — best accepted
+hypothesis per unit over all backends — and |pp| ≥ 0.3; others summed as unnamed factors),
+roll groups that differ, up to 3 significant event shifts (|shift| ≥ 5pp, one per event type),
+the best edit. Faithfulness per packet: sufficiency/necessity of the top-3 units and of the
+named reasons.
+- **Checker** (`check`): every claim needs refs that exist; every number in it must be a value
+  (or rounding, percentage, or played/best difference) of a referenced fact; a comparative needs
+  a referenced fact that differs; glossary concept names must be referenced; no internal jargon;
+  English. Headline/body numbers must occur somewhere in the packet. One regeneration with the
+  error list; if it still fails, the template is used.
+- **Template narrator**: deterministic, from the same facts.
+- **Trivial explainer** (§7 baseline): the 18 smart-feature differences weighted by a linear
+  model fitted on the analysed mistakes; top 3 contributions.
+- **A5 judge**: DeepSeek is shown an explanation (moves redacted) and 5 decisions (target + 4
+  random others from the 30); hit rate vs chance 0.2, for templates, each backend and trivial.

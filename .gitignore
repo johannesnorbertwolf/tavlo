@@ -28,3 +28,4 @@ test_trained_model.pth
 test_training_state.json
 models/seed_pool*
 plateau_state_*.json
+explain/apple_fm/fmcli
