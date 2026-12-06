@@ -175,7 +175,7 @@ public struct GameReviewResult: Sendable {
 /// Whose mistakes a drill covers (#315), relative to the reviewing player: their own,
 /// the opponent's, or both sides' in play order. The opponent's are offered only when
 /// the opponent is a person (`GameRecord.drillScopes`).
-public enum DrillScope: String, CaseIterable, Sendable {
+public enum DrillScope: String, CaseIterable, Codable, Sendable {
     case mine, opponent, both
 
     /// The sides this scope drills when `color` reviews the game.

@@ -13,6 +13,11 @@ struct TavliApp: App {
         // Retired settings (#189): strength slider → level, Play as "Ask" → Random.
         // Before RootView's init, whose cold-launch resume reads the search config.
         AppSettings.migrateLegacySettings()
+        // The game history moved to Application Support: bring the old log over first.
+        GameHistory.migrate()
+        #if DEBUG
+        DebugGameHistory.seedIfRequested()   // `-debugGameHistory`: sample history entries
+        #endif
         #if DEBUG
         ScreenshotScenes.applySettings()   // App Store screenshot scenes (#184), DEBUG only
         #endif

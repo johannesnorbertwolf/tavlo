@@ -41,11 +41,15 @@ struct RootView: View {
     /// the same convention as a manual save) for a fresh game, or the resumed
     /// game's own name. Written into the auto-save slot on every move (#61).
     @State private var autosaveName: String = ""
+    /// A finished game's review opened from "My games", or the review / drill brought
+    /// back at launch (`GameHistory.restoredReview`).
+    @State private var historyReview: HistoryReviewItem?
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = SaveStore.default()
-    /// Append-only log of every finished game (#104), separate from the autosave slot.
-    private let gameLog = GameLogStore.default()
+    /// Append-only log of every finished game (#104) — the game history — separate from
+    /// the autosave slot.
+    private let gameLog = GameHistory.store
 
     init() {
         // UI-test hook: start directly in a deterministic human-vs-AI game so the
@@ -230,8 +234,22 @@ struct RootView: View {
                                    }
                                },
                                onResume: resume,
+                               onReviewGame: { id in historyReview = GameHistory.reviewItem(gameId: id) },
                                onPlayOnline: { showOnline = true })
             }
+        }
+        // The game history: a finished game's review from "My games", or the review /
+        // drill brought back at launch.
+        .fullScreenCover(item: $historyReview) { item in
+            HistoryReviewScreen(item: item)
+        }
+        .task {
+            // A review / drill open when the app last ended (crash, language switch,
+            // background kill) comes back; then games whose analysis never finished are
+            // handed to the background analysis again.
+            if let restored = GameHistory.restoredReview() { historyReview = restored }
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            await GameHistory.catchUpAnalysis()
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
@@ -309,9 +327,18 @@ struct RootView: View {
                 // model) keeps the file at schema v1.
                 let name = autosaveName.isEmpty ? Self.newAutosaveName() : autosaveName
                 let entries = session.inPlayAnalysis
-                let save = GameSave(record: session.record, name: name,
+                var save = GameSave(record: session.record, name: name,
                                     analysis: entries.isEmpty ? nil : entries)
-                try? gameLog.append(save)
+                // The history's info: who it was against and its series (game number
+                // before this result is recorded below).
+                let series: GameHistorySeries? = self.fullTavli != nil ? .fullTavli
+                    : self.match != nil ? .bestOfThree : nil
+                let number = self.fullTavli.map { $0.completedLegs + 1 }
+                    ?? self.match.map(\.currentGameNumber)
+                save.logInfo = GameHistoryInfo(kind: session.aiColor != nil ? .computer : .twoPlayer,
+                                               localColor: session.aiColor?.opponent ?? .white,
+                                               series: series, gameNumber: number)
+                _ = try? gameLog.append(save)
                 // Advance the best-of-three score (#145), if a match is in progress, so
                 // the match scoreboard + transition overlay reflect this game's result.
                 // Points count (a double game scores 2); a draw scores nothing.
@@ -730,7 +757,7 @@ private enum FullTavliScreen: Equatable {
 }
 
 /// Caramel start screen (#101, slimmed down in #174, quick play in #189). Top to bottom:
-/// an icon bar (My Record · Saved games · Settings), the "Tavtav" wordmark, a "Continue
+/// an icon bar (My Record · My games · Settings), the "Tavtav" wordmark, a "Continue
 /// last game" card (only while an autosave exists), the play pair — a big "Play the
 /// computer" button that starts the remembered setup at once (subtitle "Level 6 ·
 /// Plakoto · Best of 3") beside a small square adjust button opening `NewGameSheet` —
@@ -751,10 +778,17 @@ private struct ModePickerView: View {
     /// Start a two-player (pass-and-play) game of the selected variant (#143).
     let onTwoPlayer: () -> Void
     let onResume: (SaveMetadata) -> Void
+    /// Open a finished game's review from "My games".
+    let onReviewGame: (UUID) -> Void
     /// Enter the online multiplayer lobby (#134).
     let onPlayOnline: () -> Void
 
     @State private var saves: [SaveMetadata] = []
+    /// A finished game picked in "My games": its review opens once the sheet has gone.
+    @State private var reviewAfterSheet: UUID?
+    #if DEBUG
+    @State private var openedDebugHistory = false
+    #endif
 
     @State private var showStats = false
     @State private var showSettings = false
@@ -819,15 +853,30 @@ private struct ModePickerView: View {
             reload()
             #if DEBUG
             if ScreenshotScenes.isNewGame { showNewGame = true }   // App Store scene (#184)
+            if DebugGameHistory.isRequested && !openedDebugHistory {   // `-debugGameHistory`
+                openedDebugHistory = true
+                showSaves = true
+            }
             #endif
         }
         .sheet(isPresented: $showStats) { statsSheet }
         .sheet(isPresented: $showSettings) { SettingsView() }
-        .sheet(isPresented: $showSaves, onDismiss: reload) {
-            SavedGamesSheet(store: store, onResume: { meta in
-                showSaves = false
-                onResume(meta)
-            })
+        .sheet(isPresented: $showSaves, onDismiss: {
+            reload()
+            if let id = reviewAfterSheet {
+                reviewAfterSheet = nil
+                onReviewGame(id)
+            }
+        }) {
+            MyGamesSheet(saveStore: store,
+                         onResume: { meta in
+                             showSaves = false
+                             onResume(meta)
+                         },
+                         onReview: { id in
+                             reviewAfterSheet = id
+                             showSaves = false
+                         })
         }
         .sheet(isPresented: $showNewGame, onDismiss: {
             // Start only after the sheet is gone, so it isn't torn down mid-dismissal.
@@ -871,12 +920,12 @@ private struct ModePickerView: View {
         }
     }
 
-    /// Settings, My Record and Saved games as icon buttons in the top-trailing corner.
+    /// Settings, My Record and My games as icon buttons in the top-trailing corner.
     private var topBar: some View {
         HStack(spacing: isCompact ? 4 : 8) {
             Spacer()
             iconButton("chart.bar.fill", label: "My Record") { showStats = true }
-            iconButton("tray.full.fill", label: "Saved games") { showSaves = true }
+            iconButton("tray.full.fill", label: "My games") { showSaves = true }
             iconButton("gearshape.fill", label: "Settings") { showSettings = true }
         }
         .padding(.horizontal, isCompact ? 8 : 20)
@@ -1103,156 +1152,6 @@ private struct ContinueCard: View {
         .buttonStyle(.plain)
         .disabled(!SaveCopy.resumable(meta))
         .accessibilityIdentifier("continueLastGame")
-    }
-}
-
-/// Shared save-row wording + the resumability gate (#143/#144).
-private enum SaveCopy {
-    /// A vs-AI save needs its variant's model; a vs-AI Full Tavli save every leg's.
-    static func resumable(_ meta: SaveMetadata) -> Bool {
-        guard meta.isVsAI else { return true }
-        if let ft = meta.fullTavli { return ft.isAIAvailable() }
-        return AppSettings.aiAvailable(GameVariantSetting(variantID: meta.variantID))
-    }
-
-    /// "Plakoto · House rules", "Fevga · two players", "Full Tavli · Portes" — the save's
-    /// own rule set (#258), never the current switch.
-    static func mode(_ meta: SaveMetadata) -> String {
-        let variant = GameVariantSetting(variantID: meta.variantID)
-        let mode = meta.isVsAI ? variant.name
-                               : String(localized: "\(variant.name) · two players")
-        return meta.fullTavli != nil ? String(localized: "Full Tavli · \(mode)") : mode
-    }
-
-    /// "17 Nov 2026 at 10:02 · 12 moves".
-    static func detail(_ meta: SaveMetadata) -> String {
-        let when = dateFormatter.string(from: meta.savedAt)
-        let moves = meta.plyCount == 1 ? String(localized: "1 move")
-                                       : String(localized: "\(meta.plyCount) moves")
-        return String(localized: "\(when) · \(moves)")
-    }
-
-    static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .short
-        return f
-    }()
-}
-
-/// The "Saved games" sheet (#174): the manual saves (the autosave is the start
-/// screen's Continue card), each resumable by tap and deletable.
-private struct SavedGamesSheet: View {
-    let store: SaveStore
-    let onResume: (SaveMetadata) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var saves: [SaveMetadata] = []
-
-    var body: some View {
-        ZStack {
-            ChromeKit.pageColor.ignoresSafeArea()
-            VStack(spacing: 16) {
-                HStack {
-                    Text("Saved games")
-                        .font(ChromeType.title3.bold())
-                        .foregroundStyle(ChromeTheme.ink)
-                    Spacer()
-                    Button("Done") { dismiss() }
-                        .buttonStyle(ChromeButton(role: .secondary))
-                }
-                if saves.isEmpty {
-                    Spacer()
-                    VStack(spacing: 8) {
-                        Image(systemName: "tray")
-                            .font(ChromeType.title2)
-                        Text("No saved games yet")
-                            .font(ChromeType.body.weight(.semibold))
-                        Text("Save a game from its menu to come back to it later.")
-                            .font(ChromeType.caption)
-                            .multilineTextAlignment(.center)
-                    }
-                    .foregroundStyle(ChromeKit.inkSecondary)
-                    Spacer()
-                } else {
-                    ScrollView {
-                        VStack(spacing: 8) {
-                            ForEach(saves) { meta in
-                                SavedGameRow(meta: meta,
-                                             onResume: { onResume(meta) },
-                                             onDelete: { delete(meta) })
-                            }
-                        }
-                        .padding(.bottom, 8)
-                    }
-                }
-            }
-            .padding(ChromeType.isCompact ? 16 : 24)
-            .frame(maxWidth: 560)
-        }
-        .presentationDragIndicator(.visible)
-        .onAppear(perform: reload)
-    }
-
-    private func reload() { saves = store.list().filter { !$0.isAutosave } }
-
-    private func delete(_ meta: SaveMetadata) {
-        try? store.delete(filename: meta.filename)
-        reload()
-    }
-}
-
-/// One saved-game row: name + subtitle (variant, when, how many plies) with a
-/// trailing delete button. Tapping the body resumes the game.
-private struct SavedGameRow: View {
-    let meta: SaveMetadata
-    let onResume: () -> Void
-    let onDelete: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onResume) {
-                HStack(spacing: 12) {
-                    Image(systemName: "doc.fill")
-                        .font(ChromeType.title3)
-                        .foregroundStyle(ChromeKit.inkDim(0.7))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(meta.name)
-                            .font(ChromeType.body.weight(.semibold))
-                            .foregroundStyle(CaramelPalette.frameText)
-                        Group {
-                            Text(SaveCopy.mode(meta))
-                            Text(SaveCopy.detail(meta))
-                        }
-                        .font(ChromeType.caption)
-                        .foregroundStyle(ChromeKit.inkSecondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // A vs-AI save of a variant whose model isn't bundled can't be resumed
-            // without a silently random opponent (#143).
-            .disabled(!SaveCopy.resumable(meta))
-            .opacity(SaveCopy.resumable(meta) ? 1 : 0.5)
-            if !SaveCopy.resumable(meta) { AIUnavailableBadge() }
-
-            Button(action: onDelete) {
-                Image(systemName: "trash")
-                    .font(ChromeType.body)
-                    .foregroundStyle(ChromeKit.inkSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Delete")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(ChromeKit.cardColor)
-        .cornerRadius(ChromeKit.buttonRadius)
-        .shadow(color: ChromeKit.cardShadow, radius: 5, x: 0, y: 2)
     }
 }
 

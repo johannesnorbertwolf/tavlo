@@ -223,6 +223,11 @@ public struct GameSave: Codable, Equatable {
     /// bump; older readers ignore it, older files decode as `nil`. An out-of-range value
     /// is clamped to 1…8.
     public var aiLevel: Int?
+    /// The game history's info for a finished game (who it was against, its series,
+    /// whether its analysis is complete — `GameHistoryInfo`), or `nil` (resume saves,
+    /// and history entries logged before it, which `resolvedLogInfo` derives). Written
+    /// only when present — no schema bump; older readers ignore it. Unreadable = `nil`.
+    public var logInfo: GameHistoryInfo?
 
     public init(schemaVersion: Int = GameSave.currentSchemaVersion,
                 gameId: UUID? = nil,
@@ -258,7 +263,7 @@ public struct GameSave: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, gameId, name, savedAt, startingPlayer, aiColor, outcome, history, analysis, variant
-        case points, fullTavli, pendingRoll, handicap, aiLevel
+        case points, fullTavli, pendingRoll, handicap, aiLevel, logInfo
     }
 
     /// The `outcome` string a drawn game is saved with.
@@ -289,6 +294,8 @@ public struct GameSave: Codable, Equatable {
         handicap = hc?.setup.isKept == true ? hc : nil
         // Tolerant (#231): an unreadable level is just unknown.
         aiLevel = ((try? c.decodeIfPresent(Int.self, forKey: .aiLevel)) ?? nil).map(AILevel.clamped)
+        // Tolerant: unreadable history info is derived again (`resolvedLogInfo`).
+        logInfo = (try? c.decodeIfPresent(GameHistoryInfo.self, forKey: .logInfo)) ?? nil
     }
 
     /// Encode the version the on-disk shape actually warrants: `2` only when an
@@ -312,6 +319,7 @@ public struct GameSave: Codable, Equatable {
         try c.encodeIfPresent(pendingRoll, forKey: .pendingRoll)
         try c.encodeIfPresent(handicap, forKey: .handicap)
         try c.encodeIfPresent(aiLevel, forKey: .aiLevel)
+        try c.encodeIfPresent(logInfo, forKey: .logInfo)
     }
 }
 

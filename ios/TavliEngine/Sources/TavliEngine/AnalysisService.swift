@@ -518,7 +518,8 @@ public final class GameAnalysisJob: ObservableObject {
 /// stream, so it never competes with itself), paused by `gate` while the computer
 /// thinks, and idle when nothing is left. Landed results are written back after
 /// `persistDelay`: into the game log once the game is logged, else into the autosave
-/// when it holds this game. Games in neither (online, samples) stay in memory.
+/// when it holds this game (an online game is logged once it is over). Games in
+/// neither (samples, an online game still running) stay in memory.
 @MainActor
 public final class AnalysisService {
     public let gate: AnalysisGate
@@ -623,6 +624,18 @@ public final class AnalysisService {
 
     /// The job of a game, if one exists.
     public func existingJob(for gameId: UUID) -> GameAnalysisJob? { jobs[gameId] }
+
+    /// Make sure a logged game gets its full analysis (the game history): its job, seeded
+    /// from the log, continues where the saved analysis stopped and saves as it goes; a
+    /// job with nothing left marks the entry complete right away. Returns the job.
+    @discardableResult
+    public func analyseIfNeeded(_ record: GameRecord) -> GameAnalysisJob {
+        let job = job(for: record)
+        if job.isComplete && job.hasModel {
+            _ = try? gameLog?.markAnalysisComplete(gameId: record.gameId)
+        }
+        return job
+    }
 
     /// Stop and forget a game's job (its saved results stay).
     public func remove(gameId: UUID) {
@@ -729,7 +742,11 @@ public final class AnalysisService {
             guard let job = jobs[id] else { continue }
             let entries = job.entries
             guard !entries.isEmpty else { continue }
-            if let log = gameLog, (try? log.mergeAnalysis(entries, forGameId: id)) == true { continue }
+            // A job with nothing left marks its history entry complete, so no later
+            // launch hands the game to the analysis again (`analyseIfNeeded`).
+            let complete = job.isComplete && job.hasModel
+            if let log = gameLog,
+               (try? log.mergeAnalysis(entries, forGameId: id, complete: complete)) == true { continue }
             if let store = saveStore, var save = store.loadAutosave(), save.gameId == id {
                 save.analysis = AnalysisEntry.merge(save.analysis ?? [], entries)
                 try? store.writeAutosave(save)

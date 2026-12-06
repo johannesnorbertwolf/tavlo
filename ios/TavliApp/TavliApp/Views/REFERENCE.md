@@ -1118,11 +1118,11 @@ too), and `match.recordGame(winner:points:)`.
   (no `await`) well before any game can end, so the hook is always armed in time. Observing
   `statsStore` re-renders `RootView` when a game is recorded, so the win overlay and picker read
   fresh `stats`.
-- **`ModePickerView(store:stats:onPlay:onTwoPlayer:onResume:onPlayOnline:)`** (#101, slimmed
+- **`ModePickerView(store:stats:onPlay:onTwoPlayer:onResume:onReviewGame:onPlayOnline:)`** (#101, slimmed
   in #174, quick play #189) — `#ece6dc` background. Top to bottom:
   - **Top bar** — three 44 pt icon buttons, trailing: My Record (`chart.bar.fill` → the fitted
     `statsSheet`: "My Record" header + **Done** around `StatsPanelView`, `.height(480)` detent),
-    Saved games (`tray.full.fill` → `SavedGamesSheet`), Settings (`gearshape.fill` → `SettingsView`).
+    My games (`tray.full.fill` → `MyGamesSheet`, game history), Settings (`gearshape.fill` → `SettingsView`).
   - The Cormorant Garamond **"Tavtav"** wordmark (the app's name, #192).
   - **`ContinueCard`** — only while an autosave exists (`saves.first(where: \.isAutosave)`):
     one tappable `.chromeCard()` — amber `arrow.clockwise.circle.fill`, "Continue last game",
@@ -1153,15 +1153,31 @@ too), and `match.recordGame(winner:points:)`.
   without scrolling; big Dynamic Type / landscape scrolls. iPad: same order in two 380 pt
   columns 32 pt apart — left `leadColumn` (Continue + play card), right `trailColumn` (the two
   secondary rows) — centred under the wordmark. Loads
-  `store.list()` into `@State saves` on appear and again when the saved-games sheet closes.
-- **`SavedGamesSheet(store:onResume:)`** (#174) — "Saved games" header + **Done**; the
-  **manual** saves only (the autosave is the Continue card) as a scrollable list of
-  `SavedGameRow`s, or an empty state ("No saved games yet"). Tapping a row dismisses the sheet
-  and resumes; the trash button deletes and reloads.
-- **`SavedGameRow(meta:onResume:onDelete:)`** (#61) — `doc.fill` icon, the save's name, its mode
-  line and date · moves line (`SaveCopy.mode`/`detail`), a trailing 44 pt trash button. Disabled
-  + `AIUnavailableBadge` when a vs-AI save's model is missing (`SaveCopy.resumable`; a Full Tavli
-  save needs every leg's). Flat card row: `ChromeKit.cardColor` fill, small shadow.
+  `store.list()` into `@State saves` on appear and again when the "My games" sheet closes.
+- **`MyGamesSheet(saveStore:onResume:onReview:)`** (`GameHistoryViews.swift`; was
+  `SavedGamesSheet`, which listed only manual saves and so was empty for most players) — "My
+  games" header + **Done**, then two sections in one `ScrollView`/`LazyVStack`: **In progress**
+  (the autosave as "Continue last game" first, then the manual saves, `SavedGameRow`) and
+  **Finished** (every logged game, newest first, `HistoryGameRow`; the list is read off the main
+  thread), or the empty state "No games yet" / "Every game you finish is kept here, with its
+  review and drill." Tapping a save dismisses and resumes; tapping a finished game sets
+  `reviewAfterSheet` and dismisses, and the sheet's `onDismiss` calls `onReviewGame(id)` →
+  `RootView.historyReview = GameHistory.reviewItem(gameId:)` → a root `.fullScreenCover(item:)`
+  with `HistoryReviewScreen` (`GameReviewView` with the game's local colour, the online opponent's
+  name, `AnalysisService.app.agent(for:)`). The same cover shows the review / drill restored at
+  launch (`GameHistory.restoredReview()` in the root `.task`, followed ~4 s later by
+  `GameHistory.catchUpAnalysis()`).
+- **`HistoryGameRow(meta:onOpen:)`** — leading result icon (`trophy.fill` amber = won,
+  `flag.fill` lost, `equal.circle.fill` draw, `person.2.fill` two players), title "You won ·
+  Plakoto" / "Red wins · Fevga" (+ "· Double game · 2 points"), ⚖ `scalemass` when a handicap was
+  on, the opponent line ("Computer · Level 6", "Two players", the online name; + "· Best of 3 ·
+  Game 2" / "· Full Tavli · Game 3") and "date · n moves" (`HistoryCopy`). Disabled (no chevron)
+  when no ply moved.
+- **`SavedGameRow(meta:onResume:onDelete:)`** (#61) — `doc.fill` icon (the autosave: amber
+  `arrow.clockwise.circle.fill` + "Continue last game"), the save's name, its mode line and date
+  · moves line (`SaveCopy.mode`/`detail`), a trailing 44 pt trash button (manual saves only).
+  Disabled + `AIUnavailableBadge` when a vs-AI save's model is missing (`SaveCopy.resumable`; a
+  Full Tavli save needs every leg's). Flat card row: `ChromeKit.cardColor` fill, small shadow.
 - `EngineColor` is a `private typealias` for `TavliEngine.Color` to disambiguate from
   `SwiftUI.Color` (mirrors `GameView`'s `SColor`).
 
