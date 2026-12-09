@@ -296,39 +296,30 @@ the published view contract (`selectableSources`, `validTargets`, `selectedPoint
   `DraggedCheckerView` floats above all other layers at the finger's position.
   On gesture end `@GestureState` auto-resets; the snap-back overlay takes over
   for failed drops, animated from the release point back to the stack origin.
-  `DraggedCheckerView` lives in the board's `.overlay` (after the bear-off pad), so a checker
-  dragged onto the pad stays on top of it.
-- **Bear-off pad** (`BearOffPadView.swift`) — the tray strip is ~17 pt wide on an iPhone 13
-  mini, so while the checker in the local hand can bear off a big gold **"Bear off"** pad
-  appears beside the tray. **When:** `bearOffPadTray` = `session.bearOffTarget(from:)` of the
-  dragged checker's source, else `session.selectedBearOffTarget` (the picked checker), and
-  never on a non-`interactive` board. The engine owns the rule (`GameSession`): the phase is
-  picking/moving, a human is on move (never the computer, never `isShowingRemoteTurn`), no
-  route choice, no held drill attempt, the source is selectable and `validDestinations`
-  contains the mover's `bearOffPoint`. **Where:** `BoardGeometry.bearOffPadRect(tray)` — the
-  empty band between the top and bottom point tips (design y 372…528), on the tray's side
-  between the diamond and the strip (x 720…858 right / 42…180 left), straddling the centre
-  line so both halves of the strip touch it; follows `flipped` and Fevga's `splitTrays`, so
-  it is beside the mover's tray in every variant and orientation. 138 × 156 design units ≈
-  57 × 65 pt on a 375 pt board (13 mini portrait; landscape boards are as large or larger),
-  ≈ 2× on an iPad. It covers no point lane, no checker (stacks draw ≤ 5, ending well short of
-  the tips), no diamond and no die (pinned in `BoardGeometryTests`), and nothing else on the
-  board moves or shrinks — so every layout has room; no fallback needed. The #318 forgiving
-  zones keep working alongside it. **What:** a tap = `session.bearOffSelected()` =
-  `commitHalfMove(from: selected, to: tray)`, the exact move a tray tap makes (the builder
-  picks the die); a drop on it bears off through the board gesture
-  (`targetHitTest(…, bearOffPad: true)` while it shows), and it swells (`hovered`) while a
-  dragged checker is over it. **Look:** `CaramelPalette.hlFill` gold + `hlEdge` rim (the
-  target-frame amber, same in light and dark), `padInk` glyph + label ("arrow.right.to.line"
-  / ".left." pointing at the tray, "Bear off" = de Abtragen · nl Uitspelen · el Μάζεμα · fa
-  بیرون بردن, `ios/scripts/add_bear_off_pad_strings.py`), sizes scaled by `geo.scale`;
-  fades + scales in/out (0.2 s), dips when pressed. It sits in an `.overlay` **outside** the
-  board's single accessibility element, so VoiceOver reaches it (label "Bear off", hint
-  "Moves the picked checker off the board.", id `bearOffPad`). The drill board is the same
-  view, so it works there; the review board isn't interactive and never shows it.
-  DEBUG `-debugBearOffPad` (+ `-debugBearOffPadAs black` = flipped, pad on the left,
-  `-debugBearOffPadVariant fevga` = split trays; default `plakoto_standard`) launches a
-  two-player bear-off with 5 + 3 rolled and a bearing-off checker picked (never saved).
+- **Bear-off help** — the tray strip is ~17 pt wide on an iPhone 13 mini. Three aids, the
+  engine owns the rule (`GameSession.bearOffTarget(from:)`: picking/moving, a human on move —
+  never the computer, never `isShowingRemoteTurn` — no route choice, no held drill attempt, a
+  selectable source whose `validDestinations` contain the mover's `bearOffPoint`):
+  1. **Glowing tray** (always): a tray target in `TargetHighlightView` gets a blurred amber halo
+     that spills onto the board beside the strip plus a gold wash, breathing over ~1.6 s
+     (`TimelineView(.animation)` only while a tray is a target; static under Reduce Motion).
+  2. **Wide tap band** (always, invisible): while the picked / dragged checker can bear off,
+     `targetHitTest(…, bearOffPad: true)` also counts `BoardGeometry.bearOffPadRect(tray)` — the
+     empty band between the point tips beside the tray (design x 720…858 right / 42…180 left,
+     y 372…528; ≈ 57 × 65 pt on a 375 pt board), covering no point lane, checker, diamond or die
+     (pinned in `BoardGeometryTests`); follows `flipped` and Fevga's `splitTrays`. Points win
+     first; the #318 forgiving zones still work.
+  3. **Bear-off button** (`BearOffButton.swift`, opt-in: Settings → Accessibility → "Bear-off
+     button", `SettingsKey.bearOffButton`, default off): a 68 pt round primary-amber button with
+     "tray.and.arrow.down.fill" and the label "Bear off" (de Vom Brett · nl Uitspelen · el Μάζεμα ·
+     fa بیرون بردن) leads `UndoDoneButtons` (game + drill) while `session.bearOffSources` is non-empty.
+     Tap = `bearOffSelected()`: the picked checker, or the only candidate when none is picked;
+     dimmed while several could go and none is picked. VoiceOver: "Bear off", hint "Moves the
+     picked checker off the board.", id `bearOffButton`.
+  DEBUG `-debugBearOffPad` (+ `-debugBearOffPadAs black` = flipped, tray on the left,
+  `-debugBearOffPadVariant fevga` = split trays; default `plakoto_standard`; add
+  `-settings.bearOffButton 1` for the button) launches a two-player bear-off with 5 + 3 rolled
+  and a bearing-off checker picked (never saved).
 - **Multi-hop targets need no view change.** On a Pasch (and when a single checker plays both
   dice of a non-Pasch roll), `validTargets` may include endpoints several hops away: a tap on a
   far endpoint commits multiple half-moves and a tap on an intermediate stop lets the same checker

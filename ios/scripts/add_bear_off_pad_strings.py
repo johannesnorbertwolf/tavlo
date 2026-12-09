@@ -13,7 +13,7 @@ CATALOG = pathlib.Path(__file__).resolve().parents[1] / "TavliApp/TavliApp/Local
 STRINGS = {
     # The pad's label (also its VoiceOver label).
     "Bear off": {
-        "de": "Abtragen",
+        "de": "Vom Brett",
         "nl": "Uitspelen",
         "el": "Μάζεμα",
         "fa": "بیرون بردن",

@@ -1,8 +1,9 @@
 import XCTest
 @testable import TavliEngine
 
-/// The board's big "Bear off" pad: `GameSession.bearOffTarget(from:)` /
-/// `selectedBearOffTarget` decide when it shows, `bearOffSelected()` is its tap.
+/// Bear-off help: `GameSession.bearOffTarget(from:)` / `selectedBearOffTarget` decide when
+/// the tray glows, `bearOffSources` / `bearOffButtonSource` drive the optional bear-off
+/// button and `bearOffSelected()` is its tap.
 @MainActor
 final class BearOffPadTests: XCTestCase {
 
@@ -83,8 +84,23 @@ final class BearOffPadTests: XCTestCase {
         }
     }
 
-    func testPadTapWithNothingPickedDoesNothing() {
+    func testButtonWithNothingPickedBearsOffTheOnlyCandidate() {
+        // Only point 20 can bear off (with the 5; 22 is empty): no need to pick it first.
         let s = whiteBearOff()
+        s.game.board.setPoint(22, pieces: [])
+        s.game.board.setPoint(25, pieces: Array(repeating: .white, count: 13))
+        s.setDice(5, 3)
+        XCTAssertEqual(s.bearOffSources, [20])
+        XCTAssertEqual(s.bearOffButtonSource, 20)
+        s.bearOffSelected()
+        XCTAssertEqual(s.game.board.points[25].count, 14)
+        XCTAssertEqual(s.game.board.points[20].count, 1)
+    }
+
+    func testButtonWithSeveralCandidatesAndNothingPickedDoesNothing() {
+        let s = whiteBearOff()
+        XCTAssertEqual(s.bearOffSources, [20, 22])
+        XCTAssertNil(s.bearOffButtonSource)
         let before = s.game.board.points.map(\.pieces)
         s.bearOffSelected()
         XCTAssertEqual(s.game.board.points.map(\.pieces), before)

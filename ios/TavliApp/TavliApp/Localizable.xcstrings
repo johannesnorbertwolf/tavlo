@@ -16173,7 +16173,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abtragen"
+            "value" : "Vom Brett"
           }
         },
         "el" : {
@@ -16220,6 +16220,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speelt de gekozen steen van het bord uit."
+          }
+        }
+      }
+    },
+    "Accessibility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienungshilfen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegankelijkheid"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσβασιμότητα"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دسترس‌پذیری"
+          }
+        }
+      }
+    },
+    "Bear-off button" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom-Brett-Taste"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitspeelknop"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κουμπί μαζέματος"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دکمهٔ بیرون بردن"
+          }
+        }
+      }
+    },
+    "A big round button beside Undo bears a checker off, so you don't have to hit the narrow tray." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine große runde Taste neben „Rückgängig“ nimmt einen Stein vom Brett, damit du die schmale Ablage nicht treffen musst."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een grote ronde knop naast Ongedaan maken speelt een steen uit, zodat je het smalle vak niet hoeft te raken."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένα μεγάλο στρογγυλό κουμπί δίπλα στην Αναίρεση μαζεύει ένα πούλι, για να μη χρειάζεται να πετύχεις τη στενή θήκη."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یک دکمهٔ گرد بزرگ کنار «برگرداندن» مهره را بیرون می‌برد تا لازم نباشد به جای باریک کنار صفحه بزنید."
           }
         }
       }

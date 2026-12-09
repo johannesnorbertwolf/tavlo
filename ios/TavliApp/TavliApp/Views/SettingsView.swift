@@ -9,7 +9,7 @@ private typealias SColor = SwiftUI.Color
 /// `AppSettings` accessors' (each `@AppStorage` default here must match its accessor).
 ///
 /// Sections (#174): **Game** (play as, auto-roll, House rules #258), **Advanced** (first move, analyze
-/// during play), **Display** (appearance, #191). Variant, match length and the AI level live in the
+/// during play), **Display** (appearance, #191), **Accessibility** (the bear-off button). Variant, match length and the AI level live in the
 /// new-game sheet only (#189, `NewGameSheet`).
 ///
 /// Styled to the Caramel chrome (background, `ChromeType` fonts, `ChromeTheme` tints)
@@ -24,6 +24,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.showWinProbability) private var showWinProbability = false
     @AppStorage(SettingsKey.appearance) private var appearance: AppearanceSetting = .system
     @AppStorage(SettingsKey.houseRules) private var houseRules = false
+    @AppStorage(SettingsKey.bearOffButton) private var bearOffButton = false
 
     var body: some View {
         ZStack {
@@ -64,6 +65,12 @@ struct SettingsView: View {
                         toggleRow("Win-probability bar",
                                   isOn: $showWinProbability,
                                   caption: "Show your live chance of winning during the game.")
+                    }
+
+                    section("Accessibility") {
+                        toggleRow("Bear-off button",
+                                  isOn: $bearOffButton,
+                                  caption: "A big round button beside Undo bears a checker off, so you don't have to hit the narrow tray.")
                     }
 
                     // #148: the one handicap entry, a card of its own at the end

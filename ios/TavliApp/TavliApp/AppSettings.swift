@@ -287,6 +287,9 @@ enum SettingsKey {
     static let developerTools      = "settings.developerTools"
     /// Light / dark / follow-the-system appearance (#191, default `.system`).
     static let appearance          = "settings.appearance"
+    /// Accessibility: the big round bear-off button beside Undo (`BearOffButton`, default
+    /// off). The tray's glow and wide tap band are always there.
+    static let bearOffButton       = "settings.bearOffButton"
 }
 
 /// Static, non-reactive reads of the persisted settings, for contexts where

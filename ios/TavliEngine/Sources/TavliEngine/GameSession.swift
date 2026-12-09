@@ -547,9 +547,10 @@ public final class GameSession: ObservableObject {
         phase = .moving
     }
 
-    // ── Bear-off pad (#bear-off pad) ─────────────────────────────────────────
-    // The board shows a big "Bear off" pad while the checker in the player's hand can
-    // bear off. Its whole rule lives here: when it shows, and which move a tap makes.
+    // ── Bear-off help ────────────────────────────────────────────────────────
+    // While a checker in the player's hand can bear off, the board makes its tray glow
+    // and widens its tap / drop area; the optional big round "Bear off" button (an
+    // accessibility setting) sits beside Undo. Their whole rule lives here.
 
     /// The bear-off slot (the mover's tray, `variant.bearOffPoint`) the checker at
     /// engine position `position` may move to with this half-move, or `nil`: not the
@@ -564,17 +565,32 @@ public final class GameSession: ObservableObject {
         return moveBuilder.validDestinations(for: position).contains(off) ? off : nil
     }
 
-    /// The bear-off slot of the **selected** checker (`selectedPoint`), or `nil` — what
-    /// the board's bear-off pad shows for when nothing is being dragged.
+    /// The bear-off slot of the **selected** checker (`selectedPoint`), or `nil`.
     public var selectedBearOffTarget: Int? {
         selectedPoint.flatMap { bearOffTarget(from: $0) }
     }
 
-    /// The bear-off pad's tap: bear the selected checker off — the very move a tap on the
-    /// tray makes (`commitHalfMove(from: selected, to: tray)`; `MoveBuilder` picks the die
-    /// as it does there). No-op when `selectedBearOffTarget` is `nil`.
+    /// Every source whose checker can bear off with this half-move, lowest first. Empty
+    /// = the bear-off button stays hidden.
+    public var bearOffSources: [Int] {
+        selectableSources.sorted().filter { bearOffTarget(from: $0) != nil }
+    }
+
+    /// The checker the bear-off button would take off: the selected one if it can bear
+    /// off, else the only one that can (nothing picked yet). `nil` = the button is dimmed
+    /// (several could go: pick one first).
+    public var bearOffButtonSource: Int? {
+        if let sel = selectedPoint, bearOffTarget(from: sel) != nil { return sel }
+        let sources = bearOffSources
+        return sources.count == 1 ? sources[0] : nil
+    }
+
+    /// The bear-off button's tap: bear `bearOffButtonSource` off — the very move a tap
+    /// on the tray makes (`commitHalfMove(from:to: tray)`; `MoveBuilder` picks the die
+    /// as it does there). No-op when `bearOffButtonSource` is `nil`.
     public func bearOffSelected() {
-        guard let from = selectedPoint, let tray = bearOffTarget(from: from) else { return }
+        guard let from = bearOffButtonSource, let tray = bearOffTarget(from: from) else { return }
+        if selectedPoint != from { selectPoint(from) }
         commitHalfMove(from: from, to: tray)
     }
 

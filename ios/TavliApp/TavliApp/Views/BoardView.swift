@@ -230,9 +230,6 @@ enum CaramelPalette {
     static let hl = Color(hex: 0xf4b400)      // saturated amber: source ring + target frame
     static let hlEdge = Color(hex: 0x7a5400)
     static let hlFill = Color(hex: 0xf6c623)  // slightly lighter for the fill-mode target
-    /// Glyph + label on the gold bear-off pad (`BearOffPadView`): dark walnut on `hlFill`,
-    /// the same in both schemes like the gold itself.
-    static let padInk = Color(hex: 0x2a1408)
 
     // Review/drill move-comparison colours (#133, #232): one meaning per colour — your
     // move = amber (`hl`, solid stroke), the best move = blue (dashed stroke). No green
