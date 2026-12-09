@@ -75,6 +75,33 @@ final class ExplanationHintsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(withWhy, 10)
     }
 
+    /// Round 2 (#336): every concept has a beginner name + example in every language, and the
+    /// plain "why" names the key concept by its beginner name (never the expert name).
+    func testPlainConceptNames() throws {
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
+        for c in voc.concepts {
+            for lang in ExplanationText.languages {
+                XCTAssertFalse((c.plainNames[lang] ?? "").isEmpty, "\(c.id) \(lang): plain name")
+                XCTAssertFalse((c.examples[lang] ?? "").isEmpty, "\(c.id) \(lang): example")
+            }
+        }
+        var withIdea = 0
+        for p in try packets() {
+            guard let key = ExplanationSimple.keyConcept(p, voc) else { continue }
+            withIdea += 1
+            for lang in ExplanationText.languages {
+                let why = try XCTUnwrap(ExplanationSimple.why(p, vocabulary: voc, language: lang))
+                XCTAssertTrue(why.contains(key.plainName(lang)!), "\(lang): \(why)")
+                XCTAssertFalse(why.contains("{"), "\(lang): placeholder in \(why)")
+                XCTAssertFalse(why.contains("%") || why.contains("٪"), "\(lang): percentage in \(why)")
+                if key.name(lang) != key.plainName(lang) { XCTAssertFalse(why.contains(key.name(lang)), "\(lang): expert name in \(why)") }
+            }
+            print("[\(p.playedText) vs \(p.bestText)] PLAIN WHY+IDEA: \(ExplanationSimple.why(p, vocabulary: voc, language: "en") ?? "—")")
+        }
+        print("key concept in \(withIdea) of \(try packets().count)")
+        XCTAssertGreaterThanOrEqual(withIdea, 1)
+    }
+
     func testSimpleTableComplete() {
         let keys = Set(ExplanationSimple.table["en"]!.keys)
         for lang in ExplanationText.languages { XCTAssertEqual(Set(ExplanationSimple.table[lang]!.keys), keys, lang) }

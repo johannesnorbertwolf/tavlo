@@ -40,6 +40,7 @@ E0_ACCEPTED = [12, 25, 31, 23, 34, 102, 108, 27]
 RETRY = [u for u in E0_TOP20 if u not in E0_ACCEPTED]
 E0_STATES = ("state_claude.json", "state_deepseek.json")   # copied into naming_e0/
 STATE = "state_claude_r2.json"
+R2_BACKENDS = ("claude_r2", "deepseek_r2")   # state files naming/state_<b>.json
 FRAMING_NAMES = {"A": "strongest positions", "B": "minimal contrast pairs", "C": "single-checker interventions"}
 EVID = lambda *p: out_path("naming", "evidence_r2", *p)
 
@@ -553,7 +554,7 @@ def feedback_r2(unit, rounds, sc):
             best = (h["score"]["a2_score"] + h["score"]["contrast_sign"], h)
     if rounds:
         L.append("YOUR TEAM'S ATTEMPTS IN THIS STUDY (several analysts, scored on unseen positions):")
-        for r, rd in enumerate(rounds):
+        for r, rd in sorted(enumerate(rounds), key=lambda t: t[0]):
             for h in rd["hypotheses"]:
                 L.append(_fmt_attempt(f"round {r + 1}", h))
                 s = h.get("score", {})
@@ -576,17 +577,29 @@ def feedback_r2(unit, rounds, sc):
     return "\n".join(L)
 
 
-def state_load():
-    p = out_path("naming", STATE)
+def state_load(name="claude_r2"):
+    p = out_path("naming", f"state_{name}.json")
     if os.path.exists(p):
         with open(p) as f:
             return json.load(f)
     return {}
 
 
-def state_save(st):
-    with open(out_path("naming", STATE), "w") as f:
+def state_save(st, name="claude_r2"):
+    with open(out_path("naming", f"state_{name}.json"), "w") as f:
         json.dump(st, f, indent=1)
+
+
+def team_rounds(unit, states):
+    """All round-2 rounds for `unit` over the backends' states, merged per round index
+    (the namers see one another's scored attempts from earlier rounds)."""
+    merged = []
+    for st in states:
+        for r, rd in enumerate(st.get(str(unit), {}).get("rounds", [])):
+            while len(merged) <= r:
+                merged.append({"hypotheses": []})
+            merged[r]["hypotheses"] += rd["hypotheses"]
+    return merged
 
 
 def _parse(text):
@@ -602,22 +615,36 @@ def _parse(text):
     return hyps[:3]
 
 
-def run_unit(be, unit, st, framings):
+def team_accepted(unit, states):
+    return any(h.get("score", {}).get("accepted") for rd in team_rounds(unit, states) for h in rd["hypotheses"])
+
+
+def run_unit(be, unit, st, framings, others=(), max_rounds=MAX_ROUNDS):
+    """One backend's naming rounds for `unit`; stops when any backend has accepted it.
+    `others` = the other backends' states (their attempts go into the feedback)."""
     us = st.setdefault(str(unit), {"rounds": [], "done": False, "calls": []})
     sc = NM.scorer(unit)
-    while not us["done"] and len(us["rounds"]) < MAX_ROUNDS:
+    while not us["done"] and len(us["rounds"]) < max_rounds:
+        if team_accepted(unit, [st, *others]):
+            break
         r = len(us["rounds"])
-        fb = feedback_r2(unit, us["rounds"], sc)
+        prev = us["rounds"][:r] + team_rounds(unit, list(others))   # own rounds + everything the other namer scored
+        fb = feedback_r2(unit, prev, sc)
         answers, pending = {}, False
-        for F in framings:
+        fr = framings if framings != "rotate" else "BCA"[r % 3]       # rotate: one framing per round, all three over 3 rounds
+        for F in fr:
             with open(EVID(f"unit_{unit:03d}_{F}.md")) as f:
                 user = f.read()
             if fb:
                 user += "\n\n" + fb
+            key = f"r2_u{unit:03d}_r{r}_{F}" if be.name == "claude" else f"r2{be.name}_u{unit:03d}_r{r}_{F}"
             try:
-                answers[F] = be.complete(system_r2(F), user, key=f"r2_u{unit:03d}_r{r}_{F}")
+                answers[F] = be.complete(system_r2(F), user, key=key,
+                                         **({"max_tokens": 48000} if be.name == "deepseek" else {}))
             except Pending:
                 pending = True
+            except Exception as e:  # noqa: BLE001  (API error: record as an unparseable answer)
+                answers[F] = (None, {"error": f"{type(e).__name__}: {str(e)[:200]}", "seconds": 0, "cost_usd": 0.0})
         if pending:
             return "pending"
         rd = {"hypotheses": [], "framings": {}}
@@ -638,7 +665,7 @@ def run_unit(be, unit, st, framings):
         us["rounds"].append(rd)
         if any(h.get("score", {}).get("accepted") for h in rd["hypotheses"]):
             us["done"] = True
-    us["done"] = True
+    us["done"] = us["done"] or len(us["rounds"]) >= MAX_ROUNDS or team_accepted(unit, [st, *others])
     best = None
     for rd in us["rounds"]:
         for h in rd["hypotheses"]:
@@ -652,25 +679,49 @@ def run_unit(be, unit, st, framings):
     return "done"
 
 
-def step(framings="ABC", only=None):
-    be = get_backend("claude")
+def step(framings="ABC", only=None, backend="claude", max_rounds=MAX_ROUNDS, workers=1):
+    be = get_backend(backend)
+    name = f"{backend}_r2"
     with open(out_path("naming", "meta_r2.json")) as f:
         meta = json.load(f)
     units = meta["retry"] + meta["new"]
     if only:
         units = [u for u in units if u in only]
-    st = state_load()
+    st = state_load(name)
+    others = [state_load(b) for b in R2_BACKENDS if b != name]
     res = {}
-    for u in units:
-        res[u] = run_unit(be, u, st, framings)
-        state_save(st)
+    NM.scorer(units[0])
+    if workers > 1:
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        lock = threading.Lock()
+
+        def one(u):
+            r = run_unit(be, u, st, framings, others, max_rounds)
+            with lock:
+                state_save(st, name)
+            print(f"[{name}] unit {u}: {r}", flush=True)
+            return u, r
+        with ThreadPoolExecutor(workers) as ex:
+            res = dict(ex.map(one, units))
+    else:
+        for u in units:
+            res[u] = run_unit(be, u, st, framings, others, max_rounds)
+            state_save(st, name)
     pend = [u for u, v in res.items() if v == "pending"]
     print(f"pending {len(pend)}: {pend}")
     status()
 
 
 def status():
-    st = state_load()
+    for b in R2_BACKENDS:
+        st = state_load(b)
+        if st:
+            print(f"== {b}")
+            _status(st)
+
+
+def _status(st):
     acc = [u for u, v in st.items() if v.get("best") and v["best"]["score"].get("accepted")]
     for u, v in st.items():
         b = v.get("best")
@@ -850,11 +901,14 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["prepare", "step", "status", "measure"])
     ap.add_argument("--framings", default="ABC")
     ap.add_argument("--only", default="")
+    ap.add_argument("--backend", default="claude")
+    ap.add_argument("--max-rounds", type=int, default=MAX_ROUNDS)
+    ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
     if a.cmd == "prepare":
         prepare()
     elif a.cmd == "step":
-        step(a.framings, [int(x) for x in a.only.split(",") if x])
+        step(a.framings, [int(x) for x in a.only.split(",") if x], a.backend, a.max_rounds, a.workers)
     elif a.cmd == "measure":
         measure()
     else:
