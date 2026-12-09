@@ -255,6 +255,12 @@ struct GameView: View {
     }
 
     var body: some View {
+        // The bear-off button's arrow points at the tray, which sits on the left on a
+        // flipped board.
+        gameBody.environment(\.boardFlipped, flipped)
+    }
+
+    private var gameBody: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width >= proxy.size.height
             let layout = ChromeLayout(proxy)

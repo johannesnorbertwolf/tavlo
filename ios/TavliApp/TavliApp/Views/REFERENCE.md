@@ -311,7 +311,9 @@ the published view contract (`selectableSources`, `validTargets`, `selectedPoint
      first; the #318 forgiving zones still work.
   3. **Bear-off button** (`BearOffButton.swift`, opt-in: Settings → Accessibility → "Bear-off
      button", `SettingsKey.bearOffButton`, default off): a 68 pt round primary-amber button with
-     "tray.and.arrow.down.fill" and the label "Bear off" (de Vom Brett · nl Uitspelen · el Μάζεμα ·
+     a drawn glyph (`BearOffGlyph`: one of the mover's checkers — ivory or red — with a white
+     arrow towards the tray; it points left when the tray is on the left, from the
+     `\.boardFlipped` environment value set by `GameView` and the drill) and the label "Bear off" (de Vom Brett · nl Uitspelen · el Μάζεμα ·
      fa بیرون بردن) leads `UndoDoneButtons` (game + drill) while `session.bearOffSources` is non-empty.
      Tap = `bearOffSelected()`: the picked checker, or the only candidate when none is picked;
      dimmed while several could go and none is picked. VoiceOver: "Bear off", hint "Moves the

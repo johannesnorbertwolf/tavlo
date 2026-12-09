@@ -1041,6 +1041,7 @@ private struct DrillCard: View {
         VStack(alignment: alignment, spacing: 10) {
             cardActions
             UndoDoneButtons(session: session)
+                .environment(\.boardFlipped, flipped)
         }
     }
 
