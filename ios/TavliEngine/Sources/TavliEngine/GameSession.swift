@@ -547,6 +547,37 @@ public final class GameSession: ObservableObject {
         phase = .moving
     }
 
+    // ── Bear-off pad (#bear-off pad) ─────────────────────────────────────────
+    // The board shows a big "Bear off" pad while the checker in the player's hand can
+    // bear off. Its whole rule lives here: when it shows, and which move a tap makes.
+
+    /// The bear-off slot (the mover's tray, `variant.bearOffPoint`) the checker at
+    /// engine position `position` may move to with this half-move, or `nil`: not the
+    /// local player's move (AI / opponent / animating), a route choice pending, a held
+    /// drill attempt, not a selectable source, or no legal bear-off from there. A tap on
+    /// the tray would make exactly this move.
+    public func bearOffTarget(from position: Int) -> Int? {
+        guard phase == .picking || phase == .moving, isHumanTurn, !isShowingRemoteTurn,
+              routeChoice == nil, heldAttempt == nil,
+              selectableSources.contains(position) else { return nil }
+        let off = game.variant.bearOffPoint(for: currentPlayer, boardSize: game.board.boardSize)
+        return moveBuilder.validDestinations(for: position).contains(off) ? off : nil
+    }
+
+    /// The bear-off slot of the **selected** checker (`selectedPoint`), or `nil` — what
+    /// the board's bear-off pad shows for when nothing is being dragged.
+    public var selectedBearOffTarget: Int? {
+        selectedPoint.flatMap { bearOffTarget(from: $0) }
+    }
+
+    /// The bear-off pad's tap: bear the selected checker off — the very move a tap on the
+    /// tray makes (`commitHalfMove(from: selected, to: tray)`; `MoveBuilder` picks the die
+    /// as it does there). No-op when `selectedBearOffTarget` is `nil`.
+    public func bearOffSelected() {
+        guard let from = selectedPoint, let tray = bearOffTarget(from: from) else { return }
+        commitHalfMove(from: from, to: tray)
+    }
+
     /// Commit a move from `from` to `to`, applying it to the board. On a Pasch a
     /// far destination is a multi-hop chain, so this commits every intervening
     /// single-die hop. Advances to the next half-move, or finishes the turn when

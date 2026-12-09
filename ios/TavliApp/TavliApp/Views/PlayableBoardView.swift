@@ -205,11 +205,6 @@ struct PlayableBoardView: View {
                 BoardDiceView(session: session, interactive: interactive,
                               rollsForOpponent: !interactive && rollsForOpponent)
 
-                // Floating checker follows the finger above all board layers.
-                if let drag = liveDrag, let topColor = boardStacks[drag.sourcePoint].last {
-                    DraggedCheckerView(geo: geo, location: drag.location, color: topColor)
-                }
-
                 // Snap-back ghost animates to the checker's origin after a failed drop.
                 if let sb = snapBack {
                     DraggedCheckerView(geo: geo, location: sb.position, color: sb.color)
@@ -248,6 +243,32 @@ struct PlayableBoardView: View {
             .accessibilityElement()
             .accessibilityIdentifier("board")
             .accessibilityValue(boardSignature)
+            // The big gold "Bear off" pad: only while the checker in the local player's
+            // hand (picked or dragged) can bear off, in the empty band beside its tray.
+            // Outside the board's single accessibility element so VoiceOver reaches it.
+            .overlay {
+                ZStack {
+                    if let tray = bearOffPadTray {
+                        let rect = geo.bearOffPadRect(tray)
+                        let size = proxy.size
+                        BearOffPadView(geo: geo, tray: tray,
+                                       hovered: liveDrag.map { rect.contains($0.location) } ?? false,
+                                       action: { session.bearOffSelected() })
+                            .position(x: rect.midX, y: rect.midY)
+                            .transition(.opacity.combined(with: .scale(
+                                scale: 0.8,
+                                anchor: UnitPoint(x: size.width > 0 ? rect.midX / size.width : 0.5,
+                                                  y: size.height > 0 ? rect.midY / size.height : 0.5))))
+                    }
+                }
+                .animation(.easeOut(duration: 0.2), value: bearOffPadTray)
+                // Floating checker follows the finger above all board layers — the pad
+                // included, so a checker dragged onto it stays in sight.
+                if let drag = liveDrag, let topColor = boardStacks[drag.sourcePoint].last {
+                    DraggedCheckerView(geo: geo, location: drag.location, color: topColor)
+                        .accessibilityHidden(true)
+                }
+            }
             // Real-time online play (#280): tell the session what is in the local hand —
             // the dragged checker and the finger, or the checker picked by a tap. The
             // drop itself is reported from the gesture's end (`boardGesture`).
@@ -292,6 +313,16 @@ struct PlayableBoardView: View {
 
     /// Compact per-point checker counts, exposed for UI tests to assert board
     /// mutations without pixel inspection (the board is Canvas-drawn).
+    /// The tray the bear-off pad stands beside, or `nil` = no pad: the checker being
+    /// dragged, else the picked one, can bear off on this half-move (the engine decides,
+    /// `GameSession.bearOffTarget(from:)`: never on the computer's / opponent's turn, a
+    /// route choice or a held drill attempt). Never on a locked (non-interactive) board.
+    private var bearOffPadTray: Int? {
+        guard interactive else { return nil }
+        if let drag = liveDrag { return session.bearOffTarget(from: sourcePosition(drag.sourcePoint)) }
+        return session.selectedBearOffTarget
+    }
+
     private var boardSignature: String {
         (0...25).map { String(session.game.board.points[$0].count) }.joined(separator: ",")
     }
@@ -336,9 +367,10 @@ struct PlayableBoardView: View {
                     let from = sourcePosition(src)
                     session.selectPoint(from)
                     // Forgiving bear-off: a drop beside the thin tray strip (frame
-                    // corner, past the board's edge) still bears off; points first.
+                    // corner, past the board's edge) still bears off, as does a drop on the bear-off pad; points first.
                     if let dest = geo.targetHitTest(value.location,
-                                                    targets: session.validTargets) {
+                                                    targets: session.validTargets,
+                                                    bearOffPad: session.bearOffTarget(from: from) != nil) {
                         // #280: the opponent sees it let go here; the half-move follows.
                         session.reportLocalHand(LocalHand(slot: src,
                                                           location: handPoint(value.location, geo: geo),
@@ -393,7 +425,8 @@ struct PlayableBoardView: View {
         }
         // A target tap — exact first, then the forgiving bear-off zone beside the tray.
         if let sel = session.selectedPoint,
-           let target = geo.targetHitTest(location, targets: session.validTargets) {
+           let target = geo.targetHitTest(location, targets: session.validTargets,
+                                                    bearOffPad: session.selectedBearOffTarget != nil) {
             session.commitHalfMove(from: sel, to: target)
         } else {
             session.selectPoint(sourcePosition(tapped))

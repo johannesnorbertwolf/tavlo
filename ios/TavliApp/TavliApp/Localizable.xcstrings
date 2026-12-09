@@ -227,6 +227,7 @@
       }
     },
     "—" : {
+
     },
     "· %@ of %@" : {
       "localizations" : {
@@ -274,6 +275,7 @@
       }
     },
     "(%@)" : {
+
     },
     "(pass)" : {
       "extractionState" : "stale",
@@ -305,6 +307,7 @@
       }
     },
     "%@" : {
+
     },
     "%@ · %@" : {
       "extractionState" : "stale",
@@ -452,6 +455,7 @@
       }
     },
     "%@ blunders" : {
+
     },
     "%@ gives up this game?" : {
       "extractionState" : "stale",
@@ -512,6 +516,7 @@
       }
     },
     "%@ mistakes" : {
+
     },
     "%@ moving…" : {
       "extractionState" : "stale",
@@ -1349,6 +1354,7 @@
       }
     },
     "%@." : {
+
     },
     "%@'s turn" : {
       "extractionState" : "stale",
@@ -1414,6 +1420,7 @@
       }
     },
     "%lld" : {
+
     },
     "%lld adjusted during the game" : {
       "extractionState" : "stale",
@@ -3513,6 +3520,7 @@
       }
     },
     "Computer used a reroll (%@ left)" : {
+
     },
     "Computer used a reroll (%lld left)" : {
       "extractionState" : "stale",
@@ -3838,6 +3846,7 @@
       }
     },
     "DEBUG" : {
+
     },
     "Decline" : {
       "localizations" : {
@@ -5398,6 +5407,7 @@
       }
     },
     "G" : {
+
     },
     "Game" : {
       "localizations" : {
@@ -5985,6 +5995,7 @@
       }
     },
     "Hint (%@ left)" : {
+
     },
     "Hint (%lld left)" : {
       "extractionState" : "stale",
@@ -7765,6 +7776,7 @@
       }
     },
     "Next: game %@ of 3" : {
+
     },
     "Next: game %lld of 3" : {
       "extractionState" : "stale",
@@ -9704,6 +9716,7 @@
       }
     },
     "Reroll (%@ left)" : {
+
     },
     "Reroll (%lld left)" : {
       "extractionState" : "stale",
@@ -12120,6 +12133,7 @@
       }
     },
     "Turn %@" : {
+
     },
     "Turn %lld" : {
       "extractionState" : "stale",
@@ -12442,6 +12456,7 @@
       }
     },
     "W" : {
+
     },
     "Waiting for %@…" : {
       "localizations" : {
@@ -16149,6 +16164,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer details"
+          }
+        }
+      }
+    },
+    "Bear off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abtragen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μάζεμα"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بیرون بردن"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitspelen"
+          }
+        }
+      }
+    },
+    "Moves the picked checker off the board." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trägt den gewählten Stein vom Brett ab."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μαζεύει από το ταμπλό το πούλι που διάλεξες."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مهرهٔ انتخاب‌شده را از صفحه بیرون می‌برد."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speelt de gekozen steen van het bord uit."
           }
         }
       }

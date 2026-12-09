@@ -245,14 +245,44 @@ public struct BoardGeometry {
     /// the board's outer edge — still bears off. The zones lie wholly outside the playing
     /// surface (no point or bar lane reaches into them), so a tap or drop on a point is
     /// never read as a bear-off. Returns `nil` on a miss.
-    public func targetHitTest(_ location: CGPoint, targets: some Collection<Int>) -> Int? {
+    ///
+    /// `bearOffPad`: the board is showing the big bear-off pad (`bearOffPadRect`), so a
+    /// tap or drop on it bears off too. The pad lies between the point tips, outside every
+    /// point and bar lane, so it never steals a point's hit either.
+    public func targetHitTest(_ location: CGPoint, targets: some Collection<Int>,
+                              bearOffPad: Bool = false) -> Int? {
         let ordered = targets.sorted()
         if let exact = hitTest(location, candidates: ordered) { return exact }
         for tray in ordered where tray == 0 || tray == 25 {
             if bearOffZone(tray).contains(location) { return tray }
+            if bearOffPad, bearOffPadRect(tray).contains(location) { return tray }
         }
         return nil
     }
+
+    /// The big **bear-off pad** of tray `index` (logical 0 or 25): a rounded target in
+    /// the empty band between the top and bottom point tips (design y 368…532), on the
+    /// tray's side of the board, right beside the tray strip — between the side's diamond
+    /// and the strip (design x 720…858 on the right, 42…180 on the left). It covers no
+    /// point lane, no checker (stacks never reach the tips), no diamond and no die (dice
+    /// sit on the centre bar, four across at most ±130 units), and it straddles the board's
+    /// centre line, so both halves of the strip touch it. Follows `flipped` and
+    /// `splitTrays` like the tray itself. 138 × 156 design units = about 57 × 65 pt on a
+    /// 375 pt-wide iPhone board, about twice that on an iPad.
+    public func bearOffPadRect(_ index: Int) -> CGRect {
+        let physical = flipped ? Self.flipIndex(index) : index
+        let x: CGFloat = trayOnLeft(physical) ? Self.frame + Self.padInset
+                                              : Self.frame + Self.inner - Self.padInset - Self.padWidth
+        let y = (Self.designSide - Self.padHeight) / 2
+        return toScreen(CGRect(x: x, y: y, width: Self.padWidth, height: Self.padHeight))
+    }
+
+    /// Bear-off pad size in design units (see `bearOffPadRect`): it fits between the tips
+    /// (`designSide - 2 · (frame + pointH)` = 164 tall) with 4 units to spare each way,
+    /// and between the strip and the diamond (`halfW / 2 - diamond half-width 39` ≈ 143).
+    private static let padWidth: CGFloat = 138
+    private static let padHeight: CGFloat = 156
+    private static let padInset: CGFloat = 2
 
     /// The forgiving bear-off hit zone of tray `index` (logical 0 or 25): the tray's half
     /// of its frame strip, widened to everything **outward** of the playing surface on that

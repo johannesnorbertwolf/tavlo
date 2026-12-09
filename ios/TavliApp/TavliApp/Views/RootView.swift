@@ -70,6 +70,16 @@ struct RootView: View {
             _autosaveName = State(initialValue: RootView.newAutosaveName())
             return
         }
+        if let seeded = RootView.debugBearOffPadSession() {
+            // `-debugBearOffPad` (DEBUG only): a bear-off with a checker picked, so the big
+            // gold "Bear off" pad shows (`-debugBearOffPadAs black` = flipped board, pad on
+            // the left; `-debugBearOffPadVariant fevga` = split trays).
+            let black = DebugBearOffPad.value(after: "-debugBearOffPadAs") == "black"
+            _session = State(initialValue: seeded)
+            _humanColor = State(initialValue: black ? .black : .white)
+            _autosaveName = State(initialValue: RootView.newAutosaveName())
+            return
+        }
         if let seeded = RootView.debugFevgaBearOffSession() {
             // `-debugFevgaBearOff[Black]` (#270, DEBUG only): a two-player Fevga bear-off
             // with checkers off on both sides, for checking the split trays.
@@ -655,6 +665,7 @@ struct RootView: View {
         return ProcessInfo.processInfo.arguments.contains("-debugHandicapBearOff")
             || ProcessInfo.processInfo.arguments.contains("-debugFevgaBearOff")
             || ProcessInfo.processInfo.arguments.contains("-debugFevgaBearOffBlack")
+            || DebugBearOffPad.isRequested
             || ScreenshotScenes.isGame
         #else
         return false
@@ -689,6 +700,39 @@ struct RootView: View {
         session.start()
         session.setDice(5, 3)
         if args.contains("-debugFevgaSelect") { session.selectPoint(black ? 8 : 20) }   // shows the tray target
+        return session
+    }
+
+    /// `-debugBearOffPad`: a two-player bear-off (both sides home, 10 off each), the side
+    /// named by `-debugBearOffPadAs white|black` (default White; Black flips the board, so
+    /// the tray and pad sit on the left) to move with 5 + 3 and a checker that can bear
+    /// off already picked — the big gold "Bear off" pad shows at once. The variant is
+    /// `-debugBearOffPadVariant <id>` (default `plakoto_standard`; `fevga` = split trays).
+    /// Never saved, logged or counted (`isDebugSeededGame`). For iPhone / iPad checks.
+    @MainActor
+    private static func debugBearOffPadSession() -> GameSession? {
+        guard DebugBearOffPad.isRequested else { return nil }
+        let black = DebugBearOffPad.value(after: "-debugBearOffPadAs") == "black"
+        let variant = GameVariantSetting(variantID: DebugBearOffPad.value(after: "-debugBearOffPadVariant")
+                                         ?? GameVariantSetting.plakotoStandard.rawValue)
+        let session = GameSession(startingPlayer: black ? .black : .white, config: variant.config,
+                                  agent: nil, aiColor: nil,
+                                  searchConfig: AppSettings.searchConfig,
+                                  animationTimings: AppSettings.animationTimings,
+                                  autoRoll: false)
+        let board = session.game.board
+        for i in board.points.indices { board.setPoint(i, pieces: []) }
+        // White's home is 19…24 in every variant; Red's is 1…6, or 7…12 in Fevga.
+        let redHome = variant == .fevga ? [8, 10, 12] : [5, 3, 1]
+        for (p, n) in zip([20, 22, 24], [2, 2, 1]) { board.setPoint(p, pieces: Array(repeating: .white, count: n)) }
+        for (p, n) in zip(redHome, [2, 2, 1]) { board.setPoint(p, pieces: Array(repeating: .black, count: n)) }
+        board.setPoint(25, pieces: Array(repeating: .white, count: 10))
+        board.setPoint(0, pieces: Array(repeating: .black, count: 10))
+        session.start()
+        session.setDice(5, 3)
+        if let source = session.selectableSources.sorted().first(where: { session.bearOffTarget(from: $0) != nil }) {
+            session.selectPoint(source)
+        }
         return session
     }
 

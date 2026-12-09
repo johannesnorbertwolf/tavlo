@@ -160,6 +160,16 @@ flipped × splitTrays combinations), so a tap or drop on a point is never read a
 non-target tray gets no zone. Follows `flipped` / `splitTrays` like the tray itself. The board
 looks the same; only hit testing changed.
 
+**Bear-off pad — `bearOffPadRect(_:)`.** Where the app's big gold "Bear off" pad sits for tray
+0 / 25: design rect 138 × 156 centred vertically (y 372…528, inside the 368…532 band between
+the top and bottom point tips, so it straddles the centre line and touches both strip halves),
+on the tray's side between the diamond and the strip — x 720…858 (right) / 42…180 (left).
+Follows `flipped` / `splitTrays` (`trayOnLeft`). No point or bar lane, no drawn checker (≤ 5 a
+point), no diamond and no die (four in a row reach x 320…580) overlaps it; ≈ 57.5 × 65 pt on a
+375 pt board. `targetHitTest(_:targets:bearOffPad:)` with `bearOffPad: true` (the app passes it
+while the pad shows) also maps a hit in a tray target's pad rect to that tray (checked after the
+exact lane hit, like the zones).
+
 ## Screen layout — `ChromeLayout` (#109, `ChromeLayout.swift`)
 
 Where the board and the chrome go on a whole screen (iPhone vs iPad), as pure math so the
@@ -197,7 +207,7 @@ slot placement, bear-off checker stacking, dice layout (`boardCenter`,
 `diceSize`, the horizontal two-dice row + the four-in-a-row pasch, and that both
 scale with the board), scaling/centered-square fit, hit-testing (playable
 point, bar-gap miss, bear-off; forgiving bear-off zones: outward/corner hits, never a
-point lane, flipped/split, offset board), and the bar slots (stacking, dice clearance, hit, flip).
+point lane, flipped/split, offset board; the bear-off pad: clear of lanes, checkers, diamonds and dice in every flip × split, beside its tray, ≥ 44 pt on a 375 pt board, counted only when shown), and the bar slots (stacking, dice clearance, hit, flip).
 `BidiTextTests.swift` pins the isolates, the score line in both directions, the directional-symbol list
 and the digit mapping. `ChromeLayoutTests.swift` pins the board rect / mode for 375×812, 812×375, 390×844,
 844×390, 430×932 (board maximal, inside the safe area, clear of the chrome) and that
