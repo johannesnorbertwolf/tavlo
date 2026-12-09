@@ -311,8 +311,6 @@ struct PlayableBoardView: View {
         .boardLayoutDirection()
     }
 
-    /// Compact per-point checker counts, exposed for UI tests to assert board
-    /// mutations without pixel inspection (the board is Canvas-drawn).
     /// The tray the bear-off pad stands beside, or `nil` = no pad: the checker being
     /// dragged, else the picked one, can bear off on this half-move (the engine decides,
     /// `GameSession.bearOffTarget(from:)`: never on the computer's / opponent's turn, a
@@ -323,6 +321,8 @@ struct PlayableBoardView: View {
         return session.selectedBearOffTarget
     }
 
+    /// Compact per-point checker counts, exposed for UI tests to assert board
+    /// mutations without pixel inspection (the board is Canvas-drawn).
     private var boardSignature: String {
         (0...25).map { String(session.game.board.points[$0].count) }.joined(separator: ",")
     }
@@ -367,7 +367,8 @@ struct PlayableBoardView: View {
                     let from = sourcePosition(src)
                     session.selectPoint(from)
                     // Forgiving bear-off: a drop beside the thin tray strip (frame
-                    // corner, past the board's edge) still bears off, as does a drop on the bear-off pad; points first.
+                    // corner, past the board's edge) still bears off,
+                    // as does a drop on the bear-off pad; points first.
                     if let dest = geo.targetHitTest(value.location,
                                                     targets: session.validTargets,
                                                     bearOffPad: session.bearOffTarget(from: from) != nil) {
