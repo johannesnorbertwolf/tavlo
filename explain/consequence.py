@@ -73,10 +73,12 @@ if __name__ == "__main__":
     ap.add_argument("--pairs", type=int, default=300)
     ap.add_argument("--depth", type=int, default=16)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--min-gidx", type=int, default=0, help="only decisions from this index on (round 2: the new games)")
+    ap.add_argument("--first-part", type=int, default=0, help="output part numbers start here (keeps earlier parts)")
     a = ap.parse_args()
-    idxs = pick(load_analysis(), a.n)
+    idxs = pick([x for x in load_analysis() if x["gidx"] >= a.min_gidx], a.n)
     print(f"selected {len(idxs)}")
-    chunks = [(i, idxs[i::a.workers], a.pairs, a.depth) for i in range(a.workers)]
+    chunks = [(a.first_part + i, idxs[i::a.workers], a.pairs, a.depth) for i in range(a.workers)]
     if a.workers == 1:
         print(run_part(chunks[0]))
     else:

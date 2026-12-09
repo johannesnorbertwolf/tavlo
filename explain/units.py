@@ -42,10 +42,22 @@ from explain.core import Engine, Pos, out_path, board_from_state
 from explain.boardlang import Ctx, run_scalar, bank_matrix, ProgramError, to_text
 
 N_UNITS = 20
-MAX_POS = 60000
+MAX_POS = int(os.environ.get("EXPLAIN_MAX_POS", 60000))   # E0: 60k; round 2: 720k
 
 
 # --------------------------------------------------------------------------- data
+
+def layer_data(eng: Engine, rows: np.ndarray, movers: np.ndarray, chunk: int = 50000):
+    """(l2, l3 on/off bits, value, smart features) for many rows, encoded in chunks."""
+    l2s, l3s, vals, smart = [], [], [], []
+    for i in range(0, len(rows), chunk):
+        X = encode_rows(eng, rows[i:i + chunk], movers[i:i + chunk])
+        l2s.append(eng.layer_acts(X, 2).astype(np.float32))
+        l3s.append((eng.layer_acts(X, 3) > 0).astype(np.uint8))
+        vals.append(eng.values(X).astype(np.float32))
+        smart.append(X[:, -18:].astype(np.float32))
+    return np.concatenate(l2s), np.concatenate(l3s), np.concatenate(vals), np.concatenate(smart)
+
 
 def encode_rows(eng: Engine, rows: np.ndarray, movers: np.ndarray) -> np.ndarray:
     X = np.zeros((len(rows), eng.enc.input_size), np.float32)
@@ -83,13 +95,9 @@ def build_naming_data(eng: Engine, decisions, arrays, seed: int = 3):
     ok = (ctx.me_off < 15) & (ctx.op_trap[:, 23] == 0) & (ctx.me_trap[:, 23] == 0)
     ok &= ~((ctx.op_trap[:, 0] > 0))   # you pinned their start checker = you won
     rows, dec, mv, movers, game_key = rows[ok], dec[ok], mv[ok], movers[ok], game_key[ok]
-    X = encode_rows(eng, rows, movers)
-    l2 = eng.layer_acts(X, 2)
-    l3 = eng.layer_acts(X, 3)
-    val = eng.values(X)
+    l2, l3, val, smart = layer_data(eng, rows, movers)
     data = {"rows": rows, "dec": dec, "move": mv, "mover": movers, "heldout": game_key,
-            "l2": l2.astype(np.float32), "l3": (l3 > 0).astype(np.uint8), "value": val.astype(np.float32),
-            "smart": X[:, -18:].astype(np.float32)}
+            "l2": l2, "l3": l3, "value": val, "smart": smart}
     np.savez_compressed(path, **data)
     return data
 

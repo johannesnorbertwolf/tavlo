@@ -11,10 +11,23 @@ public struct ExplainerVocabulary: Sendable {
         public let fidelity: Double
         public let names: [String: String]
         public let summaries: [String: String]
+        /// Beginner-friendly name and a one-line example (round 2, #336) for the drill's
+        /// plain layer; empty in vocabularies exported before it.
+        public let plainNames: [String: String]
+        public let examples: [String: String]
 
         /// The name in `lang` (falls back to English).
         public func name(_ lang: String) -> String { names[lang] ?? names["en"] ?? id }
         public func summary(_ lang: String) -> String { summaries[lang] ?? summaries["en"] ?? "" }
+        /// The plain name in `lang` (falls back to English, then nil).
+        public func plainName(_ lang: String) -> String? { plainNames[lang] ?? plainNames["en"] }
+        public func example(_ lang: String) -> String? { examples[lang] ?? examples["en"] }
+
+        public init(id: String, unit: Int, program: BoardProgram, fidelity: Double, names: [String: String],
+                    summaries: [String: String], plainNames: [String: String] = [:], examples: [String: String] = [:]) {
+            self.id = id; self.unit = unit; self.program = program; self.fidelity = fidelity
+            self.names = names; self.summaries = summaries; self.plainNames = plainNames; self.examples = examples
+        }
     }
 
     public let version: String
@@ -37,7 +50,9 @@ public struct ExplainerVocabulary: Sendable {
             cs.append(Concept(id: id, unit: unit, program: try BoardProgram(json: prog),
                               fidelity: c["fidelity"] as? Double ?? 0,
                               names: c["names"] as? [String: String] ?? [:],
-                              summaries: c["summaries"] as? [String: String] ?? [:]))
+                              summaries: c["summaries"] as? [String: String] ?? [:],
+                              plainNames: c["plain_names"] as? [String: String] ?? [:],
+                              examples: c["examples"] as? [String: String] ?? [:]))
         }
         self.concepts = cs
         self.byUnit = Dictionary(uniqueKeysWithValues: cs.map { ($0.unit, $0) })

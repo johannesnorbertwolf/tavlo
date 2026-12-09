@@ -3,7 +3,8 @@ import Foundation
 /// The plain-language layer of the drill explanations: the first thing a player reads,
 /// written for someone who knows the rules but no strategy yet. One sentence (two at
 /// most), no percentages, no "of 36 rolls", no strategy jargon (wall, prime, timing,
-/// blot) and never a discovered concept name. Rule words (pin, point) stay. Numbers
+/// blot) and never a technical concept name: a discovered concept appears only by its
+/// beginner name (`Concept.plainName`, round 2 #336). Rule words (pin, point) stay. Numbers
 /// become words ("about half of their rolls"); simulated consequences become
 /// comparisons ("more often"). The detailed texts (`ExplanationHints.problems`,
 /// `ExplanationText`) sit behind "More detail" in the drill.
@@ -55,8 +56,27 @@ public enum ExplanationSimple {
 
     /// After the solution: the main reason the best move is better, in one or two plain
     /// sentences (nil = nothing clear enough to say).
-    public static func why(_ p: ExplanationPacket, language: String) -> String? {
+    /// With `vocabulary`, a concept that carries a large part of the gap in favour of the
+    /// best move is added by its plain name ("The computer's key idea here: …").
+    public static func why(_ p: ExplanationPacket, vocabulary: ExplainerVocabulary? = nil,
+                           language: String) -> String? {
         let lang = ExplanationText.languages.contains(language) ? language : "en"
+        let idea = keyConcept(p, vocabulary).flatMap { $0.plainName(lang) }
+            .map { f(lang, "why_concept", ["name": $0]) }
+        guard let base = whyBase(p, lang) else { return idea }
+        return idea.map { base + " " + $0 } ?? base
+    }
+
+    /// The named reason that carries the most of the gap for the best move, if it carries
+    /// enough (>= 1pp and >= a quarter of the net's own gap) and has a plain name.
+    public static func keyConcept(_ p: ExplanationPacket, _ vocabulary: ExplainerVocabulary?) -> ExplainerVocabulary.Concept? {
+        guard let voc = vocabulary else { return nil }
+        let need = max(1.0, 0.25 * abs(p.staticPP))
+        return p.reasons.filter { $0.pp >= need }.sorted { $0.pp > $1.pp }
+            .lazy.compactMap { voc.byUnit[$0.unit] }.first { $0.plainName("en") != nil }
+    }
+
+    static func whyBase(_ p: ExplanationPacket, _ lang: String) -> String? {
         guard let theme = ExplanationHints.nudges(p).first else {
             if let s = p.segments.first, abs(s.pp) >= 0.5 {
                 return f(lang, s.played ? "why_partPlayed" : "why_partBest",
@@ -166,6 +186,7 @@ public enum ExplanationSimple {
             "why_pinRolls_none": "After your move they can pin you with {a}, after the best move not at all.",
             "why_partPlayed": "The main difference is your {part}: it costs the most.",
             "why_partBest": "The main difference is {part} in the best move.",
+            "why_concept": "The computer's key idea here: {name}.",
         ],
         "de": [
             "r_none": "keinem Wurf", "r_few": "wenigen Würfen", "r_some": "einigen Würfen",
@@ -211,6 +232,7 @@ public enum ExplanationSimple {
             "why_pinRolls_none": "Nach deinem Zug kann er dich mit {a} festsetzen, nach dem besten Zug gar nicht.",
             "why_partPlayed": "Der Hauptunterschied ist dein {part}: Das kostet am meisten.",
             "why_partBest": "Der Hauptunterschied ist {part} im besten Zug.",
+            "why_concept": "Die Kernidee des Computers hier: {name}.",
         ],
         "nl": [
             "r_none": "geen enkele worp", "r_few": "een paar worpen", "r_some": "een aantal worpen",
@@ -256,6 +278,7 @@ public enum ExplanationSimple {
             "why_pinRolls_none": "Na jouw zet kan hij je vastzetten met {a}, na de beste zet helemaal niet.",
             "why_partPlayed": "Het grootste verschil is jouw {part}: dat kost het meest.",
             "why_partBest": "Het grootste verschil is {part} in de beste zet.",
+            "why_concept": "Het hoofdidee van de computer hier: {name}.",
         ],
         "el": [
             "r_none": "καμία ζαριά", "r_few": "λίγες ζαριές", "r_some": "αρκετές ζαριές",
@@ -301,6 +324,7 @@ public enum ExplanationSimple {
             "why_pinRolls_none": "Μετά την κίνησή σου μπορεί να σε πλακώσει με {a}, μετά την καλύτερη κίνηση καθόλου.",
             "why_partPlayed": "Η κύρια διαφορά είναι το δικό σου {part}: αυτό κοστίζει περισσότερο.",
             "why_partBest": "Η κύρια διαφορά είναι το {part} της καλύτερης κίνησης.",
+            "why_concept": "Η βασική ιδέα του υπολογιστή εδώ: {name}.",
         ],
         "fa": [
             "r_none": "هیچ تاسی", "r_few": "چند تاس", "r_some": "تعدادی از تاس‌ها",
@@ -346,6 +370,7 @@ public enum ExplanationSimple {
             "why_pinRolls_none": "پس از حرکت تو حریف با {a} می‌تواند حبست کند، پس از بهترین حرکت اصلاً نه.",
             "why_partPlayed": "تفاوت اصلی {part} توست: بیشترین هزینه را دارد.",
             "why_partBest": "تفاوت اصلی {part} در بهترین حرکت است.",
+            "why_concept": "ایدهٔ اصلی کامپیوتر اینجا: {name}.",
         ],
     ]
 }

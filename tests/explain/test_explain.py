@@ -92,6 +92,54 @@ class TestBoardLanguage(unittest.TestCase):
         self.assertEqual(self.run1({"op": "you.pips"}), 350)
 
 
+class TestRound2Primitives(unittest.TestCase):
+    """mobile / blocked_rolls / ahead / behind (#336)."""
+
+    def setUp(self):
+        self.ctx = Ctx(np.stack([Pos.from_board(_opening_black(), BLACK).to_row()]))
+
+    def test_mobile_and_ahead_behind(self):
+        mob = evaluate({"op": "mobile", "side": "you"}, self.ctx)[0]
+        # your start stack on 24: every die is playable except 6 (opp holds nothing; 18 is your own blot)
+        self.assertEqual(mob[23], 6)
+        self.assertEqual(mob[0], 0)                       # no checker of yours on 1
+        ahead = evaluate({"op": "ahead", "side": "you", "args": [{"op": "checkers", "side": "you"}]}, self.ctx)[0]
+        behind = evaluate({"op": "behind", "side": "you", "args": [{"op": "checkers", "side": "you"}]}, self.ctx)[0]
+        self.assertEqual(ahead[23], 2)                    # your 20 and 18 lie ahead of 24
+        self.assertEqual(behind[17], 14)                  # 24 (13) and 20 (1) behind 18
+        opp_ahead = evaluate({"op": "ahead", "side": "opp", "args": [{"op": "checkers", "side": "you"}]}, self.ctx)[0]
+        self.assertEqual(opp_ahead[0], 15)                # everything of yours is ahead of opp's start
+
+    def test_blocked_rolls_matches_move_generator(self):
+        """blocked_rolls{side} = rolls with no legal move, checked against the real rules
+        on positions from random play (both sides, bear-off included)."""
+        import random
+        from explain.core import Engine
+        eng = Engine()
+        rng = random.Random(5)
+        checked = 0
+        for game in range(6):
+            b = Board.initial()
+            color = WHITE
+            for ply in range(220):
+                d1, d2 = rng.randint(1, 6), rng.randint(1, 6)
+                moves = eng.legal_moves(b, color, d1, d2)
+                if ply % 7 == 0:
+                    for side, c in (("you", color), ("opp", -color)):
+                        ctx = Ctx(np.stack([Pos.from_board(b, color).to_row()]))
+                        want = sum(1 for x in range(1, 7) for y in range(1, 7)
+                                   if not any(m.halves for m in eng.legal_moves(b, c, x, y)))
+                        self.assertEqual(float(run_scalar({"op": "blocked_rolls", "side": side}, ctx)[0]), want)
+                        checked += 1
+                moves = [m for m in moves if m.halves]
+                if moves:
+                    b.apply(rng.choice(moves), color)
+                if b.has_won(WHITE) or b.has_won(BLACK):
+                    break
+                color = -color
+        self.assertGreater(checked, 20)
+
+
 class TestChecker(unittest.TestCase):
     PK = {"played": "13/7 8/4", "best": "13/9 8/2", "roll": "64", "gap": {"id": "G1", "pp": 6.1, "depth": 2, "static_pp": 5.5},
           "segments": [], "reasons": [{"id": "R1", "name": "Builders aimed at their start", "played": 2, "best": 3, "pp": 3.9}],

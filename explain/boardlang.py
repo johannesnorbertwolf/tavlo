@@ -35,12 +35,18 @@ FIELDS (params: "side": "you"|"opp"):
   open{side}      1 if side may land there
   shots{side}     on each point: rolls out of 36 on which the OTHER side can land there
                   directly (one die, both dice via an open stop, doubles up to 4 steps)
+  mobile{side}    on each point: how many die values (0-6) let a free checker of side there
+                  move (to an open point, or bear off with the exact number once all of
+                  side's checkers are home)
   point           the point number p (1..24, your coordinates)
   zone{name}      1 inside the zone: "your_home"(1-6) "your_outer"(7-12) "opp_outer"(13-18)
                   "opp_home"(19-24) "all"; or zone{from:a,to:b} for points a..b
 FIELD TRANSFORMS:
   shift{k}[F]           value of F at point p+k (0 off board)
   window{lo,hi}[F]      at p: sum of F over points p+lo .. p+hi
+  ahead{side}[F]        at p: sum of F over the points side still has to travel to from p
+                        (strictly in front of p on side's path: you -> lower, opp -> higher)
+  behind{side}[F]       at p: sum of F over the points side has already passed (the rest)
 REDUCTIONS (FIELD -> SCALAR):
   sum[F]  max[F]  min[F]  count[F] (#points with F>0)
   first[F] (lowest point with F>0, else 0)   last[F] (highest point with F>0, else 0)
@@ -52,11 +58,16 @@ SCALARS (params side):
                   one point where F>0 (e.g. F = blot{side}) -- a union, not a sum
   contact (1 if any checkers still have to pass each other, else 0)
   rear{side} (side's rearmost checker, counted in pips from its own start: 1 = on start)
+  blocked_rolls{side} rolls out of 36 on which side cannot move at all (neither die can be
+                  played by any free checker) -- a pass if side were on roll
 ARITHMETIC (scalars and fields broadcast): add sub mul div neg abs min2 max2 clip{lo,hi}
 LOGIC (0/1): gt ge lt le eq and or not ; if[cond, a, b]
 Example: blots of yours that the opponent can pin, weighted by their shots, outside home:
  {"op":"sum","args":[{"op":"mul","args":[{"op":"blot","side":"you"},{"op":"shots","side":"you"},
    {"op":"not","args":[{"op":"zone","name":"your_home"}]}]}]}
+Example: opponent checkers (free or pinned) that still have to get past your pins:
+ {"op":"sum","args":[{"op":"mul","args":[{"op":"pinning","side":"you"},
+   {"op":"behind","side":"opp","args":[{"op":"add","args":[{"op":"checkers","side":"opp"},{"op":"trapped","side":"opp"}]}]}]}]}
 Example: rolls on which the opponent pins any blot of yours:
  {"op":"rolls_hitting","side":"you","args":[{"op":"blot","side":"you"}]}
 """.strip()
@@ -107,6 +118,35 @@ class Ctx:
         _n, trapped, _p, _ = self.side(s)
         blocked = (on >= 2) | ((on == 1) & (opinning > 0))
         return (~blocked).astype(np.float32)
+
+    def all_home(self, s):
+        """[N] bool: every checker of side s is in its home board (none trapped)."""
+        n, tr, _p, d = self.side(s)
+        outside = (n + tr)[:, 6:] if d < 0 else (n + tr)[:, :18]
+        return (outside.sum(1) == 0)
+
+    def mobile(self, s):
+        """[N, 24]: number of die values 1..6 a free checker of side s on p can play."""
+        key = "mobile_" + s
+        if key in self._cache:
+            return self._cache[key]
+        n, _tr, _p, d = self.side(s)
+        op = self.open_for(s) > 0
+        home = self.all_home(s)[:, None]
+        out = np.zeros((self.N, 24), np.float32)
+        idx = np.arange(24)
+        for die in range(1, 7):
+            tgt = np.zeros_like(op)
+            if d > 0:
+                tgt[:, :-die] = op[:, die:]
+                off = (idx == 24 - die)[None, :]      # opp: point p bears off with 25 - p
+            else:
+                tgt[:, die:] = op[:, :-die]
+                off = (idx == die - 1)[None, :]       # you: point p bears off with p
+            out += (tgt | (off & home)).astype(np.float32)
+        out *= (n > 0)
+        self._cache[key] = out
+        return out
 
     def reach(self, attacker: str):
         """[36, N, 24] bool: can attacker land on point p with roll r (ordered)."""
@@ -209,6 +249,8 @@ def evaluate(prog, ctx: Ctx):
     if op == "shots":
         r = ctx.reach(_other(side))
         return r.sum(0).astype(np.float32)
+    if op == "mobile":
+        return ctx.mobile(side).copy()
     if op == "point":
         return np.tile(np.arange(1, 25, dtype=np.float32), (ctx.N, 1))
     if op == "zone":
@@ -240,6 +282,14 @@ def evaluate(prog, ctx: Ctx):
         for k in range(min(lo, hi), max(lo, hi) + 1):
             out += evaluate({"op": "shift", "k": k, "args": [args[0]]}, ctx)
         return out
+    if op in ("ahead", "behind"):
+        f = F(0)
+        d = ctx.side(side)[3]
+        lower = np.cumsum(f, 1) - f                  # sum over points < p
+        higher = f.sum(1, keepdims=True) - np.cumsum(f, 1)   # sum over points > p
+        if op == "ahead":
+            return (lower if d < 0 else higher).astype(np.float32)
+        return (higher if d < 0 else lower).astype(np.float32)
     # ---- reductions
     if op in ("sum", "max", "min", "count", "first", "last"):
         f = F(0)
@@ -284,6 +334,26 @@ def evaluate(prog, ctx: Ctx):
         mask = F(0) > 0
         r = ctx.reach(_other(side))
         return (r & mask[None]).any(2).sum(0).astype(np.float32)
+    if op == "blocked_rolls":
+        n, _tr, _p, d = ctx.side(side)
+        op_ = ctx.open_for(side) > 0
+        home = ctx.all_home(side)[:, None]
+        idx = np.arange(24)
+        can = []
+        for die in range(1, 7):
+            tgt = np.zeros_like(op_)
+            if d > 0:
+                tgt[:, :-die] = op_[:, die:]
+                off = (idx == 24 - die)[None, :]
+            else:
+                tgt[:, die:] = op_[:, :-die]
+                off = (idx == die - 1)[None, :]
+            can.append(((tgt | (off & home)) & (n > 0)).any(1))
+        can = np.stack(can, 0)               # [6, N]
+        blocked = np.zeros(ctx.N, np.float32)
+        for a, b in _ROLLS:
+            blocked += (~can[a - 1] & ~can[b - 1]).astype(np.float32)
+        return blocked
     if op == "contact":
         me = (ctx.me_n + ctx.me_trap) > 0
         opp = (ctx.op_n + ctx.op_trap) > 0
@@ -396,6 +466,15 @@ def feature_bank() -> List[Tuple[str, dict]]:
             (f"{s}.last_start_checker", _P("eq", args=[_P("on_start", side=s), 1])),
             (f"{s}.stacks3plus", _P("count", args=[_P("ge", args=[_P("checkers", side=s), 3])])),
             (f"{s}.spare_checkers", _P("sum", args=[_P("max2", args=[_P("sub", args=[_P("checkers", side=s), 2]), 0])])),
+            # round 2 (#336): mobility and "still to pass" primitives
+            (f"{s}.blocked_rolls", _P("blocked_rolls", side=s)),
+            (f"{s}.mobility", _P("sum", args=[_P("mul", args=[_P("mobile", side=s), _P("checkers", side=s)])])),
+            (f"{s}.immobile_checkers", _P("sum", args=[_P("mul", args=[_P("checkers", side=s),
+                                                                        _P("eq", args=[_P("mobile", side=s), 0])])])),
+            (f"{s}.pins_with_enemy_behind", _P("sum", args=[_P("mul", args=[_P("pinning", side=s), _P("behind", side=_other(s), args=[
+                _P("add", args=[_P("checkers", side=_other(s)), _P("trapped", side=_other(s))])])])])),
+            (f"{s}.blots_facing_enemy", _P("sum", args=[_P("mul", args=[_P("blot", side=s), _P("behind", side=_other(s), args=[
+                _P("checkers", side=_other(s))])])])),
         ]
     # relational: checkers of yours within 1-6 pips in front of (i.e. able to land on) opp's start / blots
     bank += [
