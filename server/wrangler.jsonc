@@ -85,7 +85,7 @@
       "workers_dev": true,
       "preview_urls": false,
       "observability": { "enabled": true, "head_sampling_rate": 1 },
-      "vars": { "ENVIRONMENT": "production", "GIT_COMMIT": "unknown", "GOOGLE_CLIENT_IDS": "937853478519-pifv3ciai2ecbo9m4r790ft07v482ag7.apps.googleusercontent.com", "APNS_TEAM_ID": "8XRKL83C4V", "MIN_CLIENT_VERSION": "" },
+      "vars": { "ENVIRONMENT": "production", "GIT_COMMIT": "unknown", "GOOGLE_CLIENT_IDS": "937853478519-pifv3ciai2ecbo9m4r790ft07v482ag7.apps.googleusercontent.com", "APNS_TEAM_ID": "8XRKL83C4V", "MIN_CLIENT_VERSION": "1.0.3" },
       "durable_objects": {
         "bindings": [
           { "name": "MATCH_ROOM", "class_name": "MatchRoom" },
