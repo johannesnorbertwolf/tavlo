@@ -255,6 +255,12 @@ struct GameView: View {
     }
 
     var body: some View {
+        // The bear-off button's arrow points at the tray, which sits on the left on a
+        // flipped board.
+        gameBody.environment(\.boardFlipped, flipped)
+    }
+
+    private var gameBody: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width >= proxy.size.height
             let layout = ChromeLayout(proxy)
@@ -1254,9 +1260,16 @@ private struct ControlsView: View {
 /// built so far are already a legal move (`session.canConfirm`).
 struct UndoDoneButtons: View {
     @ObservedObject var session: GameSession
+    /// Accessibility setting: the big round bear-off button leads the row while a checker
+    /// can bear off (`BearOffButton`).
+    @AppStorage(SettingsKey.bearOffButton) private var bearOffButton = false
 
     var body: some View {
         HStack(spacing: 12) {
+            if bearOffButton && !session.bearOffSources.isEmpty {
+                BearOffButton(session: session)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
             Button {
                 session.undo()
             } label: {
@@ -1280,6 +1293,7 @@ struct UndoDoneButtons: View {
                 .buttonStyle(ChromeButton(role: .primary))
             }
         }
+        .animation(.easeOut(duration: 0.2), value: bearOffButton && !session.bearOffSources.isEmpty)
     }
 }
 

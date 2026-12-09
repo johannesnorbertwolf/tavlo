@@ -86,6 +86,13 @@ so the game flow is validated without a simulator.
   applies the half-move to the board and auto-finishes when the move is complete or the only
   continuation is itself legal. Win detection uses `game.getWinner()`; `finishTurn` records the
   ply, switches turn, and returns to `awaitingRoll`.
+  **Bear-off help.** `bearOffTarget(from:)` = the mover's tray (`variant.bearOffPoint`) when the checker at
+  that source may bear off with this half-move, else nil (only picking/moving on a human's turn, never while
+  `isShowingRemoteTurn`, a `routeChoice` is pending or a drill attempt is held; the source must be selectable);
+  `selectedBearOffTarget` = the same for `selectedPoint`; `bearOffSources` = every source that can bear off now;
+  `bearOffButtonSource` = the selected one if it can, else the only candidate (nil when several and none picked);
+  `bearOffSelected()` = select it if needed + `commitHalfMove(from:to: tray)`, the tray tap's move. The board's
+  wide bear-off band and the optional bear-off button follow these (`BearOffPadTests`).
   **Pending roll (#171).** `pendingRoll: PendingRoll?` (published) is set by `markRolled()` the
   moment dice exist for the side on move — `rollDice()` (tap, auto-roll, the AI's roll, replayed
   dice), `setDice`, `undoLastDecision` — and cleared by `recordTurn` (the roll became a

@@ -296,6 +296,32 @@ the published view contract (`selectableSources`, `validTargets`, `selectedPoint
   `DraggedCheckerView` floats above all other layers at the finger's position.
   On gesture end `@GestureState` auto-resets; the snap-back overlay takes over
   for failed drops, animated from the release point back to the stack origin.
+- **Bear-off help** — the tray strip is ~17 pt wide on an iPhone 13 mini. Three aids, the
+  engine owns the rule (`GameSession.bearOffTarget(from:)`: picking/moving, a human on move —
+  never the computer, never `isShowingRemoteTurn` — no route choice, no held drill attempt, a
+  selectable source whose `validDestinations` contain the mover's `bearOffPoint`):
+  1. **Glowing tray** (always): a tray target in `TargetHighlightView` gets a blurred amber halo
+     that spills onto the board beside the strip plus a gold wash, breathing over ~1.6 s
+     (`TimelineView(.animation)` only while a tray is a target; static under Reduce Motion).
+  2. **Wide tap band** (always, invisible): while the picked / dragged checker can bear off,
+     `targetHitTest(…, bearOffPad: true)` also counts `BoardGeometry.bearOffPadRect(tray)` — the
+     empty band between the point tips beside the tray (design x 720…858 right / 42…180 left,
+     y 372…528; ≈ 57 × 65 pt on a 375 pt board), covering no point lane, checker, diamond or die
+     (pinned in `BoardGeometryTests`); follows `flipped` and Fevga's `splitTrays`. Points win
+     first; the #318 forgiving zones still work.
+  3. **Bear-off button** (`BearOffButton.swift`, opt-in: Settings → Accessibility → "Bear-off
+     button", `SettingsKey.bearOffButton`, default off): a 68 pt round primary-amber button with
+     a drawn glyph (`BearOffGlyph`: one of the mover's checkers — ivory or red — with a white
+     arrow towards the tray; it points left when the tray is on the left, from the
+     `\.boardFlipped` environment value set by `GameView` and the drill) and the label "Bear off" (de Vom Brett · nl Uitspelen · el Μάζεμα ·
+     fa بیرون بردن) leads `UndoDoneButtons` (game + drill) while `session.bearOffSources` is non-empty.
+     Tap = `bearOffSelected()`: the picked checker, or the only candidate when none is picked;
+     dimmed while several could go and none is picked. VoiceOver: "Bear off", hint "Moves the
+     picked checker off the board.", id `bearOffButton`.
+  DEBUG `-debugBearOffPad` (+ `-debugBearOffPadAs black` = flipped, tray on the left,
+  `-debugBearOffPadVariant fevga` = split trays; default `plakoto_standard`; add
+  `-settings.bearOffButton 1` for the button) launches a two-player bear-off with 5 + 3 rolled
+  and a bearing-off checker picked (never saved).
 - **Multi-hop targets need no view change.** On a Pasch (and when a single checker plays both
   dice of a non-Pasch roll), `validTargets` may include endpoints several hops away: a tap on a
   far endpoint commits multiple half-moves and a tap on an intermediate stop lets the same checker

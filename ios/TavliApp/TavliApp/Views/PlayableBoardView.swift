@@ -336,9 +336,11 @@ struct PlayableBoardView: View {
                     let from = sourcePosition(src)
                     session.selectPoint(from)
                     // Forgiving bear-off: a drop beside the thin tray strip (frame
-                    // corner, past the board's edge) still bears off; points first.
+                    // corner, past the board's edge) still bears off,
+                    // as does one in the wide band beside a glowing tray; points first.
                     if let dest = geo.targetHitTest(value.location,
-                                                    targets: session.validTargets) {
+                                                    targets: session.validTargets,
+                                                    bearOffPad: session.bearOffTarget(from: from) != nil) {
                         // #280: the opponent sees it let go here; the half-move follows.
                         session.reportLocalHand(LocalHand(slot: src,
                                                           location: handPoint(value.location, geo: geo),
@@ -393,7 +395,8 @@ struct PlayableBoardView: View {
         }
         // A target tap — exact first, then the forgiving bear-off zone beside the tray.
         if let sel = session.selectedPoint,
-           let target = geo.targetHitTest(location, targets: session.validTargets) {
+           let target = geo.targetHitTest(location, targets: session.validTargets,
+                                                    bearOffPad: session.selectedBearOffTarget != nil) {
             session.commitHalfMove(from: sel, to: target)
         } else {
             session.selectPoint(sourcePosition(tapped))
@@ -417,7 +420,22 @@ struct TargetHighlightView: View {
     /// intermediate points of a pending route choice). `nil` = the standard colours.
     var tint: SwiftUI.Color? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
+        // A tray target glows and breathes (slowly, ~1.6 s) so the thin strip is easy to
+        // find; static under Reduce Motion. Without a tray target nothing animates.
+        if targets.contains(0) || targets.contains(25), !reduceMotion {
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                canvas(glow: 0.5 + 0.5 * sin(t * 2 * .pi / 1.6))
+            }
+        } else {
+            canvas(glow: 0.6)
+        }
+    }
+
+    private func canvas(glow: Double) -> some View {
         Canvas { context, size in
             let geo = BoardGeometry(rect: CGRect(origin: .zero, size: size), flipped: flipped,
                                     splitTrays: splitTrays)
@@ -426,7 +444,7 @@ struct TargetHighlightView: View {
                 if n >= 1 && n <= 24 {
                     markTriangle(&context, geo: geo, point: n, s: s)
                 } else if n == 0 || n == 25 {
-                    markBearOff(&context, geo: geo, slot: n, s: s)
+                    markBearOff(&context, geo: geo, slot: n, s: s, glow: glow)
                 }
             }
         }
@@ -456,10 +474,21 @@ struct TargetHighlightView: View {
     /// Gold tray box on the bear-off half-strip. The box is the slot's `hitRect`
     /// inset for breathing room, with rounded corners; `.frame` strokes it gold,
     /// `.fill` fills it gold with a dark edge (mirroring the triangle styles).
+    /// Under it a soft amber glow (`glow` 0…1, breathing) and a light gold wash, so the
+    /// narrow strip reads as "drop it here" at a glance.
     private func markBearOff(_ context: inout GraphicsContext,
-                             geo: BoardGeometry, slot n: Int, s: CGFloat) {
+                             geo: BoardGeometry, slot n: Int, s: CGFloat, glow: Double) {
         let tray = geo.point(n).hitRect.insetBy(dx: 5 * s, dy: 10 * s)
         let box = Path(roundedRect: tray, cornerRadius: 8 * s)
+        // A blurred amber halo spills onto the board beside the strip and breathes;
+        // a light wash fills the strip itself.
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: (14 + 10 * glow) * s))
+            let halo = tray.insetBy(dx: -(10 + 14 * glow) * s, dy: -(6 + 8 * glow) * s)
+            layer.fill(Path(roundedRect: halo, cornerRadius: 24 * s),
+                       with: .color(CaramelPalette.hl.opacity(0.45 + 0.35 * glow)))
+        }
+        context.fill(box, with: .color(CaramelPalette.hl.opacity(0.25 + 0.2 * glow)))
         switch style {
         case .frame:
             context.stroke(box, with: .color(tint ?? CaramelPalette.hl), lineWidth: 5 * s)

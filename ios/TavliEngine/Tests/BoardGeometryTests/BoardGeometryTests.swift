@@ -319,6 +319,73 @@ final class BoardGeometryTests: XCTestCase {
         XCTAssertNil(g.targetHitTest(CGPoint(x: 390, y: g.boardRect.midY + 1), targets: [25]))
     }
 
+    // ── Bear-off pad ──────────────────────────────────────────────────────────
+
+    func testBearOffPadSitsBetweenTheTipsBesideItsTray() {
+        let r = CGRect(x: 0, y: 0, width: 900, height: 900)
+        let boards = [geom,
+                      BoardGeometry(rect: r, flipped: true),
+                      BoardGeometry(rect: r, splitTrays: true),
+                      BoardGeometry(rect: r, flipped: true, splitTrays: true)]
+        for g in boards {
+            for tray in [0, 25] {
+                let pad = g.bearOffPadRect(tray)
+                let where_ = "tray \(tray) flipped \(g.flipped) split \(g.splitTrays)"
+                // Never on a point or bar lane (lanes run from the frame to the tips).
+                for n in Array(1...24) + [BoardGeometry.lowerBarSlot, BoardGeometry.upperBarSlot] {
+                    XCTAssertFalse(pad.intersects(g.point(n).hitRect), "\(where_) covers lane \(n)")
+                }
+                // Never on a checker: the fifth (last drawn) checker of every point is clear.
+                for n in 1...24 {
+                    let c = g.checkerCenter(point: n, slot: 4)
+                    let disc = CGRect(x: c.x - g.checkerRadius, y: c.y - g.checkerRadius,
+                                      width: 2 * g.checkerRadius, height: 2 * g.checkerRadius)
+                    XCTAssertFalse(pad.intersects(disc), "\(where_) covers point \(n)'s checker")
+                }
+                // Never on a diamond or a die (four dice is the widest row).
+                for d in [g.leftDiamondCenter, g.rightDiamondCenter] {
+                    let diamond = CGRect(x: d.x - g.diamondSize.width / 2, y: d.y - g.diamondSize.height / 2,
+                                         width: g.diamondSize.width, height: g.diamondSize.height)
+                    XCTAssertFalse(pad.intersects(diamond), "\(where_) covers a diamond")
+                }
+                for c in g.diceCenters(count: 4) {
+                    let die = CGRect(x: c.x - g.diceSize / 2, y: c.y - g.diceSize / 2,
+                                     width: g.diceSize, height: g.diceSize)
+                    XCTAssertFalse(pad.intersects(die), "\(where_) covers a die")
+                }
+                // Inside the playing surface, straddling the centre line, on the tray's side.
+                XCTAssertTrue(CGRect(x: 40, y: 40, width: 820, height: 820).contains(pad), where_)
+                XCTAssertLessThan(pad.minY, 450); XCTAssertGreaterThan(pad.maxY, 450)
+                let trayX = g.point(tray).center.x
+                XCTAssertEqual(trayX < 450, pad.midX < 450, "\(where_) on the wrong side")
+                XCTAssertLessThan(abs(pad.midX - trayX), 200, "\(where_) not beside its tray")
+            }
+        }
+    }
+
+    func testBearOffPadIsAtLeast44PointsOnTheSmallestIPhone() {
+        // iPhone 13 mini portrait: the board is the full 375 pt safe width.
+        let g = BoardGeometry(rect: CGRect(x: 0, y: 200, width: 375, height: 375))
+        let pad = g.bearOffPadRect(25)
+        XCTAssertGreaterThanOrEqual(pad.width, 44)
+        XCTAssertGreaterThanOrEqual(pad.height, 44)
+        XCTAssertEqual(pad.width, 57.5, accuracy: 0.1)
+        XCTAssertEqual(pad.height, 65, accuracy: 0.1)
+    }
+
+    func testTargetHitTestCountsThePadOnlyWhenShown() {
+        let pad = geom.bearOffPadRect(25)
+        let mid = CGPoint(x: pad.midX, y: pad.midY)
+        XCTAssertNil(geom.targetHitTest(mid, targets: [25, 20]))
+        XCTAssertEqual(geom.targetHitTest(mid, targets: [25, 20], bearOffPad: true), 25)
+        // Not a bear-off target → the pad means nothing.
+        XCTAssertNil(geom.targetHitTest(mid, targets: [20, 21], bearOffPad: true))
+        // Flipped: White's tray and pad are on the left.
+        let flipped = BoardGeometry(rect: CGRect(x: 0, y: 0, width: 900, height: 900), flipped: true)
+        XCTAssertEqual(flipped.targetHitTest(CGPoint(x: 110, y: 450), targets: [25], bearOffPad: true), 25)
+        XCTAssertNil(flipped.targetHitTest(CGPoint(x: 790, y: 450), targets: [25], bearOffPad: true))
+    }
+
     // ── Bar slots (#143) ──────────────────────────────────────────────────────
     func testBarSlotsStackAlongTheBarFromEachFrame() {
         let lower = BoardGeometry.lowerBarSlot, upper = BoardGeometry.upperBarSlot
