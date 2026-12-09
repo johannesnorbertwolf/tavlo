@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // Background game analysis (#243): one job per game, owned by an app-level service
 // rather than by the review screen. A job follows its game as it is played (fed by
@@ -123,18 +124,21 @@ enum AnalysisUnit: Sendable {
     case rank(AnalysisPosition, depth: Int, range: Range<Int>?)
     /// The dice luck of `position` (`DiceLuck`).
     case luck(AnalysisPosition)
+    /// Why `best` beats the played move (`MoveExplainer`, house Plakoto mistakes).
+    case explain(AnalysisPosition, best: [[Int]], gapPP: Double)
 
     var position: AnalysisPosition {
         switch self {
-        case .rank(let p, _, _), .luck(let p): return p
+        case .rank(let p, _, _), .luck(let p), .explain(let p, _, _): return p
         }
     }
 
     /// The tier of the work (the scheduling order): 0 = 1-ply, 1 = luck, 2 = 2-ply,
-    /// 3 = 3-ply refinement.
+    /// 3 = 3-ply refinement, 4 = explaining a mistake.
     var tier: Int {
         switch self {
         case .luck: return 1
+        case .explain: return 4
         case .rank(_, let depth, _): return depth <= 1 ? 0 : depth == 2 ? 2 : 3
         }
     }
@@ -146,18 +150,22 @@ enum AnalysisOutput: Sendable {
     /// generator's order) and `playedIndex` the recorded move among them.
     case rank(movePairs: [[[Int]]], playedIndex: Int?, range: Range<Int>, scores: [Float])
     case luck(luck: Double, rolledValue: Double)
+    case explanation(ExplanationPacket)
     /// Could not be scored (no legal move matches the record, a model error): skipped.
     case failed
     /// Cancelled before it finished (the ply was undone, the job dropped).
     case cancelled
 }
 
+private let explainLog = Logger(subsystem: "tavlo", category: "explain")
+
 /// The off-main computation of one unit, on an isolated board rebuilt from the
 /// position's stacks. `agent` is the throttled copy, so every prediction honours the
 /// gate and the token.
 enum AnalysisWork {
     static func run(_ unit: AnalysisUnit, agent: Agent, config: GameConfig,
-                    search: SearchConfig, token: AnalysisToken) -> AnalysisOutput {
+                    search: SearchConfig, token: AnalysisToken,
+                    explainer: MoveExplainer? = nil, seed: UInt64 = 0) -> AnalysisOutput {
         if token.isCancelled { return .cancelled }
         let p = unit.position
         let board = GameBoard(config: config)
@@ -166,6 +174,14 @@ enum AnalysisWork {
         }
         do {
             switch unit {
+            case .explain(_, let best, let gapPP):
+                guard let explainer else { return .failed }
+                let t0 = Date()
+                let packet = try explainer.explain(before: board, mover: p.mover, die1: p.die1, die2: p.die2,
+                                                   played: p.halfMoves, best: best, gapPP: gapPP, seed: seed)
+                // Device timing (Console.app, subsystem "tavlo", category "explain").
+                explainLog.info("explained ply \(p.plyNumber) in \(Date().timeIntervalSince(t0), format: .fixed(precision: 2)) s, \(packet.rolloutPairs) pairs")
+                return .explanation(packet)
             case .luck:
                 let rolls = try DiceLuck.rollValues(agent: agent, board: board, mover: p.mover)
                 guard let luck = DiceLuck.luck(d1: p.die1, d2: p.die2, in: rolls) else { return .failed }
@@ -230,6 +246,11 @@ public final class GameAnalysisJob: ObservableObject {
     private var ended = false
     private var evaluations: [Int: PlyEvaluation] = [:]
     private var lucks: [Int: PlyLuck] = [:]
+    private var explanations: [Int: ExplanationPacket] = [:]
+    /// Explain mistakes (`MoveExplainer.supports(config)` and the service's switch).
+    var explainMistakes = false
+    /// The explainer's minimum gap in pp (`MoveExplainer.Settings.minGapPP`).
+    var explainMinGapPP = 3.0
     private var partials: [Int: Partial] = [:]
     private var failed: Set<Int> = []
     private var seeds: [Int: AnalysisEntry] = [:]
@@ -319,6 +340,7 @@ public final class GameAnalysisJob: ObservableObject {
         positions.removeSubrange(count...)
         evaluations = evaluations.filter { $0.key <= count }
         lucks = lucks.filter { $0.key <= count }
+        explanations = explanations.filter { $0.key <= count }
         partials = partials.filter { $0.key <= count }
         failed = failed.filter { $0 / 10 <= count }
         seeds = seeds.filter { $0.key <= count }   // later seeds described the undone line
@@ -347,6 +369,7 @@ public final class GameAnalysisJob: ObservableObject {
                                      rolledValue: p.isPass ? e.playedScore : nil,
                                      pointScale: config.variant.maxPoints)
             }
+            if let x = e.explanationIfCurrent, explanations[ply] == nil { explanations[ply] = x }
             guard !p.isPass, (evaluations[ply]?.depth ?? 0) < e.depth else { continue }
             evaluations[ply] = PlyEvaluation(
                 plyNumber: ply, die1: p.die1, die2: p.die2, boardStacks: p.stacks, mover: p.mover,
@@ -373,7 +396,9 @@ public final class GameAnalysisJob: ObservableObject {
 
     /// The next unit of work, lowest tier first: 1-ply for every unscored ply, the dice
     /// luck of every ply, 2-ply for every ply with a choice, then 3-ply for the close
-    /// calls of `refineColors` (`GameReview.shouldRefine`, as the review's last pass).
+    /// calls of `refineColors` (`GameReview.shouldRefine`, as the review's last pass),
+    /// then (house Plakoto, `explainMistakes`) an explanation of every ply that loses at
+    /// least `explainMinGapPP` at its deepest evaluation (≥ 2-ply).
     func nextUnit() -> AnalysisUnit? {
         guard agent != nil else { return nil }
         for p in positions where !p.isPass && evaluations[p.plyNumber] == nil && !isFailed(p, 0) {
@@ -387,11 +412,21 @@ public final class GameAnalysisJob: ObservableObject {
             guard let e = evaluations[p.plyNumber], e.hadChoice, e.depth < 2 else { continue }
             return .rank(p, depth: 2, range: nextRange(p, depth: 2, chunk: 8))
         }
-        guard maxDepth >= 3 else { return nil }
-        for p in positions where !p.isPass && refineColors.contains(p.mover) && !isFailed(p, 3) {
-            guard let e = evaluations[p.plyNumber], e.depth < 3,
-                  GameReview.shouldRefine(e, pass: 2) else { continue }
-            return .rank(p, depth: 3, range: nextRange(p, depth: 3, chunk: 1))
+        if maxDepth >= 3 {
+            for p in positions where !p.isPass && refineColors.contains(p.mover) && !isFailed(p, 3) {
+                guard let e = evaluations[p.plyNumber], e.depth < 3,
+                      GameReview.shouldRefine(e, pass: 2) else { continue }
+                return .rank(p, depth: 3, range: nextRange(p, depth: 3, chunk: 1))
+            }
+        }
+        guard explainMistakes else { return nil }
+        for p in positions where !p.isPass && !isFailed(p, 4) {
+            guard let e = evaluations[p.plyNumber], e.hadChoice, e.depth >= 2,
+                  e.playedMove != e.bestMove else { continue }
+            let gapPP = Double(e.bestScore - e.playedScore) * 100 / Double(e.pointScale)
+            guard gapPP >= explainMinGapPP else { continue }
+            if let x = explanations[p.plyNumber], x.bestMove == e.bestMove { continue }
+            return .explain(p, best: e.bestMove, gapPP: gapPP)
         }
         return nil
     }
@@ -426,6 +461,8 @@ public final class GameAnalysisJob: ObservableObject {
         case .failed:
             failed.insert(ply * 10 + unit.tier)
             partials[ply] = nil
+        case .explanation(let packet):
+            explanations[ply] = packet
         case .luck(let luck, let rolled):
             lucks[ply] = PlyLuck(plyNumber: ply, mover: p.mover, die1: p.die1, die2: p.die2,
                                  luck: luck, rolledValue: rolled, pointScale: config.variant.maxPoints)
@@ -486,6 +523,24 @@ public final class GameAnalysisJob: ObservableObject {
     public var entries: [AnalysisEntry] {
         [AnalysisEntry](reviewResult: result)
             .withLuck(lucks.values.sorted { $0.plyNumber < $1.plyNumber }, record: record)
+            .map { e in
+                guard let x = explanations[e.plyNumber], x.playedMove == e.playedMove,
+                      x.bestMove == e.bestMove else { return e }
+                return e.withExplanation(x)
+            }
+    }
+
+    /// The explanation of a ply's mistake, if it has one that still matches its best move.
+    public func explanation(forPly ply: Int) -> ExplanationPacket? {
+        guard let x = explanations[ply], let e = evaluations[ply], x.bestMove == e.bestMove else { return nil }
+        return x
+    }
+
+    /// Every current explanation by ply number.
+    public var explanationsByPly: [Int: ExplanationPacket] {
+        var out: [Int: ExplanationPacket] = [:]
+        for ply in explanations.keys { if let x = explanation(forPly: ply) { out[ply] = x } }
+        return out
     }
 
     /// Whether there is a model to analyse with (two-player games without a bundled
@@ -534,6 +589,28 @@ public final class AnalysisService {
             kick()
         }
     }
+    /// Explain mistakes (house Plakoto, ≥ the explainer's `minGapPP`) after the 1/2/3-ply
+    /// passes, as the lowest-priority work (`MoveExplainer`). Off unless the owner turns
+    /// it on (the app does; tests opt in).
+    public var explainMistakes: Bool {
+        didSet {
+            for job in jobs.values {
+                job.explainMistakes = explainMistakes && MoveExplainer.supports(job.config) && explainer != nil
+                if let x = explainer { job.explainMinGapPP = x.settings.minGapPP }
+            }
+            kick()
+        }
+    }
+    private let explainerProvider: @MainActor () -> MoveExplainer?
+    private var explainerCache: MoveExplainer??
+    /// The explainer (made once), or `nil` when its resources are missing.
+    public var explainer: MoveExplainer? {
+        if let c = explainerCache { return c }
+        let e = explainerProvider()
+        explainerCache = .some(e)
+        return e
+    }
+
     /// Stop starting new work (in-flight work finishes). For tests and app policy.
     public var isSuspended = false {
         didSet { if !isSuspended { kick() } }
@@ -566,11 +643,15 @@ public final class AnalysisService {
     /// game); it is called once per variant.
     public init(gameLog: GameLogStore? = nil, saveStore: SaveStore? = nil,
                 gate: AnalysisGate = AnalysisGate(),
-                agentProvider: @escaping @MainActor (GameConfig) -> Agent? = { ModelCatalog.main.makeAgent(config: $0) }) {
+                agentProvider: @escaping @MainActor (GameConfig) -> Agent? = { ModelCatalog.main.makeAgent(config: $0) },
+                explainMistakes: Bool = false,
+                explainerProvider: @escaping @MainActor () -> MoveExplainer? = { MoveExplainer.bundled() }) {
         self.gameLog = gameLog
         self.saveStore = saveStore
         self.gate = gate
         self.agentProvider = agentProvider
+        self.explainMistakes = explainMistakes
+        self.explainerProvider = explainerProvider
         // Battery / thermal: no new work while the device is hot; pick up again when it cools.
         thermalObserver = NotificationCenter.default.addObserver(
             forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
@@ -612,6 +693,8 @@ public final class AnalysisService {
                                   agent: agent ?? self.agent(for: config),
                                   refineColors: refine, order: nextOrder, seed: initial)
         job.maxDepth = maxDepth
+        job.explainMistakes = explainMistakes && MoveExplainer.supports(config) && explainer != nil
+        if let x = explainer { job.explainMinGapPP = x.settings.minGapPP }
         nextOrder += 1
         job.onChange = { [weak self, weak job] in
             guard let self, let job else { return }
@@ -699,14 +782,28 @@ public final class AnalysisService {
         let gate = self.gate
         let token = AnalysisToken(gate: gate)
         let agent = base.throttled { try gate.checkpoint(token) }
+        var explainer: MoveExplainer? = nil
+        var seed: UInt64 = 0
+        if case .explain(let p, _, _) = unit {
+            explainer = self.explainer?.throttled { try gate.checkpoint(token) }
+            seed = Self.explainSeed(gameId: job.gameId, ply: p.plyNumber)
+        }
         running = Running(job: job, unit: unit, token: token)
         job.isRunning = true
         let config = job.config
         let search = searchConfig
         queue.async { [weak self] in
-            let output = AnalysisWork.run(unit, agent: agent, config: config, search: search, token: token)
+            let output = AnalysisWork.run(unit, agent: agent, config: config, search: search, token: token,
+                                          explainer: explainer, seed: seed)
             Task { @MainActor [weak self] in self?.landed(output, token: token) }
         }
+    }
+
+    /// A stable rollout seed per game and ply (the same explanation on every device).
+    static func explainSeed(gameId: UUID, ply: Int) -> UInt64 {
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in gameId.uuidString.utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+        return h ^ UInt64(ply)
     }
 
     private func landed(_ output: AnalysisOutput, token: AnalysisToken) {
@@ -767,7 +864,11 @@ public extension AnalysisEntry {
                 continue
             }
             let pick = e.depth >= o.depth ? e : o
-            byPly[e.plyNumber] = pick.withLuck(pick.luck ?? e.luck ?? o.luck)
+            let merged = pick.withLuck(pick.luck ?? e.luck ?? o.luck)
+            // keep whichever explanation still matches the picked entry's best move
+            let x = [pick.explanation, e.explanation, o.explanation].compactMap { $0 }
+                .first { $0.playedMove == merged.playedMove && $0.bestMove == merged.bestMove }
+            byPly[e.plyNumber] = merged.withExplanation(x)
         }
         return byPly.values.sorted { $0.plyNumber < $1.plyNumber }
     }

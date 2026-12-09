@@ -1,0 +1,223 @@
+{
+ "_note": "Translations of the E0 concept vocabulary (input to explain/export_device.py). en must equal the accepted hypothesis name. Written by Claude; el/fa unreviewed by a native speaker.",
+ "12": {
+  "en": {
+   "name": "Opponent pin mass edge",
+   "summary": "How much weight the opponent has stacked on the points where it pins you, minus the weight on your own pins."
+  },
+  "de": {
+   "name": "Gegnerisches Übergewicht beim Festsetzen",
+   "summary": "Wie viele Steine der Gegner auf den Feldern stapelt, auf denen er dich festsetzt, abzüglich deiner Steine auf deinen eigenen festgesetzten Feldern."
+  },
+  "nl": {
+   "name": "Overwicht van de tegenstander bij vastzetten",
+   "summary": "Hoeveel stenen de tegenstander stapelt op de punten waar hij jou vastzet, min jouw stenen op je eigen vastgezette punten."
+  },
+  "el": {
+   "name": "Υπεροχή αντιπάλου στα πλακώματα",
+   "summary": "Πόσα πούλια έχει στοιβάξει ο αντίπαλος πάνω στα πλακώματά του, μείον τα δικά σου πάνω στα δικά σου πλακώματα."
+  },
+  "fa": {
+   "name": "برتری حریف در حبس",
+   "summary": "تعداد مهره‌هایی که حریف روی خانه‌هایی که مهرهٔ تو را حبس کرده جمع کرده، منهای مهره‌های تو روی حبس‌های خودت."
+  }
+ },
+ "23": {
+  "en": {
+   "name": "Net pin advantage",
+   "summary": "Your pins minus the opponent's pins on you, especially near your start."
+  },
+  "de": {
+   "name": "Bilanz beim Festsetzen",
+   "summary": "Deine festgesetzten gegnerischen Steine minus deine vom Gegner festgesetzten Steine, besonders nahe deinem Startfeld."
+  },
+  "nl": {
+   "name": "Balans van vastgezette stenen",
+   "summary": "Hoeveel stenen jij vastzet min hoeveel van jouw stenen vaststaan, vooral dicht bij je startpunt."
+  },
+  "el": {
+   "name": "Καθαρό πλεονέκτημα στα πλακώματα",
+   "summary": "Τα δικά σου πλακώματα μείον τα πλακώματα του αντιπάλου πάνω σου, ειδικά κοντά στη μάνα σου."
+  },
+  "fa": {
+   "name": "برتری خالص در حبس",
+   "summary": "مهره‌هایی که تو حبس کرده‌ای منهای مهره‌های حبس‌شدهٔ خودت، به‌ویژه نزدیک خانهٔ شروعت."
+  }
+ },
+ "25": {
+  "en": {
+   "name": "Safe pinning with few own blots",
+   "summary": "You pin opponent checkers with low counter-pinning exposure."
+  },
+  "de": {
+   "name": "Sicheres Festsetzen mit wenigen einzelnen Steinen",
+   "summary": "Du setzt gegnerische Steine fest und bietest selbst kaum einzelne Steine, die zurück festgesetzt werden können."
+  },
+  "nl": {
+   "name": "Veilig vastzetten met weinig losse stenen",
+   "summary": "Je zet stenen van de tegenstander vast en geeft zelf weinig kans om teruggezet te worden."
+  },
+  "el": {
+   "name": "Ασφαλές πλάκωμα με λίγα ανοιχτά πούλια",
+   "summary": "Πλακώνεις πούλια του αντιπάλου χωρίς να αφήνεις πολλά δικά σου εκτεθειμένα."
+  },
+  "fa": {
+   "name": "حبس امن با مهره‌های تنهای کم",
+   "summary": "مهره‌های حریف را حبس می‌کنی و خودت کمتر در معرض حبس متقابل هستی."
+  }
+ },
+ "27": {
+  "en": {
+   "name": "Pinning dominance, own pins penalty",
+   "summary": "You are pinning multiple opponent checkers in your home/outer while you yourself are not pinned and opponent has little active presence in the outer board."
+  },
+  "de": {
+   "name": "Dominanz beim Festsetzen",
+   "summary": "Du setzt mehrere gegnerische Steine in deiner Hälfte fest, bist selbst nicht festgesetzt, und der Gegner hat im Außenfeld kaum aktive Steine."
+  },
+  "nl": {
+   "name": "Dominantie bij vastzetten",
+   "summary": "Je zet meerdere stenen van de tegenstander vast in jouw helft, staat zelf niet vast en de tegenstander heeft weinig actieve stenen in het buitenveld."
+  },
+  "el": {
+   "name": "Κυριαρχία στα πλακώματα",
+   "summary": "Πλακώνεις πολλά πούλια του αντιπάλου στη μισή σου πλευρά, δεν είσαι πλακωμένος εσύ, και ο αντίπαλος έχει λίγα ενεργά πούλια έξω."
+  },
+  "fa": {
+   "name": "تسلط در حبس",
+   "summary": "چند مهرهٔ حریف را در نیمهٔ خودت حبس کرده‌ای، خودت حبس نشده‌ای و حریف در زمین بیرونی حضور فعال کمی دارد."
+  }
+ },
+ "34": {
+  "en": {
+   "name": "Opponent pin pressure, shot-weighted",
+   "summary": "Trapped checkers weighted by depth plus the summed shots on each of your blots."
+  },
+  "de": {
+   "name": "Druck durch gegnerisches Festsetzen",
+   "summary": "Deine festgesetzten Steine, gewichtet nach ihrer Tiefe, plus die Würfe, die jeden deiner einzelnen Steine festsetzen können."
+  },
+  "nl": {
+   "name": "Vastzetdruk van de tegenstander",
+   "summary": "Jouw vastgezette stenen, gewogen naar diepte, plus de worpen waarmee elke losse steen van jou vastgezet kan worden."
+  },
+  "el": {
+   "name": "Πίεση πλακώματος από τον αντίπαλο",
+   "summary": "Τα πλακωμένα πούλια σου ανάλογα με το βάθος τους, συν τις ζαριές που πλακώνουν κάθε ανοιχτό πούλι σου."
+  },
+  "fa": {
+   "name": "فشار حبس از سوی حریف",
+   "summary": "مهره‌های حبس‌شدهٔ تو به نسبت عمقشان، به‌علاوهٔ تاس‌هایی که هر مهرهٔ تنهای تو را حبس می‌کنند."
+  }
+ },
+ "95": {
+  "en": {
+   "name": "Pinned straggler blocks opponent's bear-off",
+   "summary": "Opponent checkers piled at home while you pin its stragglers, with your own blots safe"
+  },
+  "de": {
+   "name": "Festgesetzter Nachzügler blockiert das Abwürfeln",
+   "summary": "Der Gegner hat seine Steine zu Hause gesammelt, während du seine Nachzügler festsetzt und deine eigenen Steine sicher stehen."
+  },
+  "nl": {
+   "name": "Vastgezette achterblijver blokkeert het uitspelen",
+   "summary": "De tegenstander heeft zijn stenen thuis verzameld terwijl jij zijn achterblijvers vastzet en je eigen stenen veilig staan."
+  },
+  "el": {
+   "name": "Πλακωμένος καθυστερημένος εμποδίζει το μάζεμα",
+   "summary": "Ο αντίπαλος έχει μαζέψει τα πούλια του στο σπίτι ενώ εσύ πλακώνεις τα καθυστερημένα του, με τα δικά σου πούλια ασφαλή."
+  },
+  "fa": {
+   "name": "مهرهٔ جامانده‌ای که حبس شده و بیرون بردن حریف را سد می‌کند",
+   "summary": "حریف مهره‌هایش را در خانه جمع کرده، در حالی که تو مهره‌های جامانده‌اش را حبس کرده‌ای و مهره‌های خودت امن‌اند."
+  }
+ },
+ "102": {
+  "en": {
+   "name": "Home pin backed by stack",
+   "summary": "Deep home pins weighted by your checkers on them, minus pins in 7-9"
+  },
+  "de": {
+   "name": "Festgesetzter Stein im Heimfeld mit Stapel",
+   "summary": "Tief in deinem Heimfeld festgesetzte Steine, gewichtet nach deinen Steinen darauf, abzüglich Festsetzungen auf 7 bis 9."
+  },
+  "nl": {
+   "name": "Vastgezette steen in je thuisbord met stapel",
+   "summary": "Diep in je thuisbord vastgezette stenen, gewogen naar jouw stenen erop, min vastgezette stenen op 7 tot 9."
+  },
+  "el": {
+   "name": "Πλάκωμα στο σπίτι με στοίβα",
+   "summary": "Βαθιά πλακώματα στο σπίτι σου, ανάλογα με τα πούλια σου πάνω τους, μείον τα πλακώματα στα 7 έως 9."
+  },
+  "fa": {
+   "name": "حبس در خانهٔ خودی با پشتوانهٔ مهره‌ها",
+   "summary": "حبس‌های عمیق در خانهٔ تو به نسبت مهره‌هایت روی آن‌ها، منهای حبس‌های خانه‌های ۷ تا ۹."
+  }
+ },
+ "106": {
+  "en": {
+   "name": "Exposed while already pinned",
+   "summary": "Blot exposure plus the number of your checkers already trapped by the opponent."
+  },
+  "de": {
+   "name": "Offen, obwohl schon festgesetzt",
+   "summary": "Wie angreifbar deine einzelnen Steine sind, plus die Zahl deiner bereits festgesetzten Steine."
+  },
+  "nl": {
+   "name": "Kwetsbaar terwijl al vastgezet",
+   "summary": "Hoe kwetsbaar je losse stenen zijn, plus het aantal stenen van jou dat al vaststaat."
+  },
+  "el": {
+   "name": "Εκτεθειμένος ενώ ήδη πλακωμένος",
+   "summary": "Πόσο εκτεθειμένα είναι τα ανοιχτά πούλια σου, συν πόσα πούλια σου είναι ήδη πλακωμένα."
+  },
+  "fa": {
+   "name": "در معرض خطر در حالی که از قبل حبس شده‌ای",
+   "summary": "میزان در معرض بودن مهره‌های تنهای تو، به‌علاوهٔ تعداد مهره‌هایت که از قبل حبس شده‌اند."
+  }
+ },
+ "108": {
+  "en": {
+   "name": "Pin stack margin over free opponents",
+   "summary": "Counts your pinning force (points plus stack size) and subtracts opponent free checkers."
+  },
+  "de": {
+   "name": "Festsetz-Kraft gegen freie Gegnersteine",
+   "summary": "Deine Festsetz-Kraft (Felder plus Stapelhöhe) abzüglich der freien Steine des Gegners."
+  },
+  "nl": {
+   "name": "Vastzetkracht tegen vrije stenen",
+   "summary": "Jouw vastzetkracht (punten plus stapelhoogte) min de vrije stenen van de tegenstander."
+  },
+  "el": {
+   "name": "Δύναμη πλακώματος έναντι ελεύθερων πουλιών",
+   "summary": "Η δύναμη των πλακωμάτων σου (θέσεις και ύψος στοίβας) μείον τα ελεύθερα πούλια του αντιπάλου."
+  },
+  "fa": {
+   "name": "قدرت حبس در برابر مهره‌های آزاد حریف",
+   "summary": "قدرت حبس‌های تو (خانه‌ها به‌علاوهٔ ارتفاع ستون) منهای مهره‌های آزاد حریف."
+  }
+ },
+ "31": {
+  "en": {
+   "name": "Home-board pins held",
+   "summary": "Your pins, with extra weight for pins inside your home board."
+  },
+  "de": {
+   "name": "Festgesetzte Steine im Heimfeld",
+   "summary": "Deine festgesetzten Steine, mit Extragewicht für die in deinem Heimfeld."
+  },
+  "nl": {
+   "name": "Vastgezette stenen in je thuisbord",
+   "summary": "Jouw vastgezette stenen, met extra gewicht voor die in je thuisbord."
+  },
+  "el": {
+   "name": "Πλακώματα στο σπίτι σου",
+   "summary": "Τα πλακώματά σου, με επιπλέον βάρος για όσα είναι μέσα στο σπίτι σου."
+  },
+  "fa": {
+   "name": "حبس‌ها در خانهٔ خودی",
+   "summary": "حبس‌های تو، با وزن بیشتر برای حبس‌های داخل خانهٔ خودت."
+  }
+ }
+}

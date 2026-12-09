@@ -193,6 +193,8 @@ struct DrillView: View {
                           lastAttempt: model.lastAttempt, lastAttemptScore: model.lastAttemptScore,
                           awaitingRetry: model.awaitingRetry,
                           solved: model.solvedThisCard, celebrating: model.celebrating,
+                          explanation: model.explanation, explainedMove: model.explainedMove,
+                          explaining: model.explaining,
                           onTryAgain: { model.tryAgain() },
                           onShowSolution: { model.revealSolution() },
                           onAdvance: { model.advance() },
@@ -282,6 +284,26 @@ final class DrillModel: ObservableObject {
     /// The pending auto-advance after a correct attempt.
     private var advanceTask: Task<Void, Never>?
 
+    // ── Move explainer (#327, house Plakoto only) ─────────────────────────────
+    /// Why the compared move (your latest attempt, else the game move) falls short of the
+    /// best: the facts behind the "What's wrong?" hint, the nudge and the "Why?" text.
+    @Published private(set) var explanation: ExplanationPacket?
+    /// The move `explanation` describes, as `[from, to]` pairs.
+    @Published private(set) var explainedMove: [[Int]]?
+    /// An explanation is being computed (the hint button shows a spinner).
+    @Published private(set) var explaining = false
+    private var explainTask: Task<Void, Never>?
+    private var gameId: UUID?
+    /// Holds the analysis gate while the player waits for an explanation.
+    private final class ExplainHold {}
+    private let explainHold = ExplainHold()
+
+    /// Whether this drill's games can be explained (house Plakoto, explainer bundled).
+    var canExplain: Bool {
+        guard let config, MoveExplainer.supports(config) else { return false }
+        return AnalysisService.app.explainer != nil
+    }
+
     // `play/loop.py` drill tolerances (drill_correct_floor / drill_correct_relative).
     // Hard-coded for now; candidates for the #77 settings work.
     private let correctFloor = 0.01
@@ -328,6 +350,7 @@ final class DrillModel: ObservableObject {
         self.humanColor = humanColor
         self.scope = scope
         self.config = record.replayConfig
+        self.gameId = record.gameId
 
         let result: GameReviewResult
         if let precomputed {
@@ -382,6 +405,51 @@ final class DrillModel: ObservableObject {
         session = s
         onProgress?(ReviewResumePoint.Drill(scope: scope, cardPly: b.plyNumber,
                                             solved: solvedCount, skipped: skippedCount))
+        // #327: explain the game move — from the background analysis when it already
+        // did (saved with the game), else now.
+        explainTask?.cancel()
+        explanation = nil
+        explainedMove = nil
+        if canExplain {
+            if let id = gameId,
+               let saved = AnalysisService.app.existingJob(for: id)?.explanation(forPly: b.plyNumber),
+               saved.playedMove == b.playedMove, saved.bestMove == b.bestMove {
+                explanation = saved
+                explainedMove = b.playedMove
+            } else {
+                explain(b.playedMove, gapPP: Double(b.bestScore - b.playedScore) * 100)
+            }
+        }
+    }
+
+    /// Explain why `move` falls short of the card's best move (#327), off the main actor,
+    /// with the background analysis paused meanwhile (the player is waiting).
+    private func explain(_ move: [[Int]], gapPP: Double) {
+        guard canExplain, let b = current, let base = AnalysisService.app.explainer,
+              move != b.bestMove else { return }
+        explainTask?.cancel()
+        explaining = true
+        let card = index
+        let explainer = base.with(settings: MoveExplainer.interactive)
+        let stacks = b.boardStacks, mover = b.mover, d1 = b.die1, d2 = b.die2, best = b.bestMove
+        let config = config ?? GameConfig(variant: GameVariants.plakoto)
+        AnalysisService.app.gate.setHeld(true, by: explainHold)
+        explainTask = Task { [weak self] in
+            let packet = await Task.detached(priority: .userInitiated) { () -> ExplanationPacket? in
+                let board = GameBoard(config: config)
+                for (i, pieces) in stacks.enumerated() where i < board.points.count { board.setPoint(i, pieces: pieces) }
+                return try? explainer.explain(before: board, mover: mover, die1: d1, die2: d2,
+                                              played: move, best: best, gapPP: gapPP, seed: 1)
+            }.value
+            guard let self else { return }
+            AnalysisService.app.gate.setHeld(false, by: self.explainHold)
+            guard !Task.isCancelled, self.index == card else { return }
+            self.explaining = false
+            if let packet {
+                self.explanation = packet
+                self.explainedMove = move
+            }
+        }
     }
 
     /// Grade a player's attempt: score it off the main actor and set feedback.
@@ -442,9 +510,11 @@ final class DrillModel: ObservableObject {
         } else if gap <= closeThreshold {
             awaitingRetry = true
             feedback = .close(String(localized: "Close — there's a better move. Try again."))
+            explain(attempt, gapPP: gap * 100)
         } else {
             awaitingRetry = true
             feedback = .wrong(String(localized: "Not quite — think a little harder."))
+            explain(attempt, gapPP: gap * 100)
         }
     }
 
@@ -515,6 +585,9 @@ final class DrillModel: ObservableObject {
 
     /// Move to the next blunder (or finish). A card left unsolved counts as skipped.
     func advance() {
+        explainTask?.cancel()
+        explaining = false
+        AnalysisService.app.gate.setHeld(false, by: explainHold)
         advanceTask?.cancel()
         advanceTask = nil
         celebrating = false
@@ -549,6 +622,10 @@ private struct DrillCard: View {
     let solved: Bool
     /// A correct attempt is being confirmed before the drill advances by itself (#232).
     let celebrating: Bool
+    /// #327: the explanation of `explainedMove` (your latest attempt or the game move).
+    var explanation: ExplanationPacket? = nil
+    var explainedMove: [[Int]]? = nil
+    var explaining = false
     let onTryAgain: () -> Void
     let onShowSolution: () -> Void
     let onAdvance: () -> Void
@@ -558,6 +635,12 @@ private struct DrillCard: View {
 
     /// A checker is being dragged on the board (from `PlayableBoardView.onLiftChange`).
     @State private var dragLifted = false
+    /// #327: how far the player opened the hint (0 closed, 1 "what's wrong", 2 + nudge)
+    /// and whether the "Why?" text is open after the solution.
+    @State private var hintLevel = 0
+    @State private var showWhy = false
+    /// "More detail" is open: the facts with numbers under the plain line.
+    @State private var showDetail = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -576,6 +659,7 @@ private struct DrillCard: View {
                                 .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                             feedbackLine
                             movesPanel
+                            explainPanel(compact: true)
                             Spacer(minLength: 0)
                             controls(alignment: .leading)
                         }
@@ -597,6 +681,7 @@ private struct DrillCard: View {
                         VStack(spacing: 10) {
                             feedbackLine
                             movesPanel
+                            explainPanel(compact: true)
                             controls(alignment: .center)
                         }
                         .padding(.horizontal, 12)
@@ -615,6 +700,7 @@ private struct DrillCard: View {
                             .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                         feedbackLine
                         movesPanel
+                        explainPanel(compact: false)
                         Spacer(minLength: 0)
                         controls(alignment: .leading)
                     }
@@ -628,6 +714,7 @@ private struct DrillCard: View {
                     board.layoutPriority(1).padding(.horizontal, 12)
                     feedbackLine
                     movesPanel
+                    explainPanel(compact: false).padding(.horizontal, 20)
                     controls(alignment: .center).padding(.horizontal, 20)
                 }
                 .padding(.vertical, 12)
@@ -722,6 +809,143 @@ private struct DrillCard: View {
         case .wrong(let msg):
             Text(msg).font(.callout.bold()).foregroundStyle(DrillTint.wrong)
         }
+    }
+
+    // ── Move explainer (#327) ─────────────────────────────────────────────────
+
+    /// The app language for explanation texts (the five app languages; else English).
+    private var explainLanguage: String {
+        let code = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return ExplanationText.languages.contains(code) ? code : "en"
+    }
+
+    /// The explanation, only while it describes the move the card is talking about:
+    /// before the solution your latest attempt (else the game move), after it the move
+    /// the solution compares (the same).
+    private var currentExplanation: ExplanationPacket? {
+        guard let explanation, explainedMove == comparedMove else { return nil }
+        return explanation
+    }
+
+    /// Before the solution: "What's wrong?" → one plain sentence on what is wrong with the
+    /// move (no solution; "More detail" opens the facts with numbers) → "Give me a hint" →
+    /// a plain direction. After the solution: the plain reason the best move is better,
+    /// with "More detail" for the full comparison — shown at once where there is room
+    /// (iPad), behind the "Why?" info button on the compact (iPhone) layouts.
+    /// Nothing at all for games the explainer does not cover (other variants).
+    @ViewBuilder
+    private func explainPanel(compact: Bool) -> some View {
+        if explaining && currentExplanation == nil && !solved && !celebrating {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Looking at this move…").font(.caption).foregroundStyle(ChromeKit.inkDim(0.6))
+            }
+        } else if let x = currentExplanation, !celebrating {
+            if showingSolution {
+                whyPanel(x, compact: compact)
+            } else if !solved {
+                hintPanel(x)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func hintPanel(_ x: ExplanationPacket) -> some View {
+        let hints = ExplanationHints.hints(x, language: explainLanguage)
+        if !hints.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                if hintLevel == 0 {
+                    explainButton(Text("What's wrong?"), systemImage: "questionmark.circle") { hintLevel = 1 }
+                } else {
+                    let plain = hints.simpleProblem ?? hints.problems.first
+                    let detail = hints.problems.filter { $0 != plain }
+                    explainCard {
+                        if let plain { Text(plain) }
+                        if !detail.isEmpty {
+                            detailToggle
+                            if showDetail {
+                                ForEach(Array(detail.enumerated()), id: \.offset) { _, line in
+                                    Text(line).foregroundStyle(ChromeKit.inkDim(0.75))
+                                }
+                            }
+                        }
+                        if hintLevel >= 2 {
+                            ForEach(Array(hints.nudges.enumerated()), id: \.offset) { _, line in
+                                Label { Text(line).bold() } icon: { Image(systemName: "lightbulb") }
+                            }
+                        }
+                    }
+                    if hintLevel == 1 && !hints.nudges.isEmpty {
+                        explainButton(Text("Give me a hint"), systemImage: "lightbulb") { hintLevel = 2 }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func whyPanel(_ x: ExplanationPacket, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if compact {
+                explainButton(Text("Why?"), systemImage: showWhy ? "info.circle.fill" : "info.circle") {
+                    showWhy.toggle()
+                }
+            }
+            if !compact || showWhy, let voc = AnalysisService.app.explainer?.vocabulary {
+                let why = ExplanationText.render(x, vocabulary: voc, language: explainLanguage)
+                let plain = ExplanationSimple.why(x, language: explainLanguage)
+                explainCard {
+                    if let plain {
+                        Text(plain)
+                        detailToggle
+                    }
+                    if plain == nil || showDetail {
+                        Text(why.headline).bold()
+                        ForEach(Array(why.sentences.dropFirst().enumerated()), id: \.offset) { _, line in
+                            Text(line).foregroundStyle(plain == nil ? ChromeTheme.ink : ChromeKit.inkDim(0.75))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// "More detail ›" — opens the explanation's facts with numbers under the plain line.
+    private var detailToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { showDetail.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text("More detail")
+                // forward = right, left under Persian; down while open
+                Image(systemName: showDetail ? "chevron.down" : "chevron.forward")
+                    .font(.caption.bold())
+            }
+            .font(.callout.bold())
+            .foregroundStyle(ChromeKit.inkDim(0.7))
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func explainButton(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label { title } icon: { Image(systemName: systemImage) }
+                .font(.callout.bold())
+                .foregroundStyle(ChromeTheme.ink)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func explainCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) { content() }
+            .font(.callout)
+            .foregroundStyle(ChromeTheme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .chromeCard(padding: 12)
     }
 
     /// The scores behind the drill (#114): the move you originally played and its win
