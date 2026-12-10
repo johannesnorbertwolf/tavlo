@@ -15,27 +15,40 @@ final class ExplainParityTests: XCTestCase {
         let programs: [String: Prog]
     }
 
-    static func loadData() throws -> Data {
-        let url = Bundle.module.url(forResource: "explain_fixtures", withExtension: "json", subdirectory: "ExplainFixtures")
-            ?? Bundle.module.url(forResource: "explain_fixtures", withExtension: "json")
+    /// Fixtures per variant: `explain_fixtures.json` (house Plakoto), `explain_fixtures_fevga.json`.
+    static func loadData(_ variant: String = "plakoto") throws -> Data {
+        let name = variant == "plakoto" ? "explain_fixtures" : "explain_fixtures_\(variant)"
+        let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "ExplainFixtures")
+            ?? Bundle.module.url(forResource: name, withExtension: "json")
         return try Data(contentsOf: XCTUnwrap(url))
     }
 
-    static func board(_ stacks: [[String]]) -> GameBoard {
-        let b = GameBoard(config: GameConfig(variant: GameVariants.plakoto))
+    static func gameVariant(_ variant: String) -> any GameVariant {
+        variant == "fevga" ? GameVariants.fevga : GameVariants.plakoto
+    }
+
+    static func board(_ stacks: [[String]], _ variant: String = "plakoto") -> GameBoard {
+        let b = GameBoard(config: GameConfig(variant: gameVariant(variant)))
         for (i, s) in stacks.enumerated() { b.setPoint(i, pieces: s.map { $0 == "W" ? Color.white : .black }) }
         return b
     }
 
-    func testNetActivationsValuesAndGradients() throws {
-        let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData())
-        let net = try XCTUnwrap(ExplainerNet.bundled())
-        XCTAssertEqual(net.hiddenSizes, [256, 128, 64])
-        let config = GameConfig(variant: GameVariants.plakoto)
+    func testNetActivationsValuesAndGradients() throws { try netParity("plakoto") }
+    func testFevgaNetActivationsValuesAndGradients() throws { try netParity("fevga") }
+    func testBoardProgramsMatchPython() throws { try programParity("plakoto") }
+    func testFevgaBoardProgramsMatchPython() throws { try programParity("fevga") }
+    func testVocabularyLoads() throws { try vocabularyLoads("plakoto") }
+    func testFevgaVocabularyLoads() throws { try vocabularyLoads("fevga") }
+
+    func netParity(_ variant: String) throws {
+        let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData(variant))
+        let net = try XCTUnwrap(ExplainerNet.bundled(variant: variant))
+        XCTAssertEqual(net.hiddenSizes.count, 3)
+        let config = GameConfig(variant: Self.gameVariant(variant))
         let enc = config.variant.makeEncoder(config: config)
         for c in fx.net {
             let mover: Color = c.mover == "W" ? .white : .black
-            let x = enc.encode(Self.board(c.stacks), isWhitesTurn: !mover.isWhite)
+            let x = enc.encode(Self.board(c.stacks, variant), isWhitesTurn: !mover.isWhite)
             let h = try net.activations(x, n: 1, upTo: 2)
             for (a, b) in zip(h, c.l2) { XCTAssertEqual(a, b, accuracy: 2e-3 * max(1, abs(b))) }
             let v = try net.values(x, n: 1)[0]
@@ -46,13 +59,14 @@ final class ExplainParityTests: XCTestCase {
         }
     }
 
-    func testBoardProgramsMatchPython() throws {
-        let data = try Self.loadData()
+    func programParity(_ variant: String) throws {
+        let data = try Self.loadData(variant)
         let fx = try JSONDecoder().decode(Fx.self, from: data)
         let raw = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let progs = try XCTUnwrap(raw["programs"] as? [String: [String: Any]])
         let positions = fx.program_positions.map { p -> ExplainPosition in
-            ExplainPosition(board: Self.board(p.stacks), you: p.mover == "W" ? .white : .black)
+            ExplainPosition(board: Self.board(p.stacks, variant), you: p.mover == "W" ? .white : .black,
+                            fevga: variant == "fevga")
         }
         var mismatches: [String] = []
         for (name, entry) in progs.sorted(by: { $0.key < $1.key }) {
@@ -68,10 +82,11 @@ final class ExplainParityTests: XCTestCase {
         XCTAssertTrue(mismatches.isEmpty, mismatches.prefix(10).joined(separator: "\n"))
     }
 
-    func testVocabularyLoads() throws {
-        let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData())
-        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
+    func vocabularyLoads(_ variant: String) throws {
+        let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData(variant))
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: variant))
         XCTAssertEqual(voc.version, fx.vocab_version)
+        XCTAssertEqual(voc.variant, variant)
         XCTAssertGreaterThanOrEqual(voc.concepts.count, 8)
         for c in voc.concepts {
             for lang in ["en", "de", "nl", "el", "fa"] { XCTAssertFalse(c.name(lang).isEmpty) }

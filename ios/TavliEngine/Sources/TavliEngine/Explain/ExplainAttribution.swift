@@ -59,6 +59,8 @@ enum ExplainAttribution {
         var oppWins = false
         var oppMakesPoint = false
         var freesItsChecker = false
+        /// Fevga: more of your checkers end up behind a block of 4+ opponent points.
+        var oppBlocksYou = false
     }
 
     struct RollRow {
@@ -102,6 +104,17 @@ enum ExplainAttribution {
         for k in 1..<vals.count where vals[k] < vals[j] { j = k }
         // effect of the chosen reply
         let before = ExplainPlay.snapshot(b, opp)
+        if ExplainPlay.isFevga(b) {
+            let y0 = ExplainPlay.snapshot(b, you)
+            variant.apply(moves[j], on: b)
+            let after = ExplainPlay.snapshot(b, opp), y1 = ExplainPlay.snapshot(b, you)
+            var e = ReplyEffect()
+            e.oppWins = variant.hasWon(opp, on: b)
+            e.oppMakesPoint = after.held > before.held
+            e.oppBlocksYou = y1.behindPrime > y0.behindPrime
+            variant.undo(moves[j], on: b)
+            return (vals[j], e)
+        }
         let pinnedBefore = Set((1...24).filter { b.points[$0].isCaptured(by: opp) })
         variant.apply(moves[j], on: b)
         let after = ExplainPlay.snapshot(b, opp)
@@ -144,7 +157,11 @@ enum ExplainAttribution {
             }
             groups[key] = g
         }
-        add("pins_your_checker_on") { !$0.pinsYourCheckerOn.isEmpty }
+        if ExplainPlay.isFevga(bA) {
+            add("opp_blocks_you") { $0.oppBlocksYou }
+        } else {
+            add("pins_your_checker_on") { !$0.pinsYourCheckerOn.isEmpty }
+        }
         add("opp_passes") { $0.oppPasses }
         add("opp_makes_point") { $0.oppMakesPoint }
         add("opp_wins") { $0.oppWins }
@@ -167,12 +184,13 @@ enum ExplainAttribution {
         let gap = vB - vA
         var cands: [(Int, Int)] = [], xs: [Float] = []
         let b = ExplainPlay.copy(bA)
+        let fev = ExplainPlay.isFevga(bA)
         for i in 1...24 where b.points[i].topColor == you {
             for j in 1...24 where j != i && (b.points[j].isEmpty || b.points[j].topColor == you) {
                 let hm = HalfMove(from: b.points[i], to: b.points[j], color: you)
                 b.applyHalfMove(hm)
                 if !b.variant.hasWon(you, on: b) {
-                    cands.append((ExplainPosition.toYou(i, you: you), ExplainPosition.toYou(j, you: you)))
+                    cands.append((ExplainPosition.toYou(i, you: you, fevga: fev), ExplainPosition.toYou(j, you: you, fevga: fev)))
                     xs += enc.encode(b, isWhitesTurn: !you.isWhite)
                 }
                 b.undoHalfMove(hm)
@@ -235,7 +253,7 @@ enum ExplainAttribution {
                 guard src.topColor == you else { ok = false; break }
                 if d > 0 && d < 25 {
                     let dst = b.points[d]
-                    if let top = dst.topColor, top != you, dst.activeCount > 1 || dst.isCaptured { ok = false; break }
+                    if let top = dst.topColor, top != you, dst.activeCount > 1 || dst.isCaptured || ExplainPlay.isFevga(b) { ok = false; break }
                 }
                 b.applyHalfMove(HalfMove(from: src, to: b.points[d], color: you))
             }

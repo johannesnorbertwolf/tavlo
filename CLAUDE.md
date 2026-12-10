@@ -66,7 +66,7 @@ training or eval internals. Quick map:
 - **Online server** `server/` — Cloudflare Worker + Durable Objects + D1 replacing Game Center
   (epic #278); API contract + runbook in `server/REFERENCE.md`.
 - **Explainer research** `explain/` — offline E0 pipeline: discovered, LLM-named concepts that explain
-  gold_v11's move preferences (`docs/explainer-research-design.md`, results `docs/explainer-e0-report.md`).
+  gold_v11's move preferences (`docs/explainer-research-design.md`, results `docs/explainer-e0-report.md`; Fevga `docs/explainer-fevga-report.md`).
 
 Each top-level package (`ai/`, `domain/`, `game/`, `play/`, `ios/`, `server/`, `explain/`) has its own `CLAUDE.md`
 that indexes its modules and points to its reference doc(s).

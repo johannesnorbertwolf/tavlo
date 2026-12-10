@@ -30,9 +30,11 @@ from domain.board import Board  # noqa: E402
 from domain.constants import WHITE, BLACK  # noqa: E402
 from domain.move import Move  # noqa: E402
 
-DEFAULT_CONFIG = os.path.join(ROOT, "config", "config.yml")
-DEFAULT_MODEL = os.path.join(ROOT, "models", "gold_v11.pth")
-OUT_DIR = os.environ.get("EXPLAIN_OUT", os.path.join(ROOT, "training_runs", "explain_e0"))
+from explain import variant as V  # noqa: E402
+
+DEFAULT_CONFIG = os.path.join(ROOT, V.CONFIG)
+DEFAULT_MODEL = os.path.join(ROOT, V.MODEL)
+OUT_DIR = os.environ.get("EXPLAIN_OUT", os.path.join(ROOT, V.OUT_DEFAULT))
 
 DICE_OUTCOMES: List[Tuple[int, int, float]] = []
 for _i in range(1, 7):
@@ -113,12 +115,12 @@ class Engine:
 # ----------------------------------------------------------------------------- positions
 
 def to_you(i: int, you: int) -> int:
-    """Board index (1..24) -> YOUR path coordinate (your checkers run 24 -> 1)."""
-    return 25 - i if you == WHITE else i
+    """Board slot (1..24) -> YOUR point (your checkers run 24 -> 1); see explain/variant.py."""
+    return V.to_you(i, you)
 
 
 def from_you(p: int, you: int) -> int:
-    return 25 - p if you == WHITE else p
+    return V.from_you(p, you)
 
 
 @dataclass
@@ -162,13 +164,13 @@ class Pos:
         return Pos(r[0:24], r[24:48], r[48:72], r[72:96], int(r[96]), int(r[97]))
 
     def to_board(self, you: int) -> Board:
-        b = Board()
+        b = V.BoardClass()
         for p in range(24):
             i = from_you(p + 1, you)
             if self.me_n[p]:
-                b.set_point(i, you, int(self.me_n[p]), pinned=bool(self.op_pinned[p]))
+                V.set_point(b, i, you, int(self.me_n[p]), pinned=bool(self.op_pinned[p]))
             elif self.op_n[p]:
-                b.set_point(i, -you, int(self.op_n[p]), pinned=bool(self.me_pinned[p]))
+                V.set_point(b, i, -you, int(self.op_n[p]), pinned=bool(self.me_pinned[p]))
         b.borne_off = {you: self.me_off, -you: self.op_off}
         # the bear-off trays hold the borne-off checkers too (Black's slot 0, White's slot 25),
         # as on a played board -- the encoder reads the trays
@@ -181,7 +183,11 @@ class Pos:
     def pips(self) -> Tuple[int, int]:
         idx = np.arange(1, 25)
         me = int(((self.me_n + self.me_pinned) * idx).sum())
-        op = int(((self.op_n + self.op_pinned) * (25 - idx)).sum())
+        # opponent: pips = 25 - its path index; its path in your points is V.opp_path_points()
+        dist = np.zeros(24, np.int64)
+        for k, p in enumerate(V.opp_path_points()):
+            dist[p - 1] = 24 - k
+        op = int(((self.op_n + self.op_pinned) * dist).sum())
         return me, op
 
     def render(self) -> str:
@@ -203,6 +209,12 @@ class Pos:
                 s += "  | pinned under opponent on " + ",".join(pins)
             return s
         me_pip, op_pip = self.pips()
+        if V.FEVGA:
+            def fside(n):
+                return " ".join(f"{p}:{int(n[p - 1])}" for p in range(24, 0, -1) if n[p - 1])
+            return (f"YOU (path 24->1, start 24, home 1-6): {fside(self.me_n)}  off={self.me_off} pips={me_pip}\n"
+                    f"OPP (path 12->1 then 24->13, start = your 12, home 13-18): {fside(self.op_n)}  "
+                    f"off={self.op_off} pips={op_pip}")
         return (f"YOU (path 24->1, home 1-6): {side(self.me_n, self.me_pinned, True)}  "
                 f"off={self.me_off} pips={me_pip}\n"
                 f"OPP (path 1->24, home 19-24, start=your 1): {side(self.op_n, self.op_pinned, False)}  "
@@ -227,7 +239,7 @@ def move_notation(board_before: Board, move: Move, you: int) -> str:
 
 
 def board_from_state(state: list) -> Board:
-    b = Board()
+    b = V.BoardClass()
     b.n = list(state[0])
     b.color = list(state[1])
     b.pinned = [bool(x) for x in state[2]]

@@ -1762,7 +1762,20 @@ the spec side's opponent. Combined with tier 1 additively in logit. Signs pinned
 A group of three levers without its exact cell sums singles even when a measured pair is in it
 (combos are super-additive, so such an estimate is conservative).
 
-## Move explainer (on-device, house Plakoto)
+## Move explainer (on-device, house Plakoto and Fevga)
+
+**Fevga (#333).** The same pipeline runs for Fevga from its own resources
+(`ExplainerNet_fevga.bin` = fevga_gold_v4, `ExplainerVocabulary_fevga.json` with
+`"variant": "fevga"`, version `fevga-v1`, from `EXPLAIN_VARIANT=fevga explain.export_device`;
+fixtures `explain_fixtures_fevga.json`). `MoveExplainer.bundled(variant:)` loads them and the
+vocabulary's `variant` switches the rules: `ExplainPosition(board:you:fevga:)` (opponent
+starts on your 12, runs 12 → 1 then 24 → 13), `BoardProgram` Fevga branches (path order per
+side, `single`, `reach`, `locked`, Fevga zones), `ExplainPlay` Fevga snapshot/events
+(`fevgaEventNames`, 124), roll kind `"block"` (the reply traps more of your checkers behind
+a 4+ block) instead of pins, Fevga phrases in `ExplanationText`/`Hints`/`Simple`.
+`MoveExplainer.supports` = house Plakoto or Fevga, no handicap rules;
+`AnalysisService.explainer(for: config)` picks the variant's explainer (`variantExplainerProvider`);
+the drill uses it too. Parity: `ExplainParityTests` / `ExplainDecisionParityTests` run both variants.
 
 Ports the E0 research pipeline (`explain/`, `docs/explainer-research-design.md`,
 `docs/explainer-e0-report.md`) to the engine, so every flagged mistake gets the computed

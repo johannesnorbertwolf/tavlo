@@ -68,8 +68,8 @@ public final class ExplainerNet: @unchecked Sendable {
     }
 
     /// The bundled gold_v11 copy, or `nil` if the resource is missing.
-    public static func bundled() -> ExplainerNet? {
-        guard let url = ExplainResources.url("ExplainerNet", "bin"),
+    public static func bundled(variant: String = "plakoto") -> ExplainerNet? {
+        guard let url = ExplainResources.url(ExplainResources.name("ExplainerNet", variant: variant), "bin"),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? ExplainerNet(data: data)
     }
@@ -186,6 +186,12 @@ public enum ExplainerError: Error {
 
 /// The explainer's bundled resources (`ExplainResources/`).
 enum ExplainResources {
+    /// Resource base name per variant: house Plakoto keeps the plain names, others get a
+    /// suffix (`ExplainerNet_fevga.bin`, `ExplainerVocabulary_fevga.json`).
+    static func name(_ base: String, variant: String) -> String {
+        variant == "plakoto" ? base : "\(base)_\(variant)"
+    }
+
     static func url(_ name: String, _ ext: String) -> URL? {
         Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "ExplainResources")
             ?? Bundle.module.url(forResource: name, withExtension: ext)

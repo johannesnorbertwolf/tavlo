@@ -1,0 +1,469 @@
+{
+ "n_analysed": 2459,
+ "n_analysed_e0_sample": 0,
+ "vocab": {
+  "e0_rescored": [],
+  "round2": [
+   6,
+   11,
+   13,
+   23,
+   35,
+   46,
+   51,
+   55,
+   59,
+   60,
+   74,
+   88,
+   92,
+   97,
+   99,
+   103
+  ],
+  "winning_backend": {
+   "6": "claude_r2",
+   "11": "claude_r2",
+   "13": "claude_r2",
+   "23": "claude_r2",
+   "35": "claude_r2",
+   "46": "claude_r2",
+   "51": "claude_r2",
+   "55": "claude_r2",
+   "59": "claude_r2",
+   "60": "claude_r2",
+   "74": "claude_r2",
+   "88": "claude_r2",
+   "92": "claude_r2",
+   "97": "claude_r2",
+   "99": "claude_r2",
+   "103": "claude_r2"
+  }
+ },
+ "naming": {
+  "retry_accepted": [],
+  "new_accepted": [
+   97,
+   103,
+   11,
+   55,
+   88,
+   35,
+   99,
+   23,
+   6,
+   59,
+   46,
+   51,
+   60,
+   74,
+   13,
+   92
+  ],
+  "accepted_by_backend": {
+   "claude_r2": [
+    97,
+    103,
+    11,
+    55,
+    88,
+    35,
+    99,
+    23,
+    6,
+    59,
+    46,
+    51,
+    60,
+    74,
+    13,
+    92
+   ],
+   "deepseek_r2": []
+  },
+  "accepted_only_by": {
+   "claude_r2": [
+    97,
+    103,
+    11,
+    55,
+    88,
+    35,
+    99,
+    23,
+    6,
+    59,
+    46,
+    51,
+    60,
+    74,
+    13,
+    92
+   ],
+   "deepseek_r2": []
+  },
+  "e0_accepted_still_accepted_on_r2_data": [],
+  "per_unit": {
+   "claude_r2": {
+    "97": {
+     "rho_all": 0.8183870096429164,
+     "rho_regime": 0.8301571729940687,
+     "auroc_all": 0.9255102907765591,
+     "contrast_sign": 0.865,
+     "accepted": true,
+     "name": "Race lead plus start-table presence",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "103": {
+     "rho_all": 0.6511655820150782,
+     "rho_regime": 0.6467087712368935,
+     "auroc_all": 0.8899121443611085,
+     "contrast_sign": 0.965,
+     "accepted": true,
+     "name": "Trailing race, consolidated spares",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "11": {
+     "rho_all": 0.7091785861362904,
+     "rho_regime": 0.6975551894354514,
+     "auroc_all": 0.8136192431393953,
+     "contrast_sign": 0.8658008658008658,
+     "accepted": true,
+     "name": "Rear weight squared vs opp pips",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "55": {
+     "rho_all": 0.5048966000527645,
+     "rho_regime": 0.5158794149770918,
+     "auroc_all": 0.9241760891093136,
+     "contrast_sign": 0.875,
+     "accepted": true,
+     "name": "Capped start crowd times freedom ratio",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "88": {
+     "rho_all": 0.589382240994716,
+     "rho_regime": 0.6006267276171904,
+     "auroc_all": 0.8780081070361105,
+     "contrast_sign": 0.86,
+     "accepted": true,
+     "name": "Cramping opponent mobility",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "35": {
+     "rho_all": 0.889439200390654,
+     "rho_regime": 0.88827160714151,
+     "auroc_all": 0.9558218270715856,
+     "contrast_sign": 0.9476923076923077,
+     "accepted": true,
+     "name": "Opp holds my home, I reach little",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "99": {
+     "rho_all": 0.6880464329102107,
+     "rho_regime": 0.6908520268135183,
+     "auroc_all": 0.9236227538597468,
+     "contrast_sign": 0.83,
+     "accepted": true,
+     "name": "Deficit, spares, opp home, low reach",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "23": {
+     "rho_all": 0.7906216811937966,
+     "rho_regime": 0.7871277748069622,
+     "auroc_all": 0.9184074949495511,
+     "contrast_sign": 0.87,
+     "accepted": true,
+     "name": "Opponent far advanced, me bridging",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "6": {
+     "rho_all": 0.33846524821985063,
+     "rho_regime": 0.34283676361116805,
+     "auroc_all": 0.8501058170802788,
+     "contrast_sign": 0.83,
+     "accepted": true,
+     "name": "Loose opp home, my reach low",
+     "rounds": 6,
+     "accepted_in_round": 6,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "59": {
+     "rho_all": 0.8004036461693177,
+     "rho_regime": 0.803497204677458,
+     "auroc_all": 0.9160280916759306,
+     "contrast_sign": 0.9522058823529411,
+     "accepted": true,
+     "name": "Landing reach into opp home",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "46": {
+     "rho_all": 0.7156076672289914,
+     "rho_regime": 0.712053685958055,
+     "auroc_all": 0.885332506133571,
+     "contrast_sign": 0.9804878048780488,
+     "accepted": true,
+     "name": "Forward chain in opp half",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "51": {
+     "rho_all": 0.7185879167118473,
+     "rho_regime": 0.6959267595834864,
+     "auroc_all": 0.9368528577736871,
+     "contrast_sign": 0.925,
+     "accepted": true,
+     "name": "Opponent shut out of my start table",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "60": {
+     "rho_all": 0.6671349914149857,
+     "rho_regime": 0.6699876691711246,
+     "auroc_all": 0.8859810007214931,
+     "contrast_sign": 0.905,
+     "accepted": true,
+     "name": "Pip lead with opponent shut out",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "74": {
+     "rho_all": 0.47924117283199996,
+     "rho_regime": 0.47879722522698237,
+     "auroc_all": 0.8522839880874764,
+     "contrast_sign": 0.895,
+     "accepted": true,
+     "name": "Few contacts, prime kept",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "78": {
+     "rho_all": 0.36418642646371335,
+     "rho_regime": 0.3658440123830428,
+     "auroc_all": 0.887161195295877,
+     "contrast_sign": 0.585,
+     "accepted": false,
+     "name": "Few reach onto opp start table",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "12": {
+     "rho_all": 0.47226541397810956,
+     "rho_regime": 0.47988123992961096,
+     "auroc_all": 0.8481764455139619,
+     "contrast_sign": 0.925,
+     "accepted": false,
+     "name": "Pip deficit, opp home room, cramped",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "13": {
+     "rho_all": 0.3710946648412123,
+     "rho_regime": 0.37928001801460004,
+     "auroc_all": 0.8923035504811047,
+     "contrast_sign": 0.815,
+     "accepted": true,
+     "name": "Opp wall, my mid-rear empty",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "52": {
+     "rho_all": 0.4849004768194461,
+     "rho_regime": 0.4713035137840706,
+     "auroc_all": 0.7857645782155067,
+     "contrast_sign": 0.33076923076923076,
+     "accepted": false,
+     "name": "Opponent cannot move",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "92": {
+     "rho_all": 0.7995753975481835,
+     "rho_regime": 0.7835999338281785,
+     "auroc_all": 0.9719608670256179,
+     "contrast_sign": 0.805,
+     "accepted": true,
+     "name": "Opp start-table reach, my checkers out",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "86": {
+     "rho_all": 0.3210727029598222,
+     "rho_regime": 0.32392178742232713,
+     "auroc_all": 0.9124155981718323,
+     "contrast_sign": 0.5408163265306123,
+     "accepted": false,
+     "name": "Opp start held, chain open of me",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    }
+   },
+   "deepseek_r2": {}
+  },
+  "calls": {
+   "claude_r2": 64,
+   "deepseek_r2": 0
+  },
+  "deepseek_cost_usd_upper_bound": 0
+ },
+ "A2": {
+  "top20_units_rho_ge_0.7": 0,
+  "units21_40_rho_ge_0.7": 8,
+  "top20_accepted": 0,
+  "units21_40_accepted": 16
+ },
+ "A1": {
+  "all": 0.47010980073200487,
+  "e0_sample": NaN,
+  "target": 0.65
+ },
+ "A5_mechanical": {
+  "trivial_linear_within_70_130": 0.1752745018300122,
+  "ours_top3_units_within_70_130": 0.38470923139487595
+ },
+ "packets_all_mistakes": {
+  "e0_vocab": {
+   "n": 2459,
+   "mean_unnamed_share": 1.0,
+   "median_unnamed_share": 1.0,
+   "with_named_reason": 0.0,
+   "named_reasons_mean": 0.0,
+   "named_sufficiency_median": 0.0,
+   "named_within_70_130": 0.0,
+   "named_share_of_attr_median": 0.0
+  },
+  "r2_vocab": {
+   "n": 2459,
+   "mean_unnamed_share": 0.5400928842562575,
+   "median_unnamed_share": 0.5608576769968862,
+   "with_named_reason": 0.9178527856852379,
+   "named_reasons_mean": 2.0923139487596583,
+   "named_sufficiency_median": 0.3898109495639801,
+   "named_within_70_130": 0.15128100854005694,
+   "named_share_of_attr_median": 0.40788623690605164
+  }
+ },
+ "A3": {
+  "e0_decisions": {
+   "n": 0,
+   "value": null,
+   "top_event_stable": null
+  },
+  "new_decisions": {
+   "n": 60,
+   "value": 1.0,
+   "top_event_stable": 0.7666666666666667
+  }
+ },
+ "narration": {
+  "template_claims_ok": 1.0,
+  "claude_r2": {
+   "claim_pass_first": 0.9916666666666667,
+   "claim_pass_after_regen": 1.0,
+   "packets_ok_final": 30,
+   "n": 30,
+   "fell_back": 0
+  }
+ },
+ "packets_30": {
+  "with_named_reason": 27,
+  "named_reasons_mean": 2.1666666666666665,
+  "named_sufficiency_median": 0.4089343845844269,
+  "unnamed_pp_median_abs": 1.35
+ },
+ "judge_hard": {
+  "template": {
+   "rate": 0.8,
+   "n": 30
+  },
+  "trivial": {
+   "rate": 0.5333333333333333,
+   "n": 30
+  },
+  "claude_r2": {
+   "rate": 0.5666666666666667,
+   "n": 30
+  }
+ },
+ "naming_summary_r2": {
+  "claude_r2": {
+   "units": 20,
+   "calls": 64,
+   "hypotheses": 192,
+   "program_errors": 1,
+   "parse_failures": 0,
+   "tokens_in_est": 313059,
+   "tokens_out_est": 30593
+  },
+  "deepseek_r2": {
+   "units": 0,
+   "calls": 0,
+   "hypotheses": 0,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 0,
+   "tokens_out_est": 0
+  }
+ },
+ "variant": "fevga"
+}
