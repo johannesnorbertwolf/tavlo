@@ -809,15 +809,21 @@ The **drill** board (`DrillCard.board`) shows, over the live
   compares it (and it isn't identical to the best); "Best move" blue in the solution. The
   gap line under the solution is measured against the compared move: "−x win chance vs your
   try" / "−x points vs your try" after an attempt, "… vs your move" otherwise.
-- **Correct attempt → auto-advance.** A graded-correct attempt (`gap ≤ max(0.01, 3 % of
+- **Correct attempt → the card stays (#346).** A graded-correct attempt (`gap ≤ max(0.01, 3 % of
   best)` — "Excellent — that's the best move!" / "Great — very close to optimal.") stays held
-  on the board, sets `DrillModel.celebrating` and shows a "Well done ✓" capsule
-  (`DrillTint.correct`, `onAccent` text, spring scale-in) over the board; the action row
-  keeps its height with a hidden button. After `celebrationSeconds` (1.2 s) the model calls
-  `advance()` itself (next blunder or the summary; counts as solved). With VoiceOver running
-  it posts an `AccessibilityNotification.Announcement` ("Well done ✓" + the message) and
-  advances when `announcementDidFinishNotification` fires (capped at 6 s). Close/wrong keep
-  Try again / Show solution.
+  on the board, counts as solved, and shows a "Well done ✓" capsule (`DrillTint.correct`,
+  spring scale-in) over the board for `celebrationSeconds` (1.2 s; with VoiceOver it posts an
+  `AccessibilityNotification.Announcement` and clears when
+  `announcementDidFinishNotification` fires, capped at 6 s). **Nothing advances by itself**:
+  the action row shows **Next →** (`advance()`; the last card goes to the summary) and the
+  card explains the solution — "Why this beats the move you played" (the opponent's card:
+  "…the move played") + the plain reason and "More detail ›", open at once on every layout.
+  The explanation is always the **game move's** (`explainedMove == eval.playedMove`): when a
+  close/wrong attempt had replaced it, `applyFeedback` re-explains the game move on solving.
+  Variants/positions without an explanation (no explainer bundled, standard Plakoto, Portes)
+  show just the verdict, the move rows and Next. On compact layouts a solved card puts the
+  controls above the explanation so Next stays in view. Close/wrong keep Try again / Show
+  solution. DEBUG `-screenshotDrill -screenshotDrillSolved` shows the last card solved.
 
 ## GameReviewView.swift (#62 post-game review; reworked around your moves in #233)
 

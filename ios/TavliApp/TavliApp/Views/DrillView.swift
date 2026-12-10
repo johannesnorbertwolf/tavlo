@@ -279,10 +279,11 @@ final class DrillModel: ObservableObject {
     @Published private(set) var awaitingRetry = false
     /// Whether the current card has been solved (a correct attempt was made).
     @Published private(set) var solvedThisCard = false
-    /// A correct attempt is being confirmed ("Well done ✓"); the drill advances by itself
-    /// when it ends (#232).
+    /// A correct attempt is being confirmed ("Well done ✓") over the board for a moment
+    /// (#232). #346: the drill no longer moves on by itself — the card stays, explains,
+    /// and waits for Next.
     @Published private(set) var celebrating = false
-    /// The pending auto-advance after a correct attempt.
+    /// Ends the brief confirmation.
     private var advanceTask: Task<Void, Never>?
 
     // ── Move explainer (#327 house Plakoto, #333 Fevga) ───────────────────────
@@ -390,6 +391,9 @@ final class DrillModel: ObservableObject {
         // optionally on its solution.
         if ScreenshotScenes.isDrill { loadCard(blunders.count - 1) }
         if ScreenshotScenes.drillSolution { revealSolution() }
+        if ScreenshotScenes.drillSolved, let b = current {
+            applyFeedback(attempt: b.bestMove, score: b.bestScore, best: b.bestScore)
+        }
         #endif
     }
 
@@ -503,14 +507,21 @@ final class DrillModel: ObservableObject {
         let correctThreshold = max(correctFloor, Double(best) * correctRelative)
         let closeThreshold = max(closeFloor, Double(best) * closeRelative)
         if gap <= correctThreshold {
-            // Solved: leave the move on the board (#114), confirm briefly, then move on by
-            // itself (#232) — no Next button for a solved card.
+            // Solved: leave the move on the board (#114), confirm briefly, and stay on the
+            // card (#346): it explains the solution against the game move; Next moves on.
             awaitingRetry = false
             if !solvedThisCard { solvedThisCard = true; solvedCount += 1 }
             let message = gap < 0.001 ? String(localized: "Excellent — that's the best move!")
                                       : String(localized: "Great — very close to optimal.")
             feedback = .correct(message)
-            celebrateThenAdvance(announcing: message)
+            celebrate(announcing: message)
+            // #346: the "why" contrasts the solution with the move played in the game.
+            // A close/wrong attempt before this may have replaced it with its own.
+            if let b = current, explainedMove != b.playedMove {
+                explanation = nil
+                explainedMove = nil
+                explain(b.playedMove, gapPP: Double(b.bestScore - b.playedScore) * 100)
+            }
         } else if gap <= closeThreshold {
             awaitingRetry = true
             feedback = .close(String(localized: "Close — there's a better move. Try again."))
@@ -545,15 +556,15 @@ final class DrillModel: ObservableObject {
         showingSolution = true
     }
 
-    /// How long the "Well done ✓" confirmation stays before the drill moves on (#232).
+    /// How long the "Well done ✓" confirmation stays over the board (#232).
     static let celebrationSeconds: Double = 1.2
     /// With VoiceOver on, the longest we wait for the announcement to finish.
     private static let voiceOverCelebrationCap: Double = 6
 
-    /// Show the "Well done ✓" confirmation (`celebrating`), announce it to VoiceOver, then
-    /// advance to the next blunder (or the summary). With VoiceOver running it waits for
-    /// the announcement to finish (capped) instead of the fixed ~1 s.
-    private func celebrateThenAdvance(announcing message: String) {
+    /// Show the "Well done ✓" confirmation (`celebrating`) and announce it to VoiceOver;
+    /// it clears itself after a moment (with VoiceOver, once the announcement is read).
+    /// The card stays until the player taps Next (#346).
+    private func celebrate(announcing message: String) {
         celebrating = true
         let card = index
         let announcement = String(localized: "Well done ✓") + " " + message
@@ -568,8 +579,8 @@ final class DrillModel: ObservableObject {
             } else {
                 try? await Task.sleep(nanoseconds: UInt64(Self.celebrationSeconds * 1_000_000_000))
             }
-            guard !Task.isCancelled, let self, self.index == card, self.celebrating else { return }
-            self.advance()
+            guard !Task.isCancelled, let self, self.index == card else { return }
+            self.celebrating = false
         }
     }
 
@@ -665,9 +676,10 @@ private struct DrillCard: View {
                                 .font(.callout).foregroundStyle(ChromeKit.inkDim(0.7))
                             feedbackLine
                             movesPanel
+                            if solved { controls(alignment: .leading) }
                             explainPanel(compact: true)
                             Spacer(minLength: 0)
-                            controls(alignment: .leading)
+                            if !solved { controls(alignment: .leading) }
                         }
                         .padding(.vertical, 8)
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -687,8 +699,10 @@ private struct DrillCard: View {
                         VStack(spacing: 10) {
                             feedbackLine
                             movesPanel
+                            // #346: a solved card's Next stays in view above the long "why".
+                            if solved { controls(alignment: .center) }
                             explainPanel(compact: true)
-                            controls(alignment: .center)
+                            if !solved { controls(alignment: .center) }
                         }
                         .padding(.horizontal, 12)
                     }
@@ -829,7 +843,8 @@ private struct DrillCard: View {
     /// before the solution your latest attempt (else the game move), after it the move
     /// the solution compares (the same).
     private var currentExplanation: ExplanationPacket? {
-        guard let explanation, explainedMove == comparedMove else { return nil }
+        // #346: a solved card explains the solution against the move played in the game.
+        guard let explanation, explainedMove == (solved ? eval.playedMove : comparedMove) else { return nil }
         return explanation
     }
 
@@ -841,15 +856,18 @@ private struct DrillCard: View {
     /// Nothing at all for games the explainer does not cover (other variants).
     @ViewBuilder
     private func explainPanel(compact: Bool) -> some View {
-        if explaining && currentExplanation == nil && !solved && !celebrating {
+        if explaining && currentExplanation == nil {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("Looking at this move…").font(.caption).foregroundStyle(ChromeKit.inkDim(0.6))
             }
-        } else if let x = currentExplanation, !celebrating {
-            if showingSolution {
+        } else if let x = currentExplanation {
+            if solved {
+                // #346: the point of a solved card — open at once, also on a phone.
+                solvedWhyPanel(x)
+            } else if showingSolution {
                 whyPanel(x, compact: compact)
-            } else if !solved {
+            } else {
                 hintPanel(x)
             }
         }
@@ -886,6 +904,17 @@ private struct DrillCard: View {
                     }
                 }
             }
+        }
+    }
+
+    /// #346: the solved card's reason — the solution set against the move played in the game.
+    @ViewBuilder
+    private func solvedWhyPanel(_ x: ExplanationPacket) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            (moverName == nil ? Text("Why this beats the move you played")
+                              : Text("Why this beats the move played"))
+                .font(.caption.bold()).foregroundStyle(ChromeKit.inkDim(0.6))
+            whyPanel(x, compact: false)
         }
     }
 
@@ -1054,15 +1083,9 @@ private struct DrillCard: View {
     @ViewBuilder
     private var cardActions: some View {
         HStack(spacing: 16) {
-            if celebrating || solved {
-                // Solved (#232): the drill moves on by itself after "Well done ✓" — an
-                // invisible button keeps the row's height so nothing jumps meanwhile.
-                Button("Next →", action: {})
-                    .buttonStyle(DrillButton(tint: ChromeTheme.doneTint))
-                    .hidden()
-                    .accessibilityHidden(true)
-            } else if showingSolution {
-                // Nothing more to do on this card — keep the result on the board (#114).
+            if solved || showingSolution {
+                // Solved (#346) or the solution shown: the result stays on the board and
+                // the player moves on with Next.
                 Button("Next →", action: onAdvance)
                     .buttonStyle(DrillButton(tint: ChromeTheme.doneTint))
             } else if awaitingRetry {
