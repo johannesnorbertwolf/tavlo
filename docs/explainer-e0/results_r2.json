@@ -1,0 +1,961 @@
+{
+ "n_analysed": 4588,
+ "n_analysed_e0_sample": 1515,
+ "vocab": {
+  "e0_rescored": [
+   12,
+   23,
+   25,
+   27,
+   31,
+   34,
+   85,
+   102,
+   108
+  ],
+  "round2": [
+   12,
+   19,
+   20,
+   23,
+   25,
+   27,
+   28,
+   31,
+   34,
+   37,
+   53,
+   55,
+   75,
+   84,
+   85,
+   86,
+   95,
+   102,
+   106,
+   108,
+   116,
+   120
+  ],
+  "winning_backend": {
+   "12": "e0_deepseek",
+   "19": "claude_r2",
+   "20": "claude_r2",
+   "23": "e0_claude",
+   "25": "e0_deepseek",
+   "27": "e0_deepseek",
+   "28": "deepseek_r2",
+   "31": "e0_claude",
+   "34": "e0_claude",
+   "37": "claude_r2",
+   "53": "deepseek_r2",
+   "55": "deepseek_r2",
+   "75": "deepseek_r2",
+   "84": "claude_r2",
+   "85": "claude_r2",
+   "86": "claude_r2",
+   "95": "claude_r2",
+   "102": "e0_claude",
+   "106": "claude_r2",
+   "108": "e0_claude",
+   "116": "claude_r2",
+   "120": "deepseek_r2"
+  }
+ },
+ "naming": {
+  "retry_accepted": [
+   106,
+   95,
+   84,
+   53,
+   116,
+   19,
+   85,
+   86,
+   20
+  ],
+  "new_accepted": [
+   28,
+   75,
+   37,
+   55,
+   120
+  ],
+  "accepted_by_backend": {
+   "claude_r2": [
+    106,
+    95,
+    84,
+    116,
+    19,
+    85,
+    86,
+    20,
+    37,
+    120
+   ],
+   "deepseek_r2": [
+    106,
+    53,
+    19,
+    86,
+    20,
+    28,
+    75,
+    55,
+    120
+   ]
+  },
+  "accepted_only_by": {
+   "claude_r2": [
+    95,
+    84,
+    116,
+    85,
+    37
+   ],
+   "deepseek_r2": [
+    53,
+    28,
+    75,
+    55
+   ]
+  },
+  "e0_accepted_still_accepted_on_r2_data": [
+   12,
+   23,
+   25,
+   27,
+   31,
+   34,
+   102,
+   108
+  ],
+  "per_unit": {
+   "claude_r2": {
+    "106": {
+     "rho_all": 0.7078215238818042,
+     "rho_regime": 0.5993560577075105,
+     "auroc_all": 0.8568505931295547,
+     "contrast_sign": 0.9907000774993542,
+     "accepted": true,
+     "name": "Pinned, exposed and stripped",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "95": {
+     "rho_all": 0.7820683417086568,
+     "rho_regime": 0.6551525940371028,
+     "auroc_all": 0.8561012099337697,
+     "contrast_sign": 0.8531645569620253,
+     "accepted": true,
+     "name": "Opponent smothered, your bear-off running",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "84": {
+     "rho_all": 0.6743097047829892,
+     "rho_regime": 0.5850434649956295,
+     "auroc_all": 0.8854730436211619,
+     "contrast_sign": 0.9160966712266302,
+     "accepted": true,
+     "name": "Trapped deep vs free attackers",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "53": {
+     "rho_all": 0.6005224093608232,
+     "rho_regime": 0.6533146824258459,
+     "auroc_all": 0.8351198078785154,
+     "contrast_sign": 0.9828571428571429,
+     "accepted": false,
+     "name": "Pinning rolls on 10-12 blots",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "118": {
+     "rho_all": 0.5272443891802489,
+     "rho_regime": 0.50831960536515,
+     "auroc_all": 0.7576944933846925,
+     "contrast_sign": 0.7702325581395348,
+     "accepted": false,
+     "name": "Depth-weighted pin deficit",
+     "rounds": 4,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "124": {
+     "rho_all": 0.5719451985702395,
+     "rho_regime": 0.6478871017933465,
+     "auroc_all": 0.8864809371727571,
+     "contrast_sign": 0.7536882617062219,
+     "accepted": false,
+     "name": "Broken back anchor under pin",
+     "rounds": 4,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "112": {
+     "rho_all": 0.19724605072178472,
+     "rho_regime": 0.29405210125966835,
+     "auroc_all": 0.6110875705938272,
+     "contrast_sign": 0.8471760797342193,
+     "accepted": false,
+     "name": "Immobile spares, exposed rear",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "116": {
+     "rho_all": 0.6670503035526983,
+     "rho_regime": 0.5393693765979967,
+     "auroc_all": 0.9129639489675835,
+     "contrast_sign": 0.847469220246238,
+     "accepted": true,
+     "name": "Last stragglers held prisoner",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "19": {
+     "rho_all": 0.659219715273904,
+     "rho_regime": 0.6296947716080897,
+     "auroc_all": 0.9221878482262115,
+     "contrast_sign": 0.8978540772532189,
+     "accepted": true,
+     "name": "Gated home-pin mass with tempo",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    "85": {
+     "rho_all": 0.19004630660255156,
+     "rho_regime": 0.2872817568785658,
+     "auroc_all": 0.8280331320949254,
+     "contrast_sign": 0.8935281837160751,
+     "accepted": true,
+     "name": "Deep pin with loose outfield",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "86": {
+     "rho_all": 0.5589620061028525,
+     "rho_regime": 0.6640254506550268,
+     "auroc_all": 0.9223139371272853,
+     "contrast_sign": 0.867879746835443,
+     "accepted": true,
+     "name": "Stacks jammed under your wall",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "20": {
+     "rho_all": 0.48170829790436187,
+     "rho_regime": 0.5127044937990975,
+     "auroc_all": 0.8820480417180226,
+     "contrast_sign": 0.8580357142857142,
+     "accepted": true,
+     "name": "High pins keep timing",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "8": {
+     "rho_all": 0.3056852808648604,
+     "rho_regime": 0.291356600669934,
+     "auroc_all": 0.7323189356255345,
+     "contrast_sign": 0.2547597461468722,
+     "accepted": false,
+     "name": "Mutual pin standoff",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "28": {
+     "rho_all": 0.4800638531809809,
+     "rho_regime": 0.3469167448455082,
+     "auroc_all": 0.8110257521801931,
+     "contrast_sign": 0.8568527918781725,
+     "accepted": false,
+     "name": "Your structure loosened",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "48": {
+     "rho_all": 0.2992754989714565,
+     "rho_regime": 0.32691713115351034,
+     "auroc_all": 0.7149126361733409,
+     "contrast_sign": 0.8533487297921478,
+     "accepted": false,
+     "name": "Keep the last home pin",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "75": {
+     "rho_all": 0.4474171233535801,
+     "rho_regime": 0.42515440261401855,
+     "auroc_all": 0.8250616992702697,
+     "contrast_sign": 0.8211041229909154,
+     "accepted": false,
+     "name": "Held points given up",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "10": {
+     "rho_all": 0.4528591306379801,
+     "rho_regime": 0.4439628831526403,
+     "auroc_all": 0.8485448101228027,
+     "contrast_sign": 0.5678210678210678,
+     "accepted": false,
+     "name": "Trapped men with playable rolls",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "37": {
+     "rho_all": 0.581795238475977,
+     "rho_regime": 0.530907050535648,
+     "auroc_all": 0.8937160644985883,
+     "contrast_sign": 0.8415841584158416,
+     "accepted": true,
+     "name": "Deep pin stack times pin count",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "17": {
+     "rho_all": 0.32399510103737134,
+     "rho_regime": 0.4119472982757278,
+     "auroc_all": 0.7317174011863841,
+     "contrast_sign": 0.35683453237410073,
+     "accepted": false,
+     "name": "Opponent stacked home, no blots",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "76": {
+     "rho_all": 0.36184888659355385,
+     "rho_regime": 0.429557055632688,
+     "auroc_all": 0.779386074374111,
+     "contrast_sign": 0.1404549950544016,
+     "accepted": false,
+     "name": "Pinned but no exposure",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "115": {
+     "rho_all": 0.1623551590779593,
+     "rho_regime": 0.11375724758804737,
+     "auroc_all": 0.5975933630925092,
+     "contrast_sign": 0.02280701754385965,
+     "accepted": false,
+     "name": "Split back checkers in opponent home",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "45": {
+     "rho_all": 0.34721414406008894,
+     "rho_regime": 0.33486794183147806,
+     "auroc_all": 0.8547531027001896,
+     "contrast_sign": 0.1867007672634271,
+     "accepted": false,
+     "name": "Trapped while enemy stragglers roam",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "54": {
+     "rho_all": 0.3838528200238314,
+     "rho_regime": 0.2945536418040387,
+     "auroc_all": 0.7841291759166663,
+     "contrast_sign": 0.7106549364613881,
+     "accepted": false,
+     "name": "Deep pins kept, outfield pins cashed",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "13": {
+     "rho_all": 0.20427747937129445,
+     "rho_regime": 0.13547333452556637,
+     "auroc_all": 0.5847301360130617,
+     "contrast_sign": 0.8785185185185185,
+     "accepted": false,
+     "name": "Exposed blots near own start",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "44": {
+     "rho_all": 0.5721335394871725,
+     "rho_regime": 0.5936870139100827,
+     "auroc_all": 0.8684641500123252,
+     "contrast_sign": 0.4027879677182685,
+     "accepted": false,
+     "name": "Trapped deep, freed enemy runner home",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "9": {
+     "rho_all": 0.6298759560616699,
+     "rho_regime": 0.6970961395343902,
+     "auroc_all": 0.7243695331560106,
+     "contrast_sign": 0.30116959064327486,
+     "accepted": false,
+     "name": "Lost race without counter-pins",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "14": {
+     "rho_all": 0.3832370983337693,
+     "rho_regime": 0.45611371170044085,
+     "auroc_all": 0.9216555396246876,
+     "contrast_sign": 0.5982142857142857,
+     "accepted": false,
+     "name": "Safe race lead with pins",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "55": {
+     "rho_all": 0.3163584654661352,
+     "rho_regime": 0.5462292506490134,
+     "auroc_all": 0.8279283310237604,
+     "contrast_sign": 0.7639405204460966,
+     "accepted": false,
+     "name": "Counter-pins while you are trapped",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "71": {
+     "rho_all": 0.8117015358009946,
+     "rho_regime": 0.838286404030208,
+     "auroc_all": 0.9579898456558639,
+     "contrast_sign": 0.7001114827201784,
+     "accepted": false,
+     "name": "Trapped deep, no counter-pins on stragglers",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "111": {
+     "rho_all": 0.30072402334433435,
+     "rho_regime": 0.3508118022780539,
+     "auroc_all": 0.8872794388294386,
+     "contrast_sign": 0.7486136783733827,
+     "accepted": false,
+     "name": "Mutual pins near your start",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "89": {
+     "rho_all": 0.17294726646021708,
+     "rho_regime": 0.27606061030778917,
+     "auroc_all": 0.7691607879763708,
+     "contrast_sign": 0.8958333333333334,
+     "accepted": false,
+     "name": "Pin grip plus loose back blots",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "120": {
+     "rho_all": 0.2650766083204489,
+     "rho_regime": 0.6614359403224839,
+     "auroc_all": 0.8064550453977963,
+     "contrast_sign": 1.0,
+     "accepted": true,
+     "name": "Start pin-trap risk",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    }
+   },
+   "deepseek_r2": {
+    "106": {
+     "rho_all": 0.6535561046569426,
+     "rho_regime": 0.5402169496353463,
+     "auroc_all": 0.8514439433947016,
+     "contrast_sign": 0.9651252906225781,
+     "accepted": true,
+     "name": "Opponent home pin grip plus shot exposure",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "53": {
+     "rho_all": 0.6221918587524129,
+     "rho_regime": 0.6596123967419557,
+     "auroc_all": 0.8613510543226327,
+     "contrast_sign": 0.9698412698412698,
+     "accepted": true,
+     "name": "Early slot exposure with back checkers",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "118": {
+     "rho_all": 0.5081228602533429,
+     "rho_regime": 0.6634315473583592,
+     "auroc_all": 0.7283532681019566,
+     "contrast_sign": 0.12031007751937985,
+     "accepted": false,
+     "name": "Opponent pin net pressure",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "124": {
+     "rho_all": 0.6536869465944696,
+     "rho_regime": 0.6812318423417115,
+     "auroc_all": 0.9223259476148309,
+     "contrast_sign": 0.6889031430404106,
+     "accepted": false,
+     "name": "Enemy home holds against stranded blots",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "112": {
+     "rho_all": 0.36892041507743345,
+     "rho_regime": 0.5503241966514395,
+     "auroc_all": 0.7246250098358263,
+     "contrast_sign": 0.8056478405315615,
+     "accepted": false,
+     "name": "Outer-block pin trap",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "19": {
+     "rho_all": 0.5626213891193689,
+     "rho_regime": 0.5274831067961168,
+     "auroc_all": 0.8932929512218234,
+     "contrast_sign": 0.8454935622317596,
+     "accepted": true,
+     "name": "Home-held points ahead of opponent rear plus pin count",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B",
+      "C"
+     ]
+    },
+    "85": {
+     "rho_all": 0.17256952770486186,
+     "rho_regime": 0.2503454379787661,
+     "auroc_all": 0.7942561436185746,
+     "contrast_sign": 0.36116910229645094,
+     "accepted": false,
+     "name": "Opponent mid-board pin wall",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "86": {
+     "rho_all": 0.5084263215740146,
+     "rho_regime": 0.5616753947799379,
+     "auroc_all": 0.8800734357095286,
+     "contrast_sign": 0.8433544303797469,
+     "accepted": true,
+     "name": "Advanced outer wall plus safe home",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "20": {
+     "rho_all": 0.4738455658667541,
+     "rho_regime": 0.4840951678909474,
+     "auroc_all": 0.8759345267890173,
+     "contrast_sign": 0.8464285714285714,
+     "accepted": true,
+     "name": "Safe pin grip with no blots",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "8": {
+     "rho_all": 0.25756348157333925,
+     "rho_regime": 0.26575616780199657,
+     "auroc_all": 0.6929342079475624,
+     "contrast_sign": 0.20308250226654578,
+     "accepted": false,
+     "name": "Opponent pins with support behind",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "28": {
+     "rho_all": 0.616826774026927,
+     "rho_regime": 0.6351285773521841,
+     "auroc_all": 0.8985611890681057,
+     "contrast_sign": 0.8568527918781725,
+     "accepted": true,
+     "name": "Opponent pin/point advantage",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    "48": {
+     "rho_all": 0.38198091073257245,
+     "rho_regime": 0.4171022696485832,
+     "auroc_all": 0.6258673182462567,
+     "contrast_sign": 0.3233256351039261,
+     "accepted": false,
+     "name": "Gated net pinning mass",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "75": {
+     "rho_all": 0.5132569056320644,
+     "rho_regime": 0.4921481178288737,
+     "auroc_all": 0.8779304977750868,
+     "contrast_sign": 0.883298392732355,
+     "accepted": true,
+     "name": "Loss of your pin-held blockade",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "10": {
+     "rho_all": 0.2592950892472532,
+     "rho_regime": 0.4742009883708283,
+     "auroc_all": 0.691267503143869,
+     "contrast_sign": 0.487012987012987,
+     "accepted": false,
+     "name": "Outer-board mutual pin battle",
+     "rounds": 2,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "37": {
+     "rho_all": 0.5138596352141838,
+     "rho_regime": 0.5944284929230376,
+     "auroc_all": 0.6461804082566133,
+     "contrast_sign": 0.5326732673267327,
+     "accepted": false,
+     "name": "Gated pin mass near opponent start",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "17": {
+     "rho_all": 0.3856541824495959,
+     "rho_regime": 0.467084693381893,
+     "auroc_all": 0.8363547772398404,
+     "contrast_sign": 0.39280575539568346,
+     "accepted": false,
+     "name": "opponent advanced, clear home",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "76": {
+     "rho_all": 0.46037721401554754,
+     "rho_regime": 0.5649120849075118,
+     "auroc_all": 0.8810937767665753,
+     "contrast_sign": 0.19683481701285854,
+     "accepted": false,
+     "name": "Opponent advanced pin wall",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "115": {
+     "rho_all": 0.34674381957675304,
+     "rho_regime": 0.2755051268575171,
+     "auroc_all": 0.7236677112449819,
+     "contrast_sign": 0.2535087719298246,
+     "accepted": false,
+     "name": "Blots while opponent bears off",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "45": {
+     "rho_all": 0.36668908646704174,
+     "rho_regime": 0.4251458553845091,
+     "auroc_all": 0.8471310517486139,
+     "contrast_sign": 0.45012787723785164,
+     "accepted": false,
+     "name": "Mutual pin race product",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "54": {
+     "rho_all": 0.33165120921328783,
+     "rho_regime": 0.23712129096243773,
+     "auroc_all": 0.7459389476186324,
+     "contrast_sign": 0.7605083088954057,
+     "accepted": false,
+     "name": "Mobility squeeze with home pins",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "13": {
+     "rho_all": 0.5559897745642566,
+     "rho_regime": 0.580037150572131,
+     "auroc_all": 0.6620961537309615,
+     "contrast_sign": 0.028888888888888888,
+     "accepted": false,
+     "name": "Opponent race lead with your pips high",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "44": {
+     "rho_all": 0.6139511940182572,
+     "rho_regime": 0.6922493062415906,
+     "auroc_all": 0.8883513942279355,
+     "contrast_sign": 0.16801173881144535,
+     "accepted": false,
+     "name": "Pinned deep with home checkers",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "9": {
+     "rho_all": 0.6459987908426154,
+     "rho_regime": 0.7137011885996204,
+     "auroc_all": 0.7302336023683262,
+     "contrast_sign": 0.30116959064327486,
+     "accepted": false,
+     "name": "Home checkers with opponent near finish",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "14": {
+     "rho_all": 0.34467070086666807,
+     "rho_regime": 0.3255650815154491,
+     "auroc_all": 0.8733610161654811,
+     "contrast_sign": 0.7107142857142857,
+     "accepted": false,
+     "name": "Opponent immobility and bear-off progress",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "55": {
+     "rho_all": 0.4968853451727841,
+     "rho_regime": 0.6040041230979305,
+     "auroc_all": 0.8939838201971052,
+     "contrast_sign": 0.8029739776951673,
+     "accepted": true,
+     "name": "Cut-off pins behind opponent block",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "71": {
+     "rho_all": 0.5178298283983804,
+     "rho_regime": 0.5831508427913478,
+     "auroc_all": 0.6711154510370356,
+     "contrast_sign": 0.1794871794871795,
+     "accepted": false,
+     "name": "Pinned back checkers plus counter-pins",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "111": {
+     "rho_all": 0.2449852915687894,
+     "rho_regime": 0.3442156806208062,
+     "auroc_all": 0.784820494732025,
+     "contrast_sign": 0.13863216266173753,
+     "accepted": false,
+     "name": "Rear pinning wall with contained checkers",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "89": {
+     "rho_all": 0.17685362621669862,
+     "rho_regime": 0.2809128772840591,
+     "auroc_all": 0.7404753979846763,
+     "contrast_sign": 0.18055555555555555,
+     "accepted": false,
+     "name": "Your 7-9 outer pin wall",
+     "rounds": 1,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "120": {
+     "rho_all": 0.5343660296683161,
+     "rho_regime": 0.6773945465741911,
+     "auroc_all": 0.8065555603921846,
+     "contrast_sign": 1.0,
+     "accepted": true,
+     "name": "Last start checker direct pin",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   }
+  },
+  "calls": {
+   "claude_r2": 90,
+   "deepseek_r2": 106
+  },
+  "deepseek_cost_usd_upper_bound": 9.804166591999996
+ },
+ "A2": {
+  "top20_units_rho_ge_0.7": 10,
+  "units21_40_rho_ge_0.7": 2,
+  "top20_accepted": 17,
+  "units21_40_accepted": 5
+ },
+ "A1": {
+  "all": 0.6423278116826504,
+  "e0_sample": 0.6290429042904291,
+  "target": 0.65
+ },
+ "packets_all_mistakes": {
+  "e0_vocab": {
+   "n": 4588,
+   "mean_unnamed_share": 0.7946956646453767,
+   "median_unnamed_share": 0.850473854759917,
+   "with_named_reason": 0.6636878814298169,
+   "named_reasons_mean": 1.0209241499564081,
+   "named_sufficiency_median": 0.0483885295689106,
+   "named_within_70_130": 0.07497820401046207,
+   "named_share_of_attr_median": 0.0031468161614611745
+  },
+  "r2_vocab": {
+   "n": 4588,
+   "mean_unnamed_share": 0.5267096579396544,
+   "median_unnamed_share": 0.5256914797282797,
+   "with_named_reason": 0.9193548387096774,
+   "named_reasons_mean": 2.2323452484742807,
+   "named_sufficiency_median": 0.3934139460325241,
+   "named_within_70_130": 0.1676111595466434,
+   "named_share_of_attr_median": 0.3815336376428604
+  }
+ },
+ "A3": {
+  "e0_decisions": {
+   "n": 60,
+   "value": 0.9833333333333333,
+   "top_event_stable": 0.7333333333333333
+  },
+  "new_decisions": {
+   "n": 60,
+   "value": 1.0,
+   "top_event_stable": 0.7333333333333333
+  }
+ },
+ "narration": {
+  "template_claims_ok": 1.0,
+  "claude_r2": {
+   "claim_pass_first": 0.984251968503937,
+   "claim_pass_after_regen": 1.0,
+   "packets_ok_final": 30,
+   "n": 30,
+   "fell_back": 0
+  }
+ },
+ "packets_30": {
+  "with_named_reason": 28,
+  "named_reasons_mean": 2.3333333333333335,
+  "named_sufficiency_median": 0.495815634727478,
+  "unnamed_pp_median_abs": 2.05
+ },
+ "judge_hard": {
+  "template": {
+   "rate": 0.9,
+   "n": 30
+  },
+  "trivial": {
+   "rate": 0.7666666666666667,
+   "n": 30
+  },
+  "claude_r2": {
+   "rate": 0.9666666666666667,
+   "n": 30
+  },
+  "e0_claude": {
+   "rate": 0.8666666666666667,
+   "n": 30
+  }
+ },
+ "naming_summary_r2": {
+  "claude_r2": {
+   "units": 32,
+   "calls": 90,
+   "hypotheses": 270,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 555865,
+   "tokens_out_est": 66212
+  },
+  "deepseek_r2": {
+   "units": 29,
+   "calls": 106,
+   "hypotheses": 312,
+   "program_errors": 0,
+   "parse_failures": 7,
+   "tokens_in_est": 959014,
+   "tokens_out_est": 2232678
+  }
+ }
+}

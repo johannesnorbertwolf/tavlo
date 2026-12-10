@@ -48,6 +48,7 @@ enum ProgramValue {
 final class ProgramContext {
     let pos: ExplainPosition
     private var reachCache: [String: [[Bool]]] = [:]   // side -> 36 rolls × 24 points
+    private var playableCache: [String: [[Bool]]] = [:]   // side -> 6 dice × 24 points
 
     init(_ pos: ExplainPosition) { self.pos = pos }
 
@@ -76,6 +77,34 @@ final class ProgramContext {
     func openFor(_ s: String) throws -> [Float] {
         let (on, _, opin, _) = try side(Self.other(s))
         return (0..<24).map { (on[$0] >= 2 || (on[$0] == 1 && opin[$0] > 0)) ? 0 : 1 }
+    }
+
+    /// Every checker of side `s` is in its home board (none trapped).
+    func allHome(_ s: String) throws -> Bool {
+        let (n, tr, _, dir) = try side(s)
+        let outside = dir < 0 ? 6..<24 : 0..<18
+        return outside.allSatisfy { n[$0] + tr[$0] == 0 }
+    }
+
+    /// Per die value 1…6 and point: can a free checker of `s` there play that die
+    /// (land on an open point, or bear off with the exact number once all are home).
+    func playable(_ s: String) throws -> [[Bool]] {
+        let key = "playable_" + (s == "me" ? "you" : s)
+        if let r = playableCache[key] { return r }
+        let (n, _, _, dir) = try side(s)
+        let open = try openFor(s).map { $0 > 0 }
+        let home = try allHome(s)
+        var out: [[Bool]] = []
+        for die in 1...6 {
+            out.append((0..<24).map { p in
+                guard n[p] > 0 else { return false }
+                let q = p + dir * die
+                if q >= 0, q < 24 { return open[q] }
+                return home && (dir < 0 ? p == die - 1 : p == 24 - die)
+            })
+        }
+        playableCache[key] = out
+        return out
     }
 
     /// For each of the 36 ordered rolls: can `attacker` land on each point.
@@ -162,6 +191,9 @@ final class ProgramContext {
         case "shots":
             let r = try reach(Self.other(s))
             return .field((0..<24).map { p in Float(r.reduce(0) { $0 + ($1[p] ? 1 : 0) }) })
+        case "mobile":
+            let pl = try playable(s)
+            return .field((0..<24).map { p in Float(pl.filter { $0[p] }.count) })
         case "point": return .field((1...24).map(Float.init))
         case "zone":
             var lo = 1, hi = 24
@@ -190,6 +222,13 @@ final class ProgramContext {
                 for p in 0..<24 where p + k >= 0 && p + k < 24 { out[p] += f[p + k] }
             }
             return .field(out)
+        case "ahead", "behind":
+            // ahead: points side still has to travel to (you: lower, opp: higher); behind: the rest
+            let f = try F(0), dir = try side(s).dir
+            let lower = (op == "ahead") == (dir < 0)
+            return .field((0..<24).map { p in
+                lower ? f[0..<p].reduce(0, +) : f[(p + 1)..<24].reduce(0, +)
+            })
         // reductions
         case "sum": return .scalar(try F(0).reduce(0, +))
         case "max": return .scalar(try F(0).max() ?? 0)
@@ -229,6 +268,12 @@ final class ProgramContext {
             let mask = try F(0).map { $0 > 0 }
             let r = try reach(Self.other(s))
             return .scalar(Float(r.filter { roll in (0..<24).contains { roll[$0] && mask[$0] } }.count))
+        case "blocked_rolls":
+            let pl = try playable(s)
+            let can = pl.map { $0.contains(true) }
+            var blocked: Float = 0
+            for a in 0..<6 { for b in 0..<6 where !can[a] && !can[b] { blocked += 1 } }
+            return .scalar(blocked)
         case "contact":
             var myRear = 0, oppRear = 99
             for k in 0..<24 {

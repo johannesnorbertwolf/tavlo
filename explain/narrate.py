@@ -28,11 +28,20 @@ N_PACKETS = 30
 
 # --------------------------------------------------------------------------- vocabulary
 
+def state_names():
+    """Backends with a naming state in this run: `naming/state_<name>.json` (E0: claude,
+    deepseek, apple; round 2 adds claude_r2 and the re-scored E0 states e0_claude, e0_deepseek)."""
+    base = os.path.dirname(out_path("naming", "x"))
+    if not os.path.isdir(base):
+        return []
+    return sorted(f[len("state_"):-len(".json")] for f in os.listdir(base) if f.startswith("state_") and f.endswith(".json"))
+
+
 def vocabulary() -> Dict[int, dict]:
     """Per unit: the best ACCEPTED hypothesis over all backends (by fidelity)."""
     from explain.naming import load_state
     voc = {}
-    for b in ("claude", "deepseek", "apple"):
+    for b in state_names():
         st = load_state(b)
         for u, v in st.items():
             h = v.get("best")
@@ -86,10 +95,15 @@ def build_packets():
     analysis = {a["gidx"]: a for a in load_analysis()}
     roll = load_rollouts()
     voc = vocabulary()
-    gids = sorted(roll.keys())
-    rng = random.Random(5)
-    rng.shuffle(gids)
-    gids = gids[:N_PACKETS]
+    e0 = out_path("narration", "packets_e0.json")
+    if os.path.exists(e0):      # round 2: the same 30 decisions as E0, for a like-for-like comparison
+        with open(e0) as f:
+            gids = [p["gidx"] for p in json.load(f)][:N_PACKETS]
+    else:
+        gids = sorted(roll.keys())
+        rng = random.Random(5)
+        rng.shuffle(gids)
+        gids = gids[:N_PACKETS]
     packets = []
     for gi in gids:
         a, d = analysis[gi], decisions[gi]
@@ -339,14 +353,14 @@ def trivial_explanation(pk, a, coef) -> str:
     return f"The best move {pk['best']} is better than {pk['played']} by {pk['gap']['pp']} points. Main differences: " + "; ".join(parts) + "."
 
 
-def narrate(backend: str, workers: int = 1):
+def narrate(backend: str, workers: int = 1, tag: str = ""):
     import threading
     from concurrent.futures import ThreadPoolExecutor
     be = get_backend(backend)
     with open(out_path("narration", "packets.json")) as f:
         packets = json.load(f)
     glossary = sorted({r["name"] for p in packets for r in p["reasons"]})
-    path = out_path("narration", f"narr_{backend}.json")
+    path = out_path("narration", f"narr_{tag or backend}.json")
     res = json.load(open(path)) if os.path.exists(path) else {}
     lock = threading.Lock()
     pending = []
@@ -408,7 +422,24 @@ def redact(text, pk):
     return text
 
 
-def judge(n_distractors: int = 4, backend: str = "claude"):
+def hard_candidates(pk, analysis, decisions, k: int = 4):
+    """Round 2: the k analysed mistakes most similar to pk's decision (same roll first,
+    then nearest smart features of the played afterstate) as judge distractors."""
+    a0 = analysis[pk["gidx"]]
+    roll = sorted(decisions[pk["gidx"]]["roll"])
+    pool = [a for g, a in analysis.items() if g != pk["gidx"]]
+    def dist(a):
+        same = sorted(decisions[a["gidx"]]["roll"]) == roll
+        return (0 if same else 1, float(np.abs(a["smartA"] - a0["smartA"]).sum()))
+    out = []
+    for a in sorted(pool, key=dist)[:k]:
+        d = decisions[a["gidx"]]
+        out.append({"id": f"g{a['gidx']}", "roll": f"{max(d['roll'])}{min(d['roll'])}", "played": a["played"], "best": a["best"],
+                    "position_before": Pos.from_row(np.array(d["pos_before"], np.int8)).render()})
+    return out
+
+
+def judge(n_distractors: int = 4, backend: str = "claude", hard: bool = False):
     from explain.analyze import load_analysis
     be = get_backend(backend)
     with open(out_path("narration", "packets.json")) as f:
@@ -421,12 +452,16 @@ def judge(n_distractors: int = 4, backend: str = "claude"):
     coef, *_ = np.linalg.lstsq(dS, gap, rcond=None)
     sources = {"template": {pk["id"]: template_narration(pk)["body"] for pk in packets},
                "trivial": {pk["id"]: trivial_explanation(pk, analysis[pk["gidx"]], coef) for pk in packets}}
-    for b in ("claude", "deepseek", "apple"):
-        p = out_path("narration", f"narr_{b}.json")
-        if os.path.exists(p):
-            res = json.load(open(p))
-            sources[b] = {k: v["final"].get("body", "") for k, v in res.items() if v.get("final")}
-    path = out_path("narration", "judge.json")
+    base = os.path.dirname(out_path("narration", "x"))
+    for fn in sorted(os.listdir(base)):
+        if fn.startswith("narr_") and fn.endswith(".json"):
+            res = json.load(open(os.path.join(base, fn)))
+            sources[fn[5:-5]] = {k: v["final"].get("body", "") for k, v in res.items() if v.get("final")}
+    if hard:   # round 2 compares E0's and round 2's Claude narrations, templates, trivial
+        sources = {k: v for k, v in sources.items() if k in ("template", "trivial", "e0_claude", "claude_r2")}
+        from explain.dataset import load_all
+        decisions = load_all()[0]
+    path = out_path("narration", "judge_hard.json" if hard else "judge.json")
     out = json.load(open(path)) if os.path.exists(path) else {}
     rng = random.Random(17)
     byid = {pk["id"]: pk for pk in packets}
@@ -435,7 +470,8 @@ def judge(n_distractors: int = 4, backend: str = "claude"):
         for pid, text in sorted(texts.items()):
             pk = byid[pid]
             others = [p for p in packets if p["id"] != pid]
-            cands = rng.sample(others, n_distractors) + [pk]
+            cands = (hard_candidates(pk, analysis, decisions, n_distractors) if hard
+                     else rng.sample(others, n_distractors)) + [pk]
             rng.shuffle(cands)
             jobs.append((f"{src}:{pid}", text, pk, cands))
     import threading
@@ -451,7 +487,7 @@ def judge(n_distractors: int = 4, backend: str = "claude"):
                            for i, c in enumerate(cands))
         user = f"EXPLANATION:\n{redact(text, pk)}\n\nCANDIDATES:\n{desc}"
         try:
-            t, meta = be.complete(JUDGE_SYSTEM, user, key="judge_" + key.replace(":", "_"), max_tokens=32000)
+            t, meta = be.complete(JUDGE_SYSTEM, user, key=("judgehard_" if hard else "judge_") + key.replace(":", "_"), max_tokens=32000)
             ch = str(extract_json(t).get("choice", "?")).strip()[:1]
         except Pending:
             return
@@ -474,10 +510,12 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["packets", "narrate", "judge"])
     ap.add_argument("--backend", default="deepseek")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--tag", default="", help="narration file name suffix (default: the backend)")
+    ap.add_argument("--hard", action="store_true", help="judge with similar-decision distractors (round 2)")
     a = ap.parse_args()
     if a.cmd == "packets":
         build_packets()
     elif a.cmd == "narrate":
-        narrate(a.backend, a.workers)
+        narrate(a.backend, a.workers, a.tag)
     else:
-        judge(backend=a.backend if a.backend != "deepseek" else "claude")
+        judge(backend=a.backend if a.backend != "deepseek" else "claude", hard=a.hard)

@@ -1,4 +1,4 @@
-# explain/ — reference (experiment E0)
+# explain/ — reference (experiment E0 + round 2)
 
 Implements experiment E0 of `docs/explainer-research-design.md` §8.1 for house Plakoto
 (`models/gold_v11.pth`, encoder `unary_v3`, hidden [256,128,64]). All commands run from the
@@ -25,9 +25,10 @@ record every call.
 ## On-device export (`export_device.py`)
 
 `.venv/bin/python -m explain.export_device` writes the app's explainer resources (weights
-"TXN1" binary, vocabulary JSON with `version` `plakoto-house-v1`, concept programs with
-bank aliases inlined, names/summaries from `vocab_i18n.json` — whose `en` name must equal
-the accepted hypothesis) and `ios/TavliEngine/Tests/TavliEngineTests/ExplainFixtures/
+"TXN1" binary, vocabulary JSON with `version` `plakoto-house-v2`, concept programs with
+bank aliases inlined, names/summaries/beginner names/one-line examples from `vocab_i18n.json`
+— `name`, `summary`, `plain`, `example` per language, all five required; the `en` name must
+equal the accepted hypothesis) and `ios/TavliEngine/Tests/TavliEngineTests/ExplainFixtures/
 explain_fixtures.json` (net activations/gradients, program values, 12 decisions end to
 end, rollout event vectors under fixed dice), all with the bear-off DB off. Details of the
 Swift side: `ios/REFERENCE.md` "Move explainer".
@@ -88,8 +89,11 @@ decision. Stability: the top event on each half of the pairs.
 
 JSON trees `{"op", "args", params}`; values are SCALAR [N] or FIELD [N, 24]. Fields:
 `checkers held blot pinning trapped open shots point zone`; transforms `shift window`;
-reductions `sum max min count first last`; scalars `pips borne_off on_start start_trapped
-max_prime rolls_hitting contact rear`; arithmetic/logic `add sub mul div neg abs min2 max2 clip
+`mobile` (die values 0–6 a free checker
+on a point can play: open landing, or exact bear-off once all home); transforms `ahead`/`behind`
+(checkers of a side on points before / after each point along its own path); reductions `sum max min count first last`; scalars `pips borne_off on_start start_trapped
+max_prime rolls_hitting contact rear blocked_rolls` (`blocked_rolls{side}` = rolls of 36 where
+neither die can be played by any free checker; checked against the move generator); arithmetic/logic `add sub mul div neg abs min2 max2 clip
 gt ge lt le eq and or not if`. `shots{side}` = rolls (of 36) on which the other side can land on a
 point directly (single die, both dice through an open stop, doubles up to 4 steps; no bear-off,
 no must-use-both-dice subtleties). `rolls_hitting{side}[F]` is the union over rolls. The full
@@ -149,3 +153,33 @@ named reasons.
   model fitted on the analysed mistakes; top 3 contributions.
 - **A5 judge**: DeepSeek is shown an explanation (moves redacted) and 5 decisions (target + 4
   random others from the 30); hit rate vs chance 0.2, for templates, each backend and trivial.
+
+## Round 2 (`round2.py`, #336)
+
+Run in `EXPLAIN_OUT=training_runs/explain_r2` (a copy of E0's dataset/analysis/rollouts plus 320
+more games, 3k more analysed mistakes, 60 more rollouts; `analyze`/`consequence --min-gidx
+--first-part` add parts beyond E0's). `EXPLAIN_MAX_POS` (round 2: 720k) sizes the naming data
+(`units.layer_data` computes it in chunks).
+
+| Step | Command |
+|---|---|
+| evidence | `explain.round2 prepare` → `naming/evidence_r2/unit_NNN{.json,_A.md,_B.md,_C.md}`, `meta_r2.json` |
+| naming | `explain.round2 step [--backend claude\|deepseek] [--only u,u] [--framings ABC\|rotate] [--max-rounds 6] [--workers N]` → `naming/state_{claude,deepseek}_r2.json` |
+| status | `explain.round2 status` |
+| measure | `explain.round2 measure` → `docs/explainer-e0/results_r2.json` |
+
+- **Units**: E0's 12 rejected units are retried; 20 new ones are the units with the largest
+  attributed share of the unnamed remainder in analysed mistakes (`unnamed_share`).
+- **Evidence** (3 framings, one prompt each): A = strongest positions + non-firing look-alikes;
+  B = up to 30 minimal contrast pairs (same position + roll, two moves) + bank correlates of the
+  sibling *differences*; C = single-checker interventions (move/remove one checker, legal under
+  the pin rules) + correlates of the intervention deltas. All share a header (firing, value role,
+  regimes, correlates, contrast sign of each bank program).
+- **Loop**: each round's feedback = all earlier attempts of *both* backends on the unit (scores,
+  contrast failures, counterexamples), plus E0's attempts re-scored for retried units; stops when
+  any backend's hypothesis is accepted (same rule as E0) or after 6 rounds. `--framings rotate`
+  gives one framing per round (B, C, A, …) to save Claude tokens; DeepSeek takes all three.
+- Narration: `narrate packets` reuses E0's 30 decisions (`packets_e0.json`), the vocabulary pools
+  every `naming/state_*.json`; `narrate narrate --tag claude_r2`; `narrate judge --hard` = the
+  harder A5 (4 distractors = the most similar analysed mistakes: same roll first, then nearest smart features) over template, trivial,
+  E0 Claude and round-2 Claude → `judge_hard.json`.

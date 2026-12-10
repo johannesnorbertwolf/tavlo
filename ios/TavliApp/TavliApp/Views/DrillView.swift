@@ -893,7 +893,7 @@ private struct DrillCard: View {
             }
             if !compact || showWhy, let voc = AnalysisService.app.explainer?.vocabulary {
                 let why = ExplanationText.render(x, vocabulary: voc, language: explainLanguage)
-                let plain = ExplanationSimple.why(x, language: explainLanguage)
+                let plain = ExplanationSimple.why(x, vocabulary: voc, language: explainLanguage)
                 explainCard {
                     if let plain {
                         Text(plain)

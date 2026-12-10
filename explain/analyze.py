@@ -23,8 +23,8 @@ from explain.dataset import load_all
 from explain.attribution import (after, is_net_position, l2_attribution, roll_breakdown, edits, segments)
 
 
-def select(decisions, n: int, seed: int = 7):
-    ms = [d for d in decisions if d["mistake"] is not None]
+def select(decisions, n: int, seed: int = 7, min_gidx: int = 0):
+    ms = [d for d in decisions if d["mistake"] is not None and d["gidx"] >= min_gidx]
     rng = random.Random(seed)
     rng.shuffle(ms)
     # stratify: at most 45% from any one source family
@@ -98,13 +98,16 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--min-gidx", type=int, default=0, help="only decisions from this index on (round 2: the new games)")
+    ap.add_argument("--first-part", type=int, default=0, help="output part numbers start here (keeps earlier parts)")
     a = ap.parse_args()
     decisions, _ = load_all()
-    idxs = select(decisions, a.n)
+    idxs = select(decisions, a.n, min_gidx=a.min_gidx)
     print(f"mistakes total={sum(1 for d in decisions if d['mistake'] is not None)} selected={len(idxs)}")
     chunks = [idxs[i::a.workers] for i in range(a.workers)]
+    jobs = [(a.first_part + i, c) for i, c in enumerate(chunks)]
     if a.workers == 1:
-        print(run_part((0, chunks[0])))
+        print(run_part(jobs[0]))
     else:
         with Pool(a.workers) as p:
-            print(p.map(run_part, list(enumerate(chunks))))
+            print(p.map(run_part, jobs))

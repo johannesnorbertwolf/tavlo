@@ -25,13 +25,13 @@ import struct
 import numpy as np
 import torch
 
-from explain.core import Engine, Pos, ROOT, DEFAULT_MODEL, board_from_state
+from explain.core import Engine, Pos, ROOT, DEFAULT_MODEL, board_from_state, out_path
 from explain.boardlang import Ctx, run_scalar, bank_programs
 from domain.constants import WHITE, BLACK
 
 RES_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Sources", "TavliEngine", "ExplainResources")
 FIX_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Tests", "TavliEngineTests", "ExplainFixtures")
-VOCAB_VERSION = "plakoto-house-v1"
+VOCAB_VERSION = "plakoto-house-v2"   # v2: round 2 (#336)
 LANGS = ("en", "de", "nl", "el", "fa")
 
 
@@ -94,6 +94,9 @@ def export_vocabulary():
         tr = i18n.get(str(u))
         if tr is None:
             raise SystemExit(f"missing translation for unit {u} in explain/vocab_i18n.json")
+        missing = [l for l in LANGS for k in ("name", "summary", "plain", "example") if not tr.get(l, {}).get(k)]
+        if missing:
+            raise SystemExit(f"vocab_i18n.json: unit {u} lacks {missing[:4]}")
         if tr["en"]["name"] != h["name"]:
             raise SystemExit(f"vocab_i18n.json is stale for unit {u}: {tr['en']['name']!r} != {h['name']!r}")
         s = h["score"]
@@ -101,6 +104,8 @@ def export_vocabulary():
             "id": f"C{u}", "unit": u, "program": _inline_aliases(h["program"]), "polarity": h.get("polarity", "+"),
             "fidelity": round(s["a2_score"], 3), "contrast_sign": round(s["contrast_sign"], 3), "proposed_by": h["backend"],
             "names": {l: tr[l]["name"] for l in LANGS}, "summaries": {l: tr[l]["summary"] for l in LANGS},
+            # round 2: beginner-friendly name + one-line example for the drill's plain layer
+            "plain_names": {l: tr[l]["plain"] for l in LANGS}, "examples": {l: tr[l]["example"] for l in LANGS},
         })
     with open(os.path.join(DEFAULT_MODEL), "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
@@ -120,13 +125,19 @@ def _program_suite(vocab):
             "you.rolls_hitting_blots", "opp.rolls_hitting_blots", "you.last_start_checker", "you.stacks3plus",
             "you.spare_checkers", "you.blot_shots", "opp.blot_shots@your_home", "you.trapped@opp_home",
             "opp.pinning@pts4-6", "you.held@your_outer", "you.held_in_front_of_opp_rear", "contact", "pip_diff",
-            "you.borne_off", "opp.borne_off"]
+            "you.borne_off", "opp.borne_off",
+            # round 2 primitives: mobile, blocked_rolls, ahead/behind
+            "you.blocked_rolls", "opp.blocked_rolls", "you.mobility", "opp.mobility", "you.immobile_checkers",
+            "opp.immobile_checkers", "you.pins_with_enemy_behind", "opp.pins_with_enemy_behind",
+            "you.blots_facing_enemy", "opp.blots_facing_enemy"]
     progs += [(n, bank[n]) for n in pick]
     extra = {
         "shift_window": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "window", "lo": 1, "hi": 6, "args": [{"op": "checkers", "side": "you"}]},
                                                                     {"op": "blot", "side": "opp"}]}]},
         "shift_neg": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "shift", "k": -2, "args": [{"op": "held", "side": "opp"}]}, {"op": "held", "side": "you"}]}]},
         "first_last": {"op": "sub", "args": [{"op": "last", "args": [{"op": "checkers", "side": "opp"}]}, {"op": "first", "args": [{"op": "checkers", "side": "you"}]}]},
+        "ahead_behind": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "ahead", "side": "you", "args": [{"op": "checkers", "side": "opp"}]},
+                                                                    {"op": "behind", "side": "opp", "args": [{"op": "mobile", "side": "you"}]}]}]},
         "minmax": {"op": "add", "args": [{"op": "max", "args": [{"op": "checkers", "side": "you"}]}, {"op": "min", "args": [{"op": "open", "side": "opp"}]}]},
         "logic": {"op": "if", "args": [{"op": "and", "args": [{"op": "gt", "args": [{"op": "pips", "side": "you"}, 100]}, {"op": "not", "args": [{"op": "contact"}]}]},
                                        {"op": "clip", "lo": 0, "hi": 3, "args": [{"op": "abs", "args": [{"op": "neg", "args": [{"op": "borne_off", "side": "you"}]}]}]},
@@ -173,7 +184,7 @@ def fixtures(eng: Engine, vocab, n_positions: int = 160, n_decisions: int = 12):
         fx["programs"][name] = {"program": p, "values": [float(x) for x in run_scalar(p, ctx)]}
     # --- decisions: the first packets' decisions (net positions, contact)
     analysis = {a["gidx"]: a for a in load_analysis()}
-    with open(os.path.join(ROOT, "training_runs", "explain_e0", "narration", "packets.json")) as f:
+    with open(out_path("narration", "packets.json")) as f:
         packets = json.load(f)
     for pk in packets[:n_decisions]:
         d = decisions[pk["gidx"]]

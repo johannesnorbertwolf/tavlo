@@ -18,11 +18,12 @@ DOCS = os.path.join(ROOT, "docs", "explainer-e0")
 BACKENDS = ("claude", "deepseek", "apple")
 
 
-def rescore():
+def rescore(backends=None):
     from explain.naming import load_state, save_state, scorer
     from explain.boardlang import size
     from explain.llm import extract_json
-    for b in BACKENDS:
+    from explain.narrate import state_names
+    for b in (backends or state_names()):
         st = load_state(b)
         for u, v in st.items():
             sc = scorer(int(u))
