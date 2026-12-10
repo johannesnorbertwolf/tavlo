@@ -51,7 +51,7 @@ targets:
         INFOPLIST_FILE: TavliApp/Info.plist
         # The App Store version, and the build number. `ios/scripts/release_archive.sh`
         # overrides the build number with the commit count on main (always increasing).
-        MARKETING_VERSION: "1.0.3"
+        MARKETING_VERSION: "1.1"
         CURRENT_PROJECT_VERSION: "1"
         # Sign in with Apple (#285), push and associated domains (#287). Signing them needs
         # a real DEVELOPMENT_TEAM; automatic signing adds the capabilities to the App ID;

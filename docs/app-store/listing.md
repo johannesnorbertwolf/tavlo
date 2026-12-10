@@ -81,6 +81,60 @@ Greek needs a native-speaker check, like the in-app texts.
   request logs (no IPs, tokens or payloads; kept 3 days).
 - Account deletion in the app: Settings → Online account → Delete account (App Review 5.1.1(v)).
 
+### What's new in 1.1
+
+Paste into "What's New in This Version" (≤ 4000 characters). Handicaps stay out of the listing
+(experimental). App Store Connect has no Persian localization; the fa text is for the website.
+New since 1.0.3 (build 357): drill explanations, "What's wrong?" + hint, game history, four
+computer levels, bear-off help.
+
+**en**
+```
+Learn from your mistakes:
+• The drill now explains why the best move is better: a plain first line, more detail if you want it (Fevga and house-rules Plakoto)
+• "What's wrong?" and a hint before you see the solution
+• Your game history keeps every finished game with its analysis, ready to review and drill
+Also: four clear computer levels, and easier bearing off (glowing tray, bigger tap area, optional bear-off button).
+```
+
+**de**
+```
+Lerne aus deinen Fehlern:
+• Der Drill erklärt jetzt, warum der beste Zug besser ist: erst ein einfacher Satz, auf Wunsch mehr Details (Fevga und Plakoto mit Hausregeln)
+• „Was ist falsch?“ und ein Tipp, bevor du die Lösung siehst
+• Dein Verlauf behält jede beendete Partie mit ihrer Analyse, bereit für Analyse und Drill
+Außerdem: vier klare Computer-Stufen und leichteres Herausspielen (leuchtende Ablage, größere Tippfläche, optionaler „Vom Brett“-Knopf).
+```
+
+**nl**
+```
+Leer van je fouten:
+• De drill legt nu uit waarom de beste zet beter is: eerst één eenvoudige zin, meer details als je wilt (Fevga en Plakoto met huisregels)
+• "Wat is er mis?" en een tip voordat je de oplossing ziet
+• Je geschiedenis bewaart elk afgelopen potje met de analyse, klaar voor analyse en drill
+Verder: vier duidelijke computerniveaus en makkelijker uitspelen (oplichtende bak, groter tikvlak, optionele knop „Uitspelen“).
+```
+
+**el** (needs a native-speaker check)
+```
+Μάθε από τα λάθη σου:
+• Η εξάσκηση εξηγεί πλέον γιατί η καλύτερη κίνηση είναι καλύτερη: πρώτα μια απλή φράση, περισσότερες λεπτομέρειες αν θέλεις (Φεύγα και Πλακωτό με τους κανόνες του σπιτιού)
+• «Τι φταίει;» και μια βοήθεια πριν δεις τη λύση
+• Το ιστορικό σου κρατά κάθε τελειωμένη παρτίδα με την ανάλυσή της, έτοιμη για ανάλυση και εξάσκηση
+Επίσης: τέσσερα καθαρά επίπεδα υπολογιστή και πιο εύκολο μάζεμα (φωτεινή θήκη, μεγαλύτερη περιοχή αγγίγματος, προαιρετικό κουμπί «Μάζεμα»).
+```
+
+**fa** (needs a native-speaker check)
+```
+از اشتباه‌هایت یاد بگیر:
+• تمرین حالا توضیح می‌دهد چرا بهترین حرکت بهتر است: اول یک جملهٔ ساده، و اگر بخواهی جزئیات بیشتر (فِوگا و پلاکوتو با قوانین خانگی)
+• «چه چیزی اشتباه است؟» و یک راهنمایی پیش از دیدن راه‌حل
+• تاریخچهٔ بازی‌ها هر بازی تمام‌شده را با تحلیلش نگه می‌دارد، آمادهٔ مرور و تمرین
+همچنین: چهار سطح روشن برای کامپیوتر و جمع کردن آسان‌تر مهره‌ها (سینی درخشان، ناحیهٔ لمس بزرگ‌تر، دکمهٔ اختیاری جمع کردن).
+```
+
+---
+
 ### What's new in 1.0.2
 
 Paste into "What's New in This Version" (≤ 4000 characters). App Store Connect has no Persian
