@@ -394,6 +394,23 @@ so the game flow is validated without a simulator.
   `onAutosave` after confirming. Covered by `GameSessionSurrenderTests` and
   `GameSessionResignTests` (two players, 2-point variant, mid-animation, mid-search, handicap
   roll, auto-roll tumble, drill).
+- **Finish for me (#350).** `finishForMe()` (published `isFinishing`, `canFinishForMe`): the
+  full-strength computer plays **both** sides to the end (`isAITurn` is true for either colour
+  while finishing; the search is always `SearchConfig.standard`, whatever the AI-strength slider
+  says). Dice, handicap rerolls and weighted dice run through the same paths as for the computer
+  (a handicapped side's tokens are spent by the computer's reroll rule). Tapped on a human turn,
+  the partial turn is reset first (built half-moves undone, auto-roll / weighted-roll preparation
+  dropped; dice already rolled stay and are played by the computer); tapped during the
+  computer's turn it just carries on. Ends in the normal `.gameOver` with the real result
+  (`onGameFinished(winner, points)`, so stats, history and match scores advance as usual);
+  `endFinishing` restores the original `animationTimings`. Pacing is `FinishPacing` (all named
+  constants): `hopDuration` 0.15 s per slide, `turnGap` 0.1 s (the dice tumble), `maxDuration`
+  30 s. Before each turn `applyFinishPacing` scales both down so the remaining turns (estimated
+  from the leader's pips, `remainingTurnsEstimate`, x1.25 slack) fit `targetShare` (85%) of the
+  30 s; past 30 s, or after `skipFinish()` ("Skip to result"), the presentation is dropped
+  (`.off`) and the search falls back to 1-ply (`FinishPacing.instantSearch`) so the rest takes a
+  few seconds (the move on screen finishes first). Offline only; the view never offers it
+  online. Tests: `FinishForMeTests`.
   `humanWinProbability` re-expresses WHITE's `winProbability` for the human side (or `nil` h-vs-h)
   and drives the UI's win-chance warning (vs the computer only); the engine owns the perspective flip, the view owns
   the 10% policy.

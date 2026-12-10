@@ -160,6 +160,8 @@ struct GameView: View {
     /// "you still have a 34% chance of winning" line captured when it opens — `nil`
     /// (no line) when the win chance is unknown or at/below the threshold.
     @State private var showSurrenderConfirm = false
+    /// "Finish for me" confirmation (#350).
+    @State private var showFinishConfirm = false
     /// The side the open confirmation names as resigning (#74): the human vs the
     /// computer, the side on move in a two-player game. Captured on tap and passed to
     /// `surrender(as:)`, so the side named is the side that resigns.
@@ -330,7 +332,7 @@ struct GameView: View {
                                 WinProbabilityBar(session: session)
                             }
                             if !session.isTerminal && boardInteractive {
-                                ControlsView(session: session)
+                                controlsArea
                             }
                         }
                         .padding(.horizontal, 16)
@@ -499,6 +501,12 @@ struct GameView: View {
                     Text(line)
                 }
             }
+            .alert("Finish this game for you?", isPresented: $showFinishConfirm) {
+                Button("Keep playing", role: .cancel) {}
+                Button("Finish for me") { session.finishForMe() }
+            } message: {
+                Text("The computer plays both sides to the end while you watch. The result counts as usual.")
+            }
             // Auto-save after every move (#61): `history` grows by one per finished
             // turn — human, AI, or forced pass — so this fires once per ply. The
             // handler overwrites the single autosave slot (or clears it once the
@@ -641,6 +649,34 @@ struct GameView: View {
         showSurrenderConfirm = true
     }
 
+    /// "Finish for me" (#350): ask once, then the full-strength computer plays both sides
+    /// out while the player watches. Offline only (vs the computer and two players).
+    private func onFinishTapped() {
+        guard online == nil, session.canFinishForMe else { return }
+        showFinishConfirm = true
+    }
+
+    /// While finishing: a calm status line with "Skip to result"; otherwise Undo/Done.
+    @ViewBuilder
+    private var controlsArea: some View {
+        if session.isFinishing {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text("The computer is playing the game out…")
+                    .font(ChromeType.caption)
+                    .foregroundStyle(ChromeKit.inkSecondary)
+                Spacer(minLength: 8)
+                Button { session.skipFinish() } label: {
+                    Text("Skip to result")
+                }
+                .buttonStyle(ChromeButton(role: .secondary))
+                .accessibilityIdentifier("skipFinishButton")
+            }
+        } else {
+            ControlsView(session: session)
+        }
+    }
+
     /// The resign confirmation's title: "Give up this game?" vs the computer, "White
     /// gives up this game?" in a two-player game.
     private var surrenderTitle: String {
@@ -724,13 +760,16 @@ struct GameView: View {
                     }
                     if online.isLocalTurn { ControlsView(session: session) }
                 } else {
-                    HStack(spacing: 12) {
-                        SaveButton(action: presentSaveDialog)
-                        // Always enabled while the game runs (two players too, and while
-                        // the computer moves); hidden once it is over (#74).
-                        SurrenderButton(action: onSurrenderTapped)
+                    if !session.isFinishing {
+                        HStack(spacing: 12) {
+                            SaveButton(action: presentSaveDialog)
+                            // Always enabled while the game runs (two players too, and while
+                            // the computer moves); hidden once it is over (#74).
+                            SurrenderButton(action: onSurrenderTapped)
+                            FinishButton(action: onFinishTapped)   // #350
+                        }
                     }
-                    ControlsView(session: session)
+                    controlsArea
                 }
             }
         }
@@ -773,8 +812,11 @@ struct GameView: View {
                 if let online {
                     LeaveButton { showForfeitConfirm = true }
                 } else {
-                    SaveButton(action: presentSaveDialog)
-                    SurrenderButton(action: onSurrenderTapped)
+                    if !session.isFinishing {
+                        SaveButton(action: presentSaveDialog)
+                        SurrenderButton(action: onSurrenderTapped)
+                        FinishButton(action: onFinishTapped)   // #350
+                    }
                 }
             }
             BorneOffView(session: session, color: .white)
@@ -864,7 +906,7 @@ struct GameView: View {
     /// debug pane — the actions the iPad shows as separate buttons.
     private var gameMenu: some View {
         Menu {
-            if !session.isTerminal && !(online?.isMatchOver ?? false) {
+            if !session.isTerminal && !session.isFinishing && !(online?.isMatchOver ?? false) {
                 if let online {
                     Button(role: .destructive) { showResignGameConfirm = true } label: {
                         Label("Resign", systemImage: "flag.fill")
@@ -879,6 +921,9 @@ struct GameView: View {
                     }
                     Button(role: .destructive, action: onSurrenderTapped) {
                         Label("Resign", systemImage: "flag.fill")
+                    }
+                    Button(action: onFinishTapped) {
+                        Label("Finish for me", systemImage: "forward.end.fill")
                     }
                 }
             }
@@ -915,7 +960,7 @@ struct GameView: View {
                 WinProbabilityBar(session: session)
             }
             if !session.isTerminal && boardInteractive {
-                ControlsView(session: session)
+                controlsArea
             }
         }
     }
@@ -937,7 +982,7 @@ struct GameView: View {
             }
             Spacer(minLength: 0)
             if !session.isTerminal && boardInteractive {
-                ControlsView(session: session)
+                controlsArea
             }
         }
         .padding(.vertical, 8)
@@ -1015,6 +1060,22 @@ private struct SaveButton: View {
             }
         }
         .buttonStyle(ChromeButton(role: .secondary))
+    }
+}
+
+/// "Finish for me" (#350): the computer plays the rest of the game out.
+private struct FinishButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: "forward.end.fill")
+                Text("Finish for me")
+            }
+        }
+        .buttonStyle(ChromeButton(role: .secondary))
+        .accessibilityIdentifier("finishForMeButton")
     }
 }
 

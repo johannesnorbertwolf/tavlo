@@ -45,6 +45,30 @@ public struct AnimationTimings: Equatable, Sendable {
     public var isAnimated: Bool { aiDiceRollDuration > 0 || aiMoveAnimationDuration > 0 }
 }
 
+/// Pacing of "Finish for me" (#350). All tunable in one place.
+public enum FinishPacing {
+    /// Seconds per checker slide while the computer plays both sides out.
+    public static let hopDuration: TimeInterval = 0.15
+    /// The short pause between turns (the dice settle for this long).
+    public static let turnGap: TimeInterval = 0.1
+    /// The whole run should never take longer than this: the presentation speeds up as the
+    /// remaining game would not fit, and falls back to instant moves once it is spent.
+    public static let maxDuration: TimeInterval = 30
+    /// The speed-up aims to finish within this share of `maxDuration`, leaving room for
+    /// games that run longer than the estimate (the instant fallback is the backstop).
+    static let targetShare = 0.85
+    /// The cheaper search of the instant phase (skip / out of time): 1-ply instead of the 2-ply
+    /// full-strength default.
+    public static let instantSearch = SearchConfig(maxDepth: 1)
+    /// Rough checker slides in an average turn (for the remaining-time estimate).
+    static let averageHopsPerTurn = 2.2
+    /// Average pips per turn (2 dice incl. doubles = 8.17) and a slack factor for hits/blocks.
+    static let pipsPerTurn = 8.17
+    static let lengthSlack = 1.25
+    /// Below this fraction of the nominal speed the presentation is dropped (instant moves).
+    static let minScale = 0.12
+}
+
 /// One AI half-move in flight (#93). While published, the view layer renders
 /// this checker arcing `from → to` (and shows one fewer checker at `from`);
 /// the committed board still holds the pre-hop position. The session applies
@@ -185,6 +209,16 @@ public final class GameSession: ObservableObject {
     /// flight. Hops of one turn are published strictly one at a time; the
     /// board mutates only as each one lands.
     @Published public private(set) var aiHopInFlight: AIAnimatedHop? = nil
+
+    /// "Finish for me" (#350): while true the full-strength computer plays **both** sides to the
+    /// end (the user watches). Cleared when the game ends or a new game starts.
+    @Published public private(set) var isFinishing = false
+    private var finishStarted: Date? = nil
+    private var finishTimings: AnimationTimings? = nil   // timings to restore afterwards
+    private var finishSkipping = false
+    /// Presentation dropped (skipped, or the time is spent): the search gets cheaper too.
+    private var finishInstant: Bool { finishSkipping || finishOutOfTime }
+    private var finishOutOfTime = false
 
     /// The in-progress AI turn animation, kept so `newGame()` can cancel it. Also
     /// drives the online opponent's live-turn preview (#269).
@@ -522,7 +556,7 @@ public final class GameSession: ObservableObject {
     }
 
     private var isAITurn: Bool {
-        aiColor != nil && currentPlayer == aiColor
+        isFinishing || (aiColor != nil && currentPlayer == aiColor)
     }
 
     // ── Intents ─────────────────────────────────────────────────────────────
@@ -808,10 +842,116 @@ public final class GameSession: ObservableObject {
         onGameFinished?(winner, price)
     }
 
+    // ── Finish for me (#350) ─────────────────────────────────────────────────────
+
+    /// Whether "Finish for me" can start: a game in progress that is not already finishing
+    /// and not a drill attempt. (The view hides it online.)
+    public var canFinishForMe: Bool {
+        guard onMoveAttempt == nil, !isFinishing else { return false }
+        if case .gameOver = phase { return false }
+        return true
+    }
+
+    /// "Finish for me" (#350): the full-strength computer plays both sides to the end, with
+    /// the game's handicap and dice settings unchanged. If it is a human's turn, their
+    /// partial turn is reset first (half-moves taken back, a pending auto-roll or weighted
+    /// roll dropped); dice they had already rolled stay, and the computer plays that roll.
+    /// If the computer is mid-turn, it just carries on and keeps playing the other side too.
+    /// Ends in the normal `.gameOver` with the real result. No-op when `canFinishForMe` is false.
+    public func finishForMe() {
+        guard canFinishForMe else { return }
+        isFinishing = true
+        finishSkipping = false
+        finishOutOfTime = false
+        finishStarted = Date()
+        finishTimings = animationTimings
+        clearHint()
+        restoreRollOnStart = false
+        pendingRoll = nil
+        guard !isComputerBusy else { return }   // the running computer turn continues the loop
+        // A human's turn (or a not-yet-rolled one): reset it cleanly.
+        let rolled = phase == .picking || phase == .moving
+        autoRollTask?.cancel()
+        autoRollTask = nil
+        humanDiceRolling = false
+        discardPendingHandicapRoll()
+        for hm in moveBuilder.built.reversed() { game.variant.undoHalfMove(hm, on: game.board) }
+        moveBuilder = MoveBuilder(legalMoves: [], board: game.board)
+        clearSelection()
+        selectableSources = []
+        legalMoves = []
+        if rolled {
+            applyFinishPacing()
+            playAITurn(animateDiceRoll: false)
+        } else {
+            phase = .awaitingRoll
+            takeAITurn()
+        }
+    }
+
+    /// "Skip to result" (#350): drop the presentation; the rest of the game is played
+    /// instantly (the turn already on screen completes first).
+    public func skipFinish() {
+        guard isFinishing else { return }
+        finishSkipping = true
+        animationTimings = .off
+    }
+
+    /// A computer turn is in flight (searching, animating, or preparing its dice).
+    private var isComputerBusy: Bool {
+        switch phase {
+        case .aiThinking, .animating: return true
+        default: return false
+        }
+    }
+
+    private func endFinishing() {
+        guard isFinishing else { return }
+        isFinishing = false
+        finishSkipping = false
+        finishStarted = nil
+        finishOutOfTime = false
+        if let t = finishTimings { animationTimings = t }
+        finishTimings = nil
+    }
+
+    /// Set the presentation speed for the next turn so the remaining game fits
+    /// `FinishPacing.maxDuration`: nominal speed while it fits, proportionally faster otherwise,
+    /// instant once the time is spent (or skipped).
+    func applyFinishPacing() {
+        guard isFinishing, let started = finishStarted else { return }
+        let elapsed = Date().timeIntervalSince(started)
+        if elapsed >= FinishPacing.maxDuration { finishOutOfTime = true }
+        if finishInstant { animationTimings = .off; return }
+        let left = FinishPacing.maxDuration * FinishPacing.targetShare - elapsed
+        let nominalTurn = FinishPacing.turnGap + FinishPacing.hopDuration * FinishPacing.averageHopsPerTurn
+        let turnsLeft = max(1, remainingTurnsEstimate())
+        let scale = min(1, left / (turnsLeft * nominalTurn))
+        if left <= 0 || scale < FinishPacing.minScale { animationTimings = .off; return }
+        animationTimings = AnimationTimings(aiDiceRollDuration: FinishPacing.turnGap * scale,
+                                            aiMoveAnimationDuration: FinishPacing.hopDuration * scale)
+    }
+
+    /// Rough number of turns (both sides) until the game ends: the leader's pips to go at an
+    /// average roll, for both sides, with slack.
+    func remainingTurnsEstimate() -> Double {
+        let size = game.board.config.boardSize
+        var pips: [Color: Int] = [.white: 0, .black: 0]
+        for (i, point) in game.board.points.enumerated() {
+            for c in point.pieces {
+                let path = game.variant.pathIndex(of: i, for: c, boardSize: size)
+                pips[c, default: 0] += max(0, size + 1 - path)
+            }
+        }
+        let lead = Double(min(pips[.white] ?? 0, pips[.black] ?? 0))
+        return 2 * lead / FinishPacing.pipsPerTurn * FinishPacing.lengthSlack
+    }
+
     /// Stop everything the current turn has in flight: the computer's search result
     /// (discarded by the epoch bump), its dice tumble and hop animation, and a pending
     /// auto-roll or auto-roll forced pass. Shared by `newGame` and `surrender`.
     private func stopTurnInFlight() {
+        endFinishing()
         aiTurnEpoch += 1
         aiAnimationTask?.cancel()
         aiAnimationTask = nil
@@ -929,6 +1069,7 @@ public final class GameSession: ObservableObject {
 
         if game.isOver() {
             let (winner, points) = recordOutcome()
+            endFinishing()
             phase = .gameOver(winner: winner)
             if let winner { onGameOver?(winner) }
             onGameFinished?(winner, points)
@@ -1082,6 +1223,7 @@ public final class GameSession: ObservableObject {
     /// the chosen half-moves one at a time. With `.off` everything below is
     /// synchronous exactly as before.
     private func takeAITurn() {
+        if isFinishing { applyFinishPacing() }
         if handicap != nil, currentRollIsWeighted || computerMayReroll {
             takeHandicappedAITurn()
             return
@@ -1135,7 +1277,9 @@ public final class GameSession: ObservableObject {
         phase = .aiThinking
         let liveMoves = legalMoves
         let color = game.currentPlayer
-        let search = searchConfig
+        // Finishing (#350): full strength, except in the instant phase (skipped / out of time) where
+        // a 1-ply search keeps the rest of the game to a few seconds.
+        let search = isFinishing ? (finishInstant ? FinishPacing.instantSearch : SearchConfig.standard) : searchConfig
         // Run the multi-ply search OFF the main actor so the UI stays responsive
         // while the AI thinks. It scores an *isolated copy* of the board (rebuilt
         // from a stack snapshot) rather than `game.board`: the main actor keeps
