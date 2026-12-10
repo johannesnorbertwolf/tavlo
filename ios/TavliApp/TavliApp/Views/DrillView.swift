@@ -760,9 +760,25 @@ private struct DrillCard: View {
         return MoveHighlightView.drawnMarks(playedMove: comparedMove, bestMove: eval.bestMove)
     }
 
+    /// #347: the frame's point numbers, from the mover's seat, with the points the visible
+    /// explanation names softly highlighted (the hint only once opened; the whole text once
+    /// the solution or the solved card shows it).
+    private var pointNumbering: PointNumbering {
+        var marked = Set<Int>()
+        if let x = currentExplanation {
+            if solved || showingSolution {
+                marked = x.mentionedPoints(solution: true)
+            } else if hintLevel >= 1 {
+                marked = x.mentionedPoints(solution: false)
+            }
+        }
+        return PointNumbering(mover: eval.mover, highlighted: marked)
+    }
+
     private var board: some View {
         ZStack {
             PlayableBoardView(session: session, flipped: flipped,
+                              pointNumbers: pointNumbering,
                               onLiftChange: { dragLifted = $0 })
             if solutionDrawn {
                 // Your latest attempt (amber) against the best (blue); shared points
