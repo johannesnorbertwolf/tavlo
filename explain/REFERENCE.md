@@ -186,6 +186,13 @@ more games, 3k more analysed mistakes, 60 more rollouts; `analyze`/`consequence 
 
 ## Fevga (`variant.py`, #333)
 
+**Refinement round:** `round2 step --backend claude_opus --refine 0.7 --framings rotate:BA --only …`
+re-asks units that another backend already named (state `state_claude_opus_r2.json`, keys
+`r2claude_opus_…`), with a GOAL line (simpler program, ρ ≥ target; or fix the contrast). It stops
+at an own accepted hypothesis with ρ ≥ target; the vocabulary keeps the best accepted one over all
+backends, so a weaker answer never replaces a shipped name. `--framings rotate:LETTERS` rotates
+over the given framings.
+
 `EXPLAIN_VARIANT=fevga` (default `plakoto`) switches the whole pipeline to Fevga; set it with
 `EXPLAIN_OUT=training_runs/explain_fevga`. It is read once at import (`explain/variant.py`), so
 one process = one game. House Plakoto is bit-identical with the switch unset (same bank matrix).

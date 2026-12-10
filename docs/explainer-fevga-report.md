@@ -152,9 +152,42 @@ stay unexplained.
 | Swift phrase texts (events, hints, plain lines) in 5 languages | Claude Sonnet 5.5 |
 | Narration (30 packets) | Claude Sonnet 5.5; the one regeneration by Opus |
 | Hard judge (90 judgements) | Claude Sonnet 5.5 |
+| Refinement round on the 9 weakest units (§6b) | Claude Opus 5.5 |
 
 Haiku was tried where it seemed good enough (first-pass plain names); its drafts were usable but
 too loose about what each program measures, so Sonnet's rewrite shipped.
+
+## 6b. Opus refinement round (follow-up)
+
+To test whether a stronger namer helps, **Claude Opus 5.5** got 2 more rounds (framings B, then A)
+on the 9 weakest units: the 5 accepted ones with ρ < 0.6 (6, 13, 55, 74, 88) and the 4 unnamed
+ones (12, 52, 78, 86). Each prompt carried every earlier attempt (Sonnet's 6 rounds) with scores,
+counterexamples and contrast failures, plus a goal: for a named unit a *simpler* program with
+ρ ≥ 0.7 (`round2 step --backend claude_opus --refine 0.7`); for an open one, fix the contrast.
+A new name would replace the old one only if it scored higher.
+
+**Result: no change.** 18 calls, 54 hypotheses, 1 accepted (unit 55, ρ 0.45: below Sonnet's
+0.52, so not used); no open unit accepted; the vocabulary and the app stay as shipped. Best Opus
+attempts per unit:
+
+| Unit | Best Opus attempt | ρ | AUROC | contrast | vs shipped |
+|---|---|---|---|---|---|
+| 88 | Opp back checkers' blocked dice | 0.62 | 0.87 | 0.79 | simpler, ρ 0.60 → 0.62, contrast 0.01 short |
+| 55 | Start stack times opp-home freedom ratio | 0.45 | 0.84 | 0.81 | accepted, weaker (0.52) |
+| 74 | Prime length times opponent passes | 0.38 | 0.77 | 0.81 | not accepted (0.48) |
+| 13 | Few points and landing room | 0.32 | 0.82 | 0.82 | not accepted (0.38) |
+| 6 | Opp home reach per my block | 0.22 | 0.72 | 0.82 | not accepted (0.34) |
+| 12 | Opp reach over my open reach | 0.34 | 0.75 | 0.93 | open |
+| 78 | Points plus off, minus 7-12 presence | 0.33 | 0.85 | 0.69 | open |
+| 52 | My landing room over opp's | 0.33 | 0.81 | 0.63 | open |
+| 86 | Opp singles, few checkers blocked | 0.16 | 0.74 | 0.83 | open |
+
+**Reading.** After 8 rounds and two models, these units sit at ρ 0.2–0.6 whatever is tried: the
+limit is the board language, not the namer. Most attempts reach for quantities the grammar only
+approximates: *timing* (moves left before a point must break), blocked dice per checker group,
+the distance from your rear checkers to the opponent's wall. The next lever is to add such
+Fevga primitives (and their Swift port), then re-name these units; more naming rounds alone are
+unlikely to help.
 
 ## 7. Caveats
 
