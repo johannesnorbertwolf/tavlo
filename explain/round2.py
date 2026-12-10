@@ -785,13 +785,16 @@ def _status(st):
 
 def vocab_from(states):
     """Best accepted hypothesis per unit over the given naming states (re-scored)."""
-    voc = {}
+    voc, pref = {}, NM.preferred_backends()
     for b in states:
         st = NM.load_state(b)
         for u, v in st.items():
             h = v.get("best")
             if h and h.get("score", {}).get("accepted"):
-                if int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]:
+                if pref.get(int(u)) == b:
+                    voc[int(u)] = dict(h, backend=b, preferred=True)
+                elif not voc.get(int(u), {}).get("preferred") and (
+                        int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]):
                     voc[int(u)] = dict(h, backend=b)
     return voc
 
@@ -964,9 +967,37 @@ def naming_summary_states(states):
     return out
 
 
+def try_program(unit, path):
+    """Score one hypothesis on the DEV split (discovery games, never the held-out games that
+    decide acceptance): what an agent may iterate against. `path` holds a JSON hypothesis
+    ({"program":…, "polarity":…}) or a bare program."""
+    with open(path) as f:
+        h = json.load(f)
+    if not (isinstance(h, dict) and "program" in h):
+        h = {"program": h, "polarity": "+"}
+    sc = NM.scorer(unit, split=0)
+    s = sc.score(h["program"], h.get("polarity", "+"))
+    if "error" in s:
+        print(f"PROGRAM ERROR: {s['error']}")
+        return
+    vals = s.pop("_values")
+    ok = (max(s["rho_all"], s["rho_regime"]) >= 0.7 or max(s["auroc_all"], s["auroc_regime"]) >= 0.85) and s["contrast_sign"] >= 0.8
+    print(f"DEV SPLIT ({s['n_heldout']} positions, {s['n_pairs']} contrast pairs): rho overall {s['rho_all']:+.3f}, "
+          f"in main regime {s['rho_regime']:+.3f}; AUROC {s['auroc_all']:.3f} (regime {s['auroc_regime']:.3f}); "
+          f"contrast {s['contrast_sign']:.3f}; would pass: {ok}")
+    cf = contrast_failures(sc, vals)
+    if cf:
+        print("CONTRAST FAILURES (unit higher on the first move; the program did not follow):")
+        print("\n".join(cf[:3]))
+    for c in sc.counterexamples(vals, k=1):
+        print(f"- {c['kind']}: activation {c['activation']:.2f}, program {c['program']:.2f}\n{c['position']}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["prepare", "step", "status", "measure"])
+    ap.add_argument("cmd", choices=["prepare", "step", "status", "measure", "try"])
+    ap.add_argument("--unit", type=int, default=0)
+    ap.add_argument("--file", default="", help="try: JSON hypothesis or program to score on the dev split")
     ap.add_argument("--framings", default="ABC")
     ap.add_argument("--only", default="")
     ap.add_argument("--backend", default="claude")
@@ -980,5 +1011,7 @@ if __name__ == "__main__":
         step(a.framings, [int(x) for x in a.only.split(",") if x], a.backend, a.max_rounds, a.workers, a.refine)
     elif a.cmd == "measure":
         measure()
+    elif a.cmd == "try":
+        try_program(a.unit, a.file)
     else:
         status()

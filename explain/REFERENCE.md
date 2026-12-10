@@ -193,6 +193,17 @@ at an own accepted hypothesis with ρ ≥ target; the vocabulary keeps the best 
 backends, so a weaker answer never replaces a shipped name. `--framings rotate:LETTERS` rotates
 over the given framings.
 
+**Dev-split test tool:** `round2 try --unit U --file H.json` scores one hypothesis on the
+discovery games (`UnitScorer(split=0)`; acceptance always uses the held-out games, split 1) and
+prints ρ / AUROC / contrast, 3 contrast failures and 2 counterexamples. Agents in the
+"try loop" (Opus, one unit each) iterate with it before writing their answer file.
+
+**Timing and wall primitives** (Fevga only, Python + Swift, parity-pinned): fields `spares{side}`
+(checkers beyond the first), `gap{side}` (points to the first enemy point ahead on side's path,
+0 if none), `wall{side}` (length of the enemy run starting there); scalar `timing{side}` (pips
+the spares can still travel). Bank: `timing`, `checkers_x_wall_ahead`,
+`checkers_facing_wall3_within6`, `checkers_x_gap` per side.
+
 `EXPLAIN_VARIANT=fevga` (default `plakoto`) switches the whole pipeline to Fevga; set it with
 `EXPLAIN_OUT=training_runs/explain_fevga`. It is read once at import (`explain/variant.py`), so
 one process = one game. House Plakoto is bit-identical with the switch unset (same bank matrix).

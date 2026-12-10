@@ -167,7 +167,7 @@ _SCORERS = {}
 _LOCK = threading.Lock()
 
 
-def scorer(unit):
+def scorer(unit, split=1):
     with _LOCK:
         if "data" not in _SCORERS:
             eng = None
@@ -175,11 +175,13 @@ def scorer(unit):
             _SCORERS["data"] = {k: z[k] for k in z}
             _SCORERS["reg"], _ = U.regimes(_SCORERS["data"]["l3"])
             _SCORERS["ctx"] = {}
-        if unit not in _SCORERS:
+        key = unit if split == 1 else (unit, split)
+        if key not in _SCORERS:
             with open(os.path.join(EVID_DIR(), f"unit_{unit:03d}.json")) as f:
                 ev = json.load(f)
-            _SCORERS[unit] = U.UnitScorer(_SCORERS["data"], unit, _SCORERS["reg"], ev["primary_regime"], _SCORERS["ctx"])
-        return _SCORERS[unit]
+            _SCORERS[key] = U.UnitScorer(_SCORERS["data"], unit, _SCORERS["reg"], ev["primary_regime"], _SCORERS["ctx"],
+                                         split=split)
+        return _SCORERS[key]
 
 
 def feedback_text(rounds, sc, compact):
@@ -212,6 +214,17 @@ def feedback_text(rounds, sc, compact):
 def scorer_values(sc, h):
     r = sc.score(h.get("program"), h.get("polarity", "+"))
     return r.get("_values")
+
+
+def preferred_backends():
+    """`naming/prefer.json` = {unit: backend}: use that backend's accepted hypothesis for the unit
+    even if another one has a higher rho (a documented editorial choice, e.g. a much simpler
+    program with nearly the same fidelity). Absent file = pure best-rho selection."""
+    p = out_path("naming", "prefer.json")
+    if not os.path.exists(p):
+        return {}
+    with open(p) as f:
+        return {int(u): b for u, b in json.load(f).items() if not u.startswith("_")}
 
 
 def state_path(backend):

@@ -40,15 +40,18 @@ def state_names():
 
 def vocabulary() -> Dict[int, dict]:
     """Per unit: the best ACCEPTED hypothesis over all backends (by fidelity)."""
-    from explain.naming import load_state
-    voc = {}
+    from explain.naming import load_state, preferred_backends
+    voc, pref = {}, preferred_backends()
     for b in state_names():
         st = load_state(b)
         for u, v in st.items():
             h = v.get("best")
             if not h or not h.get("score", {}).get("accepted"):
                 continue
-            if int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]:
+            if pref.get(int(u)) == b:
+                voc[int(u)] = dict(h, backend=b, preferred=True)
+            elif not voc.get(int(u), {}).get("preferred") and (
+                    int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]):
                 voc[int(u)] = dict(h, backend=b)
     return voc
 
