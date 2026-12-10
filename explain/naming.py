@@ -50,7 +50,20 @@ STD_RULES = ("Standard Plakoto (Greek backgammon): 24 points, 15 checkers each, 
              "point, or 2 if the opponent has borne off none.")
 
 
-GAME_WORDS = ({"game": "Fevga", "game_long": "Fevga (Greek long backgammon)",
+PORTES_RULES = ("Portes (Greek backgammon, no doubling cube): 24 points, 15 checkers each, starting 2-5-3-5 as in "
+                "backgammon. Landing on a lone enemy checker (a blot) HITS it: it goes to its owner's bar and must "
+                "re-enter in the opponent's home board before that side moves anything else; two or more checkers "
+                "block a point. A side on the bar against a closed home board (all six points held) cannot move. You "
+                "must use both dice if you can (all four on doubles), and the larger die if only one can be played. "
+                "Bear off only with all checkers home: the exact number, or a larger die from your highest point. "
+                "Bearing off all 15 wins 1 point, or 2 (a double game) if the opponent has borne off none.")
+
+
+GAME_WORDS = ({"game": "Portes", "game_long": "Portes (backgammon without the cube; 1- and 2-point games)",
+               "concepts": "hitting, blots and shots, the bar and entering, making points and primes, closing out, "
+                           "escaping back checkers, the race, bearing off, double games"}
+              if V.PORTES else
+              {"game": "Fevga", "game_long": "Fevga (Greek long backgammon)",
                "concepts": "blocking, primes, timing, the start lock, getting past the opponent's points, the race"}
               if V.FEVGA else
               {"game": "Plakoto", "game_long": "standard Plakoto (1- and 2-point games)",
@@ -65,6 +78,8 @@ def _rules_text(compact=False):
         return FEVGA_RULES
     if V.STD:
         return STD_RULES
+    if V.PORTES:
+        return PORTES_RULES
     with open(os.path.join(ROOT, "rules.md")) as f:
         t = f.read()
     if compact:
@@ -115,12 +130,12 @@ def regime_descriptions(data, reg_ids, k=8):
         "opp_off": U.run_scalar({"op": "borne_off", "side": "opp"}, C),
         "you_pips": U.run_scalar({"op": "pips", "side": "you"}, C),
         "opp_pips": U.run_scalar({"op": "pips", "side": "opp"}, C),
-        "pins_held_you": U.run_scalar({"op": "max_prime" if V.FEVGA else "sum", "side": "you",
-                                       "args": [] if V.FEVGA else [{"op": "pinning", "side": "you"}]}, C),
-        "pins_held_opp": U.run_scalar({"op": "max_prime" if V.FEVGA else "sum", "side": "opp",
-                                       "args": [] if V.FEVGA else [{"op": "pinning", "side": "opp"}]}, C),
+        "pins_held_you": U.run_scalar({"op": "max_prime", "side": "you"} if V.FEVGA else {"op": "bar", "side": "you"}
+                                      if V.PORTES else {"op": "sum", "side": "you", "args": [{"op": "pinning", "side": "you"}]}, C),
+        "pins_held_opp": U.run_scalar({"op": "max_prime", "side": "opp"} if V.FEVGA else {"op": "bar", "side": "opp"}
+                                      if V.PORTES else {"op": "sum", "side": "opp", "args": [{"op": "pinning", "side": "opp"}]}, C),
     }
-    pin_word = "longest prime" if V.FEVGA else "pins held"
+    pin_word = "longest prime" if V.FEVGA else "on the bar" if V.PORTES else "pins held"
     out = {}
     for r in range(k + 1):
         m = reg_ids == r

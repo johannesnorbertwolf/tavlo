@@ -1,0 +1,482 @@
+{
+ "n_analysed": 2437,
+ "n_analysed_e0_sample": 0,
+ "vocab": {
+  "e0_rescored": [],
+  "round2": [
+   6,
+   15,
+   23,
+   42,
+   43,
+   47,
+   69,
+   76,
+   81,
+   98,
+   107,
+   112,
+   116,
+   117,
+   118,
+   124
+  ],
+  "winning_backend": {
+   "6": "claude_r2",
+   "15": "claude_r2",
+   "23": "claude_r2",
+   "42": "claude_r2",
+   "43": "claude_r2",
+   "47": "claude_r2",
+   "69": "claude_r2",
+   "76": "claude_r2",
+   "81": "claude_r2",
+   "98": "claude_r2",
+   "107": "claude_r2",
+   "112": "claude_r2",
+   "116": "claude_r2",
+   "117": "claude_r2",
+   "118": "claude_r2",
+   "124": "claude_r2"
+  }
+ },
+ "naming": {
+  "retry_accepted": [],
+  "new_accepted": [
+   118,
+   15,
+   69,
+   47,
+   42,
+   43,
+   116,
+   81,
+   98,
+   112,
+   76,
+   117,
+   107,
+   124,
+   6,
+   23
+  ],
+  "accepted_by_backend": {
+   "claude_r2": [
+    118,
+    15,
+    69,
+    47,
+    42,
+    43,
+    116,
+    81,
+    98,
+    112,
+    76,
+    117,
+    107,
+    124,
+    6,
+    23
+   ],
+   "deepseek_r2": [],
+   "claude_opus_r2": []
+  },
+  "accepted_only_by": {
+   "claude_r2": [
+    118,
+    15,
+    69,
+    47,
+    42,
+    43,
+    116,
+    81,
+    98,
+    112,
+    76,
+    117,
+    107,
+    124,
+    6,
+    23
+   ],
+   "deepseek_r2": [],
+   "claude_opus_r2": []
+  },
+  "e0_accepted_still_accepted_on_r2_data": [],
+  "per_unit": {
+   "claude_r2": {
+    "118": {
+     "rho_all": 0.8004098873452581,
+     "rho_regime": 0.7646313280902913,
+     "auroc_all": 0.9628339445940779,
+     "contrast_sign": 0.9642857142857143,
+     "accepted": true,
+     "name": "Held points, few blots, contact",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "15": {
+     "rho_all": 0.6339424447839529,
+     "rho_regime": 0.6580637557323554,
+     "auroc_all": 0.8553970208002744,
+     "contrast_sign": 0.9699570815450643,
+     "accepted": true,
+     "name": "Closeout pressure",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "69": {
+     "rho_all": 0.8972334373100469,
+     "rho_regime": 0.9126890064749444,
+     "auroc_all": 0.982537656601478,
+     "contrast_sign": 0.9697624190064795,
+     "accepted": true,
+     "name": "Behind in race, blots exposed",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "47": {
+     "rho_all": 0.6098454287554208,
+     "rho_regime": 0.6585698776384852,
+     "auroc_all": 0.8939342984812414,
+     "contrast_sign": 0.9955947136563876,
+     "accepted": true,
+     "name": "Pure race lead near end",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "42": {
+     "rho_all": 0.7869904703693307,
+     "rho_regime": 0.6849944790558843,
+     "auroc_all": 0.9094823334953431,
+     "contrast_sign": 0.8071216617210683,
+     "accepted": true,
+     "name": "Exposed blots, weak board",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "43": {
+     "rho_all": 0.6537005230097652,
+     "rho_regime": 0.6822660388265581,
+     "auroc_all": 0.842812353519498,
+     "contrast_sign": 0.9639423076923077,
+     "accepted": true,
+     "name": "Hit risk with back checkers deep",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "113": {
+     "rho_all": 0.5063067027727219,
+     "rho_regime": 0.5393093076173129,
+     "auroc_all": 0.7892383857114148,
+     "contrast_sign": 0.9972527472527473,
+     "accepted": false,
+     "name": "Loose blots vs strong opp board",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "116": {
+     "rho_all": 0.5972823842847658,
+     "rho_regime": 0.6184179639252372,
+     "auroc_all": 0.9087637584266777,
+     "contrast_sign": 0.985,
+     "accepted": true,
+     "name": "Low pips, safe stack",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "81": {
+     "rho_all": 0.712752323351747,
+     "rho_regime": 0.7120577064817536,
+     "auroc_all": 0.8693679505718018,
+     "contrast_sign": 0.86892177589852,
+     "accepted": true,
+     "name": "Race lead with safety",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "98": {
+     "rho_all": 0.7250496061980358,
+     "rho_regime": 0.7894635131761313,
+     "auroc_all": 0.7940894933160614,
+     "contrast_sign": 0.9053398058252428,
+     "accepted": true,
+     "name": "Hit sends opponent to bar",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "112": {
+     "rho_all": 0.6397597763755828,
+     "rho_regime": 0.6306943860626023,
+     "auroc_all": 0.8523996717305047,
+     "contrast_sign": 0.8088235294117647,
+     "accepted": true,
+     "name": "Opponent shut out, race lead",
+     "rounds": 6,
+     "accepted_in_round": 6,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "76": {
+     "rho_all": 0.3356435048636611,
+     "rho_regime": 0.375196076881141,
+     "auroc_all": 0.9474701527961882,
+     "contrast_sign": 0.8657718120805369,
+     "accepted": true,
+     "name": "Race lead with safe home board",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "117": {
+     "rho_all": 0.6307215295661611,
+     "rho_regime": 0.6369927914154283,
+     "auroc_all": 0.8741879216461348,
+     "contrast_sign": 0.8795620437956204,
+     "accepted": true,
+     "name": "Opp points held plus my shots",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "107": {
+     "rho_all": 0.7803862615966293,
+     "rho_regime": 0.8261299486282849,
+     "auroc_all": 0.9352302194649177,
+     "contrast_sign": 0.8724279835390947,
+     "accepted": true,
+     "name": "Opponent bearing off, I am tidy",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "124": {
+     "rho_all": 0.7247070160456299,
+     "rho_regime": 0.7682086735129848,
+     "auroc_all": 0.9007840160030398,
+     "contrast_sign": 0.920704845814978,
+     "accepted": true,
+     "name": "Trailing, blot shots and lost points",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "94": {
+     "rho_all": 0.7907133091799712,
+     "rho_regime": 0.6778492166243153,
+     "auroc_all": 0.9183126849520657,
+     "contrast_sign": 0.7387096774193549,
+     "accepted": false,
+     "name": "Back checkers up, home unbuilt",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "6": {
+     "rho_all": 0.5096315792697066,
+     "rho_regime": 0.5308473672318789,
+     "auroc_all": 0.8792624440076261,
+     "contrast_sign": 0.885,
+     "accepted": true,
+     "name": "Closed home board vs bar",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "32": {
+     "rho_all": 0.6543981548992786,
+     "rho_regime": 0.5805039741269746,
+     "auroc_all": 0.8592702889818922,
+     "contrast_sign": 0.2828282828282828,
+     "accepted": false,
+     "name": "Blots in a lost race",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "23": {
+     "rho_all": 0.6997757177951173,
+     "rho_regime": 0.6615674932585118,
+     "auroc_all": 0.9410681066755533,
+     "contrast_sign": 0.865,
+     "accepted": true,
+     "name": "Back checkers still home, behind",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "121": {
+     "rho_all": 0.545578994962861,
+     "rho_regime": 0.564728839017043,
+     "auroc_all": 0.8494584617970283,
+     "contrast_sign": 0.4097560975609756,
+     "accepted": false,
+     "name": "Anchor against opp prime",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    }
+   },
+   "deepseek_r2": {},
+   "claude_opus_r2": {}
+  },
+  "calls": {
+   "claude_r2": 58,
+   "deepseek_r2": 0,
+   "claude_opus_r2": 0
+  },
+  "deepseek_cost_usd_upper_bound": 0
+ },
+ "A2": {
+  "top20_units_rho_ge_0.7": 0,
+  "units21_40_rho_ge_0.7": 8,
+  "top20_accepted": 0,
+  "units21_40_accepted": 16
+ },
+ "A1": {
+  "all": 0.7189167008617152,
+  "e0_sample": NaN,
+  "target": 0.65
+ },
+ "A5_mechanical": {
+  "trivial_linear_within_70_130": 0.19655313910545752,
+  "ours_top3_units_within_70_130": 0.6187935986869101
+ },
+ "packets_all_mistakes": {
+  "e0_vocab": {
+   "n": 2437,
+   "mean_unnamed_share": 1.0,
+   "median_unnamed_share": 1.0,
+   "with_named_reason": 0.0,
+   "named_reasons_mean": 0.0,
+   "named_sufficiency_median": 0.0,
+   "named_within_70_130": 0.0,
+   "named_share_of_attr_median": 0.0
+  },
+  "r2_vocab": {
+   "n": 2437,
+   "mean_unnamed_share": 0.3619112098766317,
+   "median_unnamed_share": 0.28781546475639713,
+   "with_named_reason": 0.9413212966762413,
+   "named_reasons_mean": 2.462453836684448,
+   "named_sufficiency_median": 0.6606428623199463,
+   "named_within_70_130": 0.39556832170701683,
+   "named_share_of_attr_median": 0.6734810471534729
+  }
+ },
+ "A3": {
+  "e0_decisions": {
+   "n": 0,
+   "value": null,
+   "top_event_stable": null
+  },
+  "new_decisions": {
+   "n": 60,
+   "value": 1.0,
+   "top_event_stable": 0.7
+  }
+ },
+ "narration": {
+  "template_claims_ok": 1.0,
+  "claude_r2": {
+   "claim_pass_first": 0.9642857142857143,
+   "claim_pass_after_regen": 1.0,
+   "packets_ok_final": 30,
+   "n": 30,
+   "fell_back": 0
+  }
+ },
+ "packets_30": {
+  "with_named_reason": 27,
+  "named_reasons_mean": 2.3333333333333335,
+  "named_sufficiency_median": 0.49768389761447906,
+  "unnamed_pp_median_abs": 1.5
+ },
+ "judge_hard": {
+  "template": {
+   "rate": 0.8666666666666667,
+   "n": 30
+  },
+  "trivial": {
+   "rate": 0.9,
+   "n": 30
+  },
+  "claude_r2": {
+   "rate": 0.4,
+   "n": 30
+  }
+ },
+ "naming_summary_r2": {
+  "claude_r2": {
+   "units": 20,
+   "calls": 58,
+   "hypotheses": 174,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 301442,
+   "tokens_out_est": 30674
+  },
+  "deepseek_r2": {
+   "units": 0,
+   "calls": 0,
+   "hypotheses": 0,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 0,
+   "tokens_out_est": 0
+  },
+  "claude_opus_r2": {
+   "units": 0,
+   "calls": 0,
+   "hypotheses": 0,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 0,
+   "tokens_out_est": 0
+  }
+ },
+ "variant": "portes"
+}

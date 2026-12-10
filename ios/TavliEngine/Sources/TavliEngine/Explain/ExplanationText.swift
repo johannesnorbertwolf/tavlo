@@ -18,7 +18,10 @@ public enum ExplanationText {
                               language: String) -> Rendered {
         let lang = languages.contains(language) ? language : "en"
         let t = table[lang]!
-        func pp(_ x: Double) -> String { num(abs(x), 1, lang) }
+        // Portes scores 1 or 2 points: amounts are points of equity (one point = 50 pp),
+        // as the review shows them (`reportsEquity`).
+        let equity = vocabulary.variant == GameVariants.portes.id
+        func pp(_ x: Double) -> String { equity ? num(abs(x) / 50, 2, lang) : num(abs(x), 1, lang) }
         func f(_ key: String, _ args: [String: String]) -> String {
             var s = t[key] ?? table["en"]![key]!
             for (k, v) in args { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
@@ -27,7 +30,7 @@ public enum ExplanationText {
         var out: [String] = []
         let gap = packet.displayGapPP
         let best = isolate(packet.bestText, lang), played = isolate(packet.playedText, lang)
-        out.append(f("gap", ["best": best, "played": played, "pp": pp(gap)]))
+        out.append(f(equity ? "gapEquity" : "gap", ["best": best, "played": played, "pp": pp(gap)]))
         if let s = packet.segments.first, abs(s.pp) >= 0.5 {
             out.append(f(s.played ? "segPlayed" : "segBest", ["part": isolate(part(s), lang), "pp": pp(s.pp)]))
         }
@@ -56,7 +59,7 @@ public enum ExplanationText {
     }
 
     static func part(_ s: ExplanationPacket.Segment) -> String {
-        "\(s.from)/\(s.to == 0 ? "off" : "\(s.to)")"
+        "\(s.from == 25 ? "bar" : "\(s.from)")/\(s.to == 0 ? "off" : "\(s.to)")"
     }
 
     static func num(_ x: Double, _ decimals: Int, _ lang: String) -> String {
@@ -97,6 +100,9 @@ public enum ExplanationText {
             "event": "{What} (within {r} rounds): {a}% after your move, {b}% after the best move, in simulated games.",
             "event_one": "{What} (on the next turn): {a}% after your move, {b}% after the best move, in simulated games.",
             "edit": "With your checker on {to} instead of {from}, your move would recover {r}% of the difference.",
+            "gapEquity": "The best move {best} is worth {pp} points more than {played}.",
+            "roll_hit": "After your move the opponent hits one of your checkers with {a} of 36 rolls, after the best move with {b}.",
+            "roll_hitOn": "After your move the opponent hits your checker on your {p}-point with {a} of 36 rolls, after the best move with {b}.",
         ],
         "de": [
             "headline": "{best} ist um {pp} Punkte besser",
@@ -114,6 +120,9 @@ public enum ExplanationText {
             "event": "{What} (innerhalb von {r} Runden): {a} % nach deinem Zug, {b} % nach dem besten Zug, in simulierten Partien.",
             "event_one": "{What} (im nächsten Zug): {a} % nach deinem Zug, {b} % nach dem besten Zug, in simulierten Partien.",
             "edit": "Mit deinem Stein auf {to} statt auf {from} würde dein Zug {r} % des Unterschieds aufholen.",
+            "gapEquity": "Der beste Zug {best} ist {pp} Punkte mehr wert als {played}.",
+            "roll_hit": "Nach deinem Zug schlägt der Gegner mit {a} von 36 Würfen einen deiner Steine, nach dem besten Zug mit {b}.",
+            "roll_hitOn": "Nach deinem Zug schlägt der Gegner deinen Stein auf deinem {p}er-Feld mit {a} von 36 Würfen, nach dem besten Zug mit {b}.",
         ],
         "nl": [
             "headline": "{best} is {pp} punten beter",
@@ -131,6 +140,9 @@ public enum ExplanationText {
             "event": "{What} (binnen {r} rondes): {a}% na jouw zet, {b}% na de beste zet, in gesimuleerde partijen.",
             "event_one": "{What} (in de volgende beurt): {a}% na jouw zet, {b}% na de beste zet, in gesimuleerde partijen.",
             "edit": "Met je steen op {to} in plaats van {from} zou je zet {r}% van het verschil goedmaken.",
+            "gapEquity": "De beste zet {best} is {pp} punten meer waard dan {played}.",
+            "roll_hit": "Na jouw zet slaat de tegenstander een van je stenen met {a} van de 36 worpen, na de beste zet met {b}.",
+            "roll_hitOn": "Na jouw zet slaat de tegenstander je steen op jouw {p}-punt met {a} van de 36 worpen, na de beste zet met {b}.",
         ],
         "el": [
             "headline": "Η {best} είναι καλύτερη κατά {pp} μονάδες",
@@ -148,6 +160,9 @@ public enum ExplanationText {
             "event": "{What} (μέσα σε {r} γύρους): {a}% μετά την κίνησή σου, {b}% μετά την καλύτερη κίνηση, σε προσομοιωμένες παρτίδες.",
             "event_one": "{What} (στον επόμενο γύρο): {a}% μετά την κίνησή σου, {b}% μετά την καλύτερη κίνηση, σε προσομοιωμένες παρτίδες.",
             "edit": "Με το πούλι σου στη θέση {to} αντί για {from}, η κίνησή σου θα κέρδιζε πίσω το {r}% της διαφοράς.",
+            "gapEquity": "Η καλύτερη κίνηση {best} αξίζει {pp} μονάδες περισσότερο από την {played}.",
+            "roll_hit": "Μετά την κίνησή σου ο αντίπαλος χτυπά ένα πούλι σου με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
+            "roll_hitOn": "Μετά την κίνησή σου ο αντίπαλος χτυπά το πούλι σου στη θέση {p} με {a} από τις 36 ζαριές, μετά την καλύτερη κίνηση με {b}.",
         ],
         "fa": [
             "headline": "{best} به اندازهٔ {pp} واحد بهتر است",
@@ -165,6 +180,9 @@ public enum ExplanationText {
             "event": "{What} (در {r} دور): {a}٪ پس از حرکت تو، {b}٪ پس از بهترین حرکت، در بازی‌های شبیه‌سازی‌شده.",
             "event_one": "{What} (در نوبت بعد): {a}٪ پس از حرکت تو، {b}٪ پس از بهترین حرکت، در بازی‌های شبیه‌سازی‌شده.",
             "edit": "اگر مهره‌ات به‌جای {from} روی {to} بود، حرکتت {r}٪ از اختلاف را جبران می‌کرد.",
+            "gapEquity": "بهترین حرکت {best} به اندازهٔ {pp} امتیاز بیشتر از {played} می‌ارزد.",
+            "roll_hit": "پس از حرکت تو حریف با {a} تاس از ۳۶ یکی از مهره‌هایت را می‌زند، پس از بهترین حرکت با {b}.",
+            "roll_hitOn": "پس از حرکت تو حریف مهره‌ات را در خانهٔ {p} با {a} تاس از ۳۶ می‌زند، پس از بهترین حرکت با {b}.",
         ],
     ]
 
@@ -200,6 +218,13 @@ public enum ExplanationText {
             "you.wins_by_mother_pin": "you win 2 points with the pinned mother", "opp.wins_by_mother_pin": "the opponent wins 2 points with the pinned mother",
             "you.wins_2_points": "you win 2 points", "opp.wins_2_points": "the opponent wins 2 points",
             "draw_reached": "both mothers are pinned, so the game is a draw",
+            "you.hits_a_checker": "you hit a checker", "opp.hits_a_checker": "the opponent hits one of your checkers",
+            "you.hits_2plus_in_one_turn": "you hit two checkers in one turn", "opp.hits_2plus_in_one_turn": "the opponent hits two of your checkers in one turn",
+            "you.gets_hit": "one of your checkers gets hit", "opp.gets_hit": "one of the opponent's checkers gets hit",
+            "you.dances_on_the_bar": "you cannot enter from the bar", "opp.dances_on_the_bar": "the opponent cannot enter from the bar",
+            "you.closes_out": "you close the opponent out (all six home points held while it is on the bar)", "opp.closes_out": "the opponent closes you out (all six of its home points held while you are on the bar)",
+            "you.escapes_back_checkers": "your last back checker escapes from the opponent's home board", "opp.escapes_back_checkers": "the opponent's last back checker escapes from your home board",
+            "you.is_on_the_bar_at_horizon": "you still have a checker on the bar", "opp.is_on_the_bar_at_horizon": "the opponent still has a checker on the bar",
             "race_reached": "the game becomes a pure race",
         ],
         "de": [
@@ -231,6 +256,13 @@ public enum ExplanationText {
             "you.wins_by_mother_pin": "du gewinnst 2 Punkte mit der festgesetzten Mutter", "opp.wins_by_mother_pin": "der Gegner gewinnt 2 Punkte mit der festgesetzten Mutter",
             "you.wins_2_points": "du gewinnst 2 Punkte", "opp.wins_2_points": "der Gegner gewinnt 2 Punkte",
             "draw_reached": "beide Mütter sind festgesetzt, die Partie endet unentschieden",
+            "you.hits_a_checker": "du schlägst einen Stein", "opp.hits_a_checker": "der Gegner schlägt einen deiner Steine",
+            "you.hits_2plus_in_one_turn": "du schlägst zwei Steine in einem Zug", "opp.hits_2plus_in_one_turn": "der Gegner schlägt zwei deiner Steine in einem Zug",
+            "you.gets_hit": "einer deiner Steine wird geschlagen", "opp.gets_hit": "ein Stein des Gegners wird geschlagen",
+            "you.dances_on_the_bar": "du kannst von der Bar nicht einsteigen", "opp.dances_on_the_bar": "der Gegner kann von der Bar nicht einsteigen",
+            "you.closes_out": "du sperrst den Gegner aus (alle sechs Felder im Heimfeld besetzt, während er auf der Bar ist)", "opp.closes_out": "der Gegner sperrt dich aus (alle sechs Felder in seinem Heimfeld besetzt, während du auf der Bar bist)",
+            "you.escapes_back_checkers": "dein letzter hinterer Stein entkommt aus dem Heimfeld des Gegners", "opp.escapes_back_checkers": "der letzte hintere Stein des Gegners entkommt aus deinem Heimfeld",
+            "you.is_on_the_bar_at_horizon": "du hast noch einen Stein auf der Bar", "opp.is_on_the_bar_at_horizon": "der Gegner hat noch einen Stein auf der Bar",
             "race_reached": "die Partie wird zum reinen Wettlauf",
         ],
         "nl": [
@@ -262,6 +294,13 @@ public enum ExplanationText {
             "you.wins_by_mother_pin": "je wint 2 punten met de vastgezette moeder", "opp.wins_by_mother_pin": "de tegenstander wint 2 punten met de vastgezette moeder",
             "you.wins_2_points": "je wint 2 punten", "opp.wins_2_points": "de tegenstander wint 2 punten",
             "draw_reached": "beide moeders staan vast, dus de partij eindigt gelijk",
+            "you.hits_a_checker": "je slaat een steen", "opp.hits_a_checker": "de tegenstander slaat een van je stenen",
+            "you.hits_2plus_in_one_turn": "je slaat twee stenen in één beurt", "opp.hits_2plus_in_one_turn": "de tegenstander slaat twee van je stenen in één beurt",
+            "you.gets_hit": "een van je stenen wordt geslagen", "opp.gets_hit": "een steen van de tegenstander wordt geslagen",
+            "you.dances_on_the_bar": "je kunt niet inkomen vanaf de bar", "opp.dances_on_the_bar": "de tegenstander kan niet inkomen vanaf de bar",
+            "you.closes_out": "je sluit de tegenstander buiten (alle zes punten in je thuisbord bezet terwijl hij op de bar staat)", "opp.closes_out": "de tegenstander sluit jou buiten (alle zes punten in zijn thuisbord bezet terwijl jij op de bar staat)",
+            "you.escapes_back_checkers": "je laatste achterblijver ontsnapt uit het thuisbord van de tegenstander", "opp.escapes_back_checkers": "de laatste achterblijver van de tegenstander ontsnapt uit jouw thuisbord",
+            "you.is_on_the_bar_at_horizon": "je hebt nog een steen op de bar", "opp.is_on_the_bar_at_horizon": "de tegenstander heeft nog een steen op de bar",
             "race_reached": "de partij wordt een pure race",
         ],
         "el": [
@@ -293,6 +332,13 @@ public enum ExplanationText {
             "you.wins_by_mother_pin": "κερδίζεις 2 πόντους με πλακωμένη μάνα", "opp.wins_by_mother_pin": "ο αντίπαλος κερδίζει 2 πόντους με πλακωμένη μάνα",
             "you.wins_2_points": "κερδίζεις 2 πόντους", "opp.wins_2_points": "ο αντίπαλος κερδίζει 2 πόντους",
             "draw_reached": "και οι δύο μάνες πλακώνονται, οπότε η παρτίδα λήγει ισόπαλη",
+            "you.hits_a_checker": "χτυπάς ένα πούλι", "opp.hits_a_checker": "ο αντίπαλος χτυπά ένα πούλι σου",
+            "you.hits_2plus_in_one_turn": "χτυπάς δύο πούλια σε μία κίνηση", "opp.hits_2plus_in_one_turn": "ο αντίπαλος χτυπά δύο πούλια σου σε μία κίνηση",
+            "you.gets_hit": "ένα πούλι σου χτυπιέται", "opp.gets_hit": "ένα πούλι του αντιπάλου χτυπιέται",
+            "you.dances_on_the_bar": "δεν μπορείς να ξαναμπείς από έξω", "opp.dances_on_the_bar": "ο αντίπαλος δεν μπορεί να ξαναμπεί από έξω",
+            "you.closes_out": "κλείνεις τον αντίπαλο έξω (και οι έξι θέσεις του σπιτιού σου πιασμένες ενώ έχει πούλι έξω)", "opp.closes_out": "ο αντίπαλος σε κλείνει έξω (και οι έξι θέσεις του σπιτιού του πιασμένες ενώ έχεις πούλι έξω)",
+            "you.escapes_back_checkers": "το τελευταίο σου πίσω πούλι ξεφεύγει από το σπίτι του αντιπάλου", "opp.escapes_back_checkers": "το τελευταίο πίσω πούλι του αντιπάλου ξεφεύγει από το σπίτι σου",
+            "you.is_on_the_bar_at_horizon": "έχεις ακόμη πούλι έξω", "opp.is_on_the_bar_at_horizon": "ο αντίπαλος έχει ακόμη πούλι έξω",
             "race_reached": "η παρτίδα γίνεται καθαρό τρέξιμο",
         ],
         "fa": [
@@ -324,6 +370,13 @@ public enum ExplanationText {
             "you.wins_by_mother_pin": "با حبس مهرهٔ مادر ۲ امتیاز می‌بری", "opp.wins_by_mother_pin": "حریف با حبس مهرهٔ مادر ۲ امتیاز می‌برد",
             "you.wins_2_points": "۲ امتیاز می‌بری", "opp.wins_2_points": "حریف ۲ امتیاز می‌برد",
             "draw_reached": "هر دو مهرهٔ مادر حبس می‌شوند و بازی مساوی می‌شود",
+            "you.hits_a_checker": "یک مهره را می‌زنی", "opp.hits_a_checker": "حریف یکی از مهره‌هایت را می‌زند",
+            "you.hits_2plus_in_one_turn": "در یک نوبت دو مهره را می‌زنی", "opp.hits_2plus_in_one_turn": "حریف در یک نوبت دو مهره‌ات را می‌زند",
+            "you.gets_hit": "یکی از مهره‌هایت زده می‌شود", "opp.gets_hit": "یکی از مهره‌های حریف زده می‌شود",
+            "you.dances_on_the_bar": "نمی‌توانی از بار وارد شوی", "opp.dances_on_the_bar": "حریف نمی‌تواند از بار وارد شود",
+            "you.closes_out": "حریف را بیرون نگه می‌داری (هر شش خانهٔ خانه‌ات بسته است و او روی بار است)", "opp.closes_out": "حریف تو را بیرون نگه می‌دارد (هر شش خانهٔ خانه‌اش بسته است و تو روی بار هستی)",
+            "you.escapes_back_checkers": "آخرین مهرهٔ عقبی‌ات از خانهٔ حریف فرار می‌کند", "opp.escapes_back_checkers": "آخرین مهرهٔ عقبی حریف از خانهٔ تو فرار می‌کند",
+            "you.is_on_the_bar_at_horizon": "هنوز یک مهره روی بار داری", "opp.is_on_the_bar_at_horizon": "حریف هنوز یک مهره روی بار دارد",
             "race_reached": "بازی به مسابقهٔ سرعت تبدیل می‌شود",
         ],
     ]

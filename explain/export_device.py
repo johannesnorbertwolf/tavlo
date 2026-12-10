@@ -33,10 +33,10 @@ from explain import variant as V
 RES_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Sources", "TavliEngine", "ExplainResources")
 FIX_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Tests", "TavliEngineTests", "ExplainFixtures")
 # plakoto v2: round 2 (#336); fevga v1: #333; standard Plakoto v1: #335
-VOCAB_VERSION = "fevga-v1" if V.FEVGA else ("plakoto-std-v1" if V.STD else "plakoto-house-v2")
+VOCAB_VERSION = "portes-v1" if V.PORTES else "fevga-v1" if V.FEVGA else ("plakoto-std-v1" if V.STD else "plakoto-house-v2")
 # house Plakoto keeps the plain names; other variants get a suffix (ExplainerNet_fevga.bin, _std, ...)
 SUFFIX = V.SUFFIX
-ENCODER = "fevga_v1" if V.FEVGA else ("plakoto_std_v1" if V.STD else "unary_v3")
+ENCODER = "portes_v1" if V.PORTES else "fevga_v1" if V.FEVGA else ("plakoto_std_v1" if V.STD else "unary_v3")
 I18N = os.path.join(ROOT, "explain", f"vocab_i18n{SUFFIX}.json")
 LANGS = ("en", "de", "nl", "el", "fa")
 
@@ -44,6 +44,15 @@ LANGS = ("en", "de", "nl", "el", "fa")
 def stacks(b) -> list:
     """Swift `GameBoard` stacks (bottom -> top) for points 0..25 as "W"/"B" strings."""
     out = []
+    if V.PORTES:   # PortesVariant: slot 0 = [Black off..., White bar...], 25 = [White off..., Black bar...]
+        for i in range(26):
+            if i == 0:
+                out.append(["B"] * b.borne_off[BLACK] + ["W"] * b.bar(WHITE))
+            elif i == 25:
+                out.append(["W"] * b.borne_off[WHITE] + ["B"] * b.bar(BLACK))
+            else:
+                out.append(["W" if b.p[i] > 0 else "B"] * abs(b.p[i]))
+        return out
     for i in range(26):
         if i in (0, 25):   # bear-off trays: Black's off on 0, White's on 25 (Board keeps the count in borne_off)
             out.append(["B" if i == 0 else "W"] * b.borne_off[BLACK if i == 0 else WHITE])
@@ -147,6 +156,24 @@ def _program_suite(vocab):
                                                   {"op": "locked", "side": "opp"}]},
         })
         return progs + [(n, bank[n]) for n in pick] + list(extra.items())
+    if V.PORTES:
+        pick = [n for n, _ in bank_programs() if "@" not in n] + [
+            "you.blot_shots@your_outer", "opp.blot_shots@your_home", "you.held@your_home", "opp.held@opp_home",
+            "you.blots@pts19-21", "opp.checkers@opp_outer"]
+        extra = {
+            "shift_window": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "window", "lo": 1, "hi": 6, "args": [{"op": "checkers", "side": "you"}]},
+                                                                        {"op": "blot", "side": "opp"}]}]},
+            "ahead_behind": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "ahead", "side": "you", "args": [{"op": "checkers", "side": "opp"}]},
+                                                                        {"op": "behind", "side": "opp", "args": [{"op": "mobile", "side": "you"}]}]}]},
+            "first_last": {"op": "sub", "args": [{"op": "last", "args": [{"op": "checkers", "side": "opp"}]}, {"op": "first", "args": [{"op": "checkers", "side": "you"}]}]},
+            "bar_logic": {"op": "if", "args": [{"op": "gt", "args": [{"op": "bar", "side": "opp"}, 0]},
+                                               {"op": "sub", "args": [6, {"op": "entry_open", "side": "opp"}]},
+                                               {"op": "neg", "args": [{"op": "entry_open", "side": "you"}]}]},
+            "mobile_point": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "mobile", "side": "opp"}, {"op": "point"}]}]},
+            "rolls_hitting_home": {"op": "rolls_hitting", "side": "you", "args": [{"op": "mul", "args": [
+                {"op": "blot", "side": "you"}, {"op": "zone", "name": "your_home"}]}]},
+        }
+        return progs + [(n, bank[n]) for n in pick] + list(extra.items())
     pick = ["you.pips", "opp.pips", "you.on_start", "opp.on_start", "you.max_prime", "opp.max_prime", "you.rear", "opp.rear",
             "you.rolls_hitting_blots", "opp.rolls_hitting_blots", "you.last_start_checker", "you.stacks3plus",
             "you.spare_checkers", "you.blot_shots", "opp.blot_shots@your_home", "you.trapped@opp_home",
@@ -196,7 +223,7 @@ def fixtures(eng: Engine, vocab, n_positions: int = 160, n_decisions: int = 12):
     for k, i in enumerate(sel):
         mover = WHITE if k % 2 == 0 else BLACK
         b = Pos.from_row(rows[i]).to_board(mover)
-        if b.has_won(mover) or b.has_won(-mover) or (V.STD and b.is_over()):
+        if b.has_won(mover) or b.has_won(-mover) or V.terminal(b):
             continue
         x = eng.encode_after(b, mover)
         t = torch.from_numpy(x).float()

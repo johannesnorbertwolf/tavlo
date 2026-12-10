@@ -7,22 +7,26 @@ final class ExplanationHintsTests: XCTestCase {
     struct Dec: Decodable { let id: String; let stacks_before: [[String]]; let mover: String; let roll: [Int]; let played: [[Int]]; let best: [[Int]] }
     struct Fx: Decodable { let decisions: [Dec] }
 
-    static var packets: [ExplanationPacket] = []
+    static var packets: [String: [ExplanationPacket]] = [:]
 
-    func packets() throws -> [ExplanationPacket] {
-        if !Self.packets.isEmpty { return Self.packets }
-        let explainer = try XCTUnwrap(MoveExplainer.bundled(settings: .init(rolloutPairs: 100)))
-        let ds = try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData()).decisions
-        Self.packets = try ds.map { d in
-            try explainer.explain(before: ExplainParityTests.board(d.stacks_before), mover: d.mover == "W" ? .white : .black,
+    func packets(_ variant: String = "plakoto") throws -> [ExplanationPacket] {
+        if let ps = Self.packets[variant] { return ps }
+        let explainer = try XCTUnwrap(MoveExplainer.bundled(variant: variant, settings: .init(rolloutPairs: 100)))
+        let ds = try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData(variant)).decisions
+        let ps = try ds.map { d in
+            try explainer.explain(before: ExplainParityTests.board(d.stacks_before, variant), mover: d.mover == "W" ? .white : .black,
                                   die1: d.roll[0], die2: d.roll[1], played: d.played, best: d.best, seed: 3)
         }
-        return Self.packets
+        Self.packets[variant] = ps
+        return ps
     }
 
-    func testHintsNeverGiveAwayTheSolution() throws {
+    func testHintsNeverGiveAwayTheSolution() throws { try hintsNeverGiveAwayTheSolution("plakoto", minProblems: 10) }
+    func testPortesHintsNeverGiveAwayTheSolution() throws { try hintsNeverGiveAwayTheSolution("portes", minProblems: 6) }
+
+    func hintsNeverGiveAwayTheSolution(_ variant: String, minProblems: Int) throws {
         var withProblems = 0, withNudges = 0
-        for p in try packets() {
+        for p in try packets(variant) {
             for lang in ExplanationText.languages {
                 let h = ExplanationHints.hints(p, language: lang)
                 let all = (h.problems + h.nudges).joined(separator: " ")
@@ -40,16 +44,19 @@ final class ExplanationHintsTests: XCTestCase {
             if !en.nudges.isEmpty { withNudges += 1 }
             print("[\(p.playedText) vs \(p.bestText)]\n  WRONG: \(en.problems.joined(separator: " "))\n  NUDGE: \(en.nudges.joined(separator: " "))")
         }
-        XCTAssertGreaterThanOrEqual(withProblems, 10, "most mistakes should get a 'what's wrong'")
-        print("with problems \(withProblems), with nudges \(withNudges) of \(try packets().count)")
+        XCTAssertGreaterThanOrEqual(withProblems, minProblems, "most mistakes should get a 'what's wrong'")
+        print("with problems \(withProblems), with nudges \(withNudges) of \(try packets(variant).count)")
     }
 
     /// The plain layer (what the drill shows first): no numbers, no "%", no placeholders,
     /// never the solution before it is shown, and something to say for most mistakes.
-    func testSimpleTextsArePlainAndHideTheSolution() throws {
+    func testSimpleTextsArePlainAndHideTheSolution() throws { try simpleTextsArePlain("plakoto", minimum: 10) }
+    func testPortesSimpleTextsArePlainAndHideTheSolution() throws { try simpleTextsArePlain("portes", minimum: 6) }
+
+    func simpleTextsArePlain(_ variant: String, minimum: Int) throws {
         var withProblem = 0, withWhy = 0
-        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
-        for p in try packets() {
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: variant))
+        for p in try packets(variant) {
             for lang in ExplanationText.languages {
                 let h = ExplanationHints.hints(p, language: lang)
                 let before = ([h.simpleProblem ?? ""] + h.nudges).joined(separator: " ")
@@ -71,8 +78,24 @@ final class ExplanationHintsTests: XCTestCase {
             if why != nil { withWhy += 1 }
             print("[\(p.playedText) vs \(p.bestText)]\n  PLAIN WRONG: \(h.simpleProblem ?? "—")\n  HINT: \(h.nudges.joined(separator: " / "))\n  PLAIN WHY: \(why ?? "—")")
         }
-        XCTAssertGreaterThanOrEqual(withProblem, 10)
-        XCTAssertGreaterThanOrEqual(withWhy, 10)
+        XCTAssertGreaterThanOrEqual(withProblem, minimum)
+        XCTAssertGreaterThanOrEqual(withWhy, minimum)
+    }
+
+    /// Portes (#334): its own words — hits and the bar, never pins — and amounts in points
+    /// of equity (a 2-point game), as the review shows them.
+    func testPortesTextsSayHitAndPoints() throws {
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: "portes"))
+        for p in try packets("portes") {
+            let r = ExplanationText.render(p, vocabulary: voc, language: "en")
+            let h = ExplanationHints.hints(p, language: "en")
+            let all = ([r.headline] + r.sentences + h.problems + h.nudges + [h.simpleProblem ?? "",
+                       ExplanationSimple.why(p, vocabulary: voc, language: "en") ?? ""]).joined(separator: " ")
+            XCTAssertFalse(all.lowercased().contains("pin"), "pin in a Portes text: \(all)")
+            XCTAssertFalse(r.body.contains("percentage"), r.body)
+            XCTAssertTrue(r.sentences[0].contains(" points more than "), r.sentences[0])
+            print("[portes] \(r.headline)\n  \(r.body)\n  PLAIN: \(h.simpleProblem ?? "—")")
+        }
     }
 
     /// Round 2 (#336): every concept has a beginner name + example in every language, and the

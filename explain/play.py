@@ -71,6 +71,16 @@ def snapshot(b: Board, c: int) -> Dict[str, int]:
            "home_held": home_held, "pips": pips, "rear": rear or 25}
     if V.STD:   # c's mother (last checker on c's start) is pinned by the opponent
         out["mother_pinned"] = int(b.pinned[s] and b.color[s] == -c)
+    if V.PORTES:
+        # bar = c's checkers on the bar (25 pips each, behind c's start: rear 0);
+        # back = c's checkers still in the opponent's home (c's path 1..6) or on the bar
+        bar = b.bar(c)
+        out["bar"] = bar
+        out["pips"] += 25 * bar
+        if bar:
+            out["rear"] = 0
+        home_o = range(1, 7) if c == WHITE else range(24, 18, -1)
+        out["back"] = bar + sum(b.n[i] for i in home_o if b.color[i] == c)
     return out
 
 
@@ -78,6 +88,10 @@ def end_of_ply(b: Board, c: int):
     """(over, win_type) right after c moved. win_type: Plakoto "startpin" / "bearoff";
     Fevga "double" / "single"; standard Plakoto "mother" (2 points), "double" (bear-off,
     the loser has none off), "single", or "draw" (both mothers pinned)."""
+    if V.PORTES:
+        if not b.has_won(c):
+            return False, None
+        return True, ("double" if b.borne_off[-c] == 0 else "single")
     if V.STD:
         if b.is_draw():
             return True, "draw"
@@ -98,6 +112,8 @@ def is_race(b: Board) -> bool:
     """No contact: every White checker is past every Black checker."""
     if V.FEVGA:
         return V.fevga_is_race(b)
+    if V.PORTES and (b.bar(WHITE) or b.bar(-WHITE)):
+        return False
     w_rear = min((i for i in range(1, 25) if b.n[i] and (b.color[i] == WHITE or b.pinned[i])), default=25)
     b_rear = max((i for i in range(1, 25) if b.n[i] and (b.color[i] != WHITE or b.pinned[i])), default=0)
     return w_rear > b_rear
@@ -137,6 +153,7 @@ def play_ply(eng: Engine, b: Board, c: int, d1: int, d2: int, rng: Optional[rand
     agent = agent or eng.agent
     moves = eng.legal_moves(b, c, d1, d2)
     before = snapshot(b, c)
+    opp_bar_before = V.bar_count(b, -c)
     rec = {"mover": c, "pass": not moves, "forced_break": False, "forced_blot": False,
            "n_moves": len(moves)}
     extras = {}
@@ -152,6 +169,9 @@ def play_ply(eng: Engine, b: Board, c: int, d1: int, d2: int, rng: Optional[rand
     rec["snap"] = {c: snapshot(b, c), -c: snapshot(b, -c)}
     rec["over"], rec["win_type"] = end_of_ply(b, c)
     rec["pins_made"] = 0 if V.FEVGA else max(0, rec["snap"][c]["pins_held"] - before["pins_held"])
+    if V.PORTES:   # c's hits this ply = the opponent's checkers newly on the bar
+        rec["bar_before"] = before["bar"]
+        rec["hits_made"] = max(0, rec["snap"][-c]["bar"] - opp_bar_before)
     rec["race"] = is_race(b)
     return rec, extras
 
@@ -258,7 +278,40 @@ def _std_ev_defs():
     return E
 
 
-EVENT_DEFS = _fevga_ev_defs() if V.FEVGA else (_std_ev_defs() if V.STD else _ev_defs())
+def _portes_ev_defs():
+    """Portes: backgammon events. Hits send a checker to the bar; it must re-enter in the
+    opponent's home ("dances" = no entry); a closed-out side is on the bar against all six
+    home points; a double game (gammon) = the loser has borne off none."""
+    E = []
+    side_events = {
+        "passes": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["pass"]),
+        "forced_to_break_a_point": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["forced_break"]),
+        "forced_to_leave_a_blot": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["forced_blot"]),
+        "hits_a_checker": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["hits_made"] > 0),
+        "hits_2plus_in_one_turn": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["hits_made"] >= 2),
+        "gets_hit": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == -s and r["hits_made"] > 0),
+        "dances_on_the_bar": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["pass"] and r["bar_before"] > 0),
+        "closes_out": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["home_held"] == 6 and r["snap"][-s]["bar"] > 0),
+        "builds_4prime": lambda tr, s, s0: s0[s]["max_prime"] < 4 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 4),
+        "builds_5prime": lambda tr, s, s0: s0[s]["max_prime"] < 5 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 5),
+        "builds_6prime": lambda tr, s, s0: s0[s]["max_prime"] < 6 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 6),
+        "has_3plus_blots": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["blots"] >= 3),
+        "makes_a_home_point": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["home_held"] > s0[s]["home_held"]),
+        "escapes_back_checkers": lambda tr, s, s0: s0[s]["back"] > 0 and _any(tr, lambda r: r["snap"][s]["back"] == 0),
+        "bears_off_first_checker": lambda tr, s, s0: s0[s]["borne"] == 0 and _any(tr, lambda r: r["snap"][s]["borne"] > 0),
+        "wins_double": lambda tr, s, s0: _any(tr, lambda r: r["over"] and r["mover"] == s and r["win_type"] == "double"),
+        "wins": lambda tr, s, s0: _any(tr, lambda r: r["over"] and r["mover"] == s),
+        "is_on_the_bar_at_horizon": lambda tr, s, s0: bool(tr) and tr[-1]["snap"][s]["bar"] > 0,
+    }
+    for name, f in side_events.items():
+        E.append(("you_" + name, +1, f))
+        E.append(("opp_" + name, -1, f))
+    E.append(("race_reached", 0, lambda tr, s, s0: _any(tr, lambda r: r["race"])))
+    return E
+
+
+EVENT_DEFS = (_fevga_ev_defs() if V.FEVGA else _std_ev_defs() if V.STD
+              else _portes_ev_defs() if V.PORTES else _ev_defs())
 EVENT_NAMES = [f"{n}@{h}" for h in HORIZONS for (n, _s, _f) in EVENT_DEFS]
 
 

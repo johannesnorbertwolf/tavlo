@@ -55,6 +55,7 @@ enum ExplainAttribution {
 
     struct ReplyEffect: Equatable {
         var oppPasses = false
+        /// YOUR points where the reply pins your checker (Portes: hits your blot there).
         var pinsYourCheckerOn: [Int] = []
         var oppWins = false
         var oppMakesPoint = false
@@ -71,7 +72,7 @@ enum ExplainAttribution {
 
     /// YOUR value with you on roll.
     static func valueOnRoll(_ net: ExplainerNet, _ enc: any BoardEncoding, _ b: GameBoard, you: Color) throws -> Float {
-        if ExplainPlay.isStd(b), b.variant.isOver(on: b) { return b.variant.terminalValue(on: b, perspective: you) }
+        if ExplainPlay.terminal(b) { return b.variant.terminalValue(on: b, perspective: you) }
         if b.variant.hasWon(you, on: b) { return 1 }
         // the net's output for the side to move is σ(logit) = 1 − ExplainerNet.values
         return 1 - (try net.values(enc.encode(b, isWhitesTurn: you.isWhite), n: 1)[0])
@@ -90,10 +91,9 @@ enum ExplainAttribution {
         }
         var vals = [Float](repeating: 0, count: moves.count)
         var xs: [Float] = [], slots: [Int] = []
-        let std = ExplainPlay.isStd(b)
         for (k, m) in moves.enumerated() {
             variant.apply(m, on: b)
-            if std && variant.isOver(on: b) { vals[k] = variant.terminalValue(on: b, perspective: you) }
+            if ExplainPlay.terminal(b) { vals[k] = variant.terminalValue(on: b, perspective: you) }
             else if variant.hasWon(opp, on: b) { vals[k] = 0 } else {
                 xs += enc.encode(b, isWhitesTurn: you.isWhite); slots.append(k)
             }
@@ -115,6 +115,21 @@ enum ExplainAttribution {
             e.oppWins = variant.hasWon(opp, on: b)
             e.oppMakesPoint = after.held > before.held
             e.oppBlocksYou = y1.behindPrime > y0.behindPrime
+            variant.undo(moves[j], on: b)
+            return (vals[j], e)
+        }
+        if ExplainPlay.isPortes(b) {   // your blots the reply hits (mirrors _opp_reply)
+            let blots = (1...24).filter { b.points[$0].topColor == you && b.points[$0].count == 1 }
+            let bar0 = PortesVariant.barCount(you, on: b)
+            variant.apply(moves[j], on: b)
+            let after = ExplainPlay.snapshot(b, opp)
+            var e = ReplyEffect()
+            if PortesVariant.barCount(you, on: b) > bar0 {
+                e.pinsYourCheckerOn = blots.filter { b.points[$0].topColor != you || b.points[$0].count == 0 }
+                    .map { ExplainPosition.toYou($0, you: you) }.sorted()
+            }
+            e.oppWins = variant.hasWon(opp, on: b)
+            e.oppMakesPoint = after.held > before.held
             variant.undo(moves[j], on: b)
             return (vals[j], e)
         }
@@ -163,7 +178,7 @@ enum ExplainAttribution {
         if ExplainPlay.isFevga(bA) {
             add("opp_blocks_you") { $0.oppBlocksYou }
         } else {
-            add("pins_your_checker_on") { !$0.pinsYourCheckerOn.isEmpty }
+            add(ExplainPlay.isPortes(bA) ? "hits_your_checker_on" : "pins_your_checker_on") { !$0.pinsYourCheckerOn.isEmpty }
         }
         add("opp_passes") { $0.oppPasses }
         add("opp_makes_point") { $0.oppMakesPoint }
@@ -187,16 +202,16 @@ enum ExplainAttribution {
         let gap = vB - vA
         var cands: [(Int, Int)] = [], xs: [Float] = []
         let b = ExplainPlay.copy(bA)
-        let fev = ExplainPlay.isFevga(bA), std = ExplainPlay.isStd(bA)
+        let fev = ExplainPlay.isFevga(bA)
         for i in 1...24 where b.points[i].topColor == you {
             for j in 1...24 where j != i && (b.points[j].isEmpty || b.points[j].topColor == you) {
                 let hm = HalfMove(from: b.points[i], to: b.points[j], color: you)
-                b.applyHalfMove(hm)
-                if !b.variant.hasWon(you, on: b) && !(std && b.variant.isOver(on: b)) {
+                ExplainPlay.applyHalf(b, hm)
+                if !b.variant.hasWon(you, on: b) && !ExplainPlay.terminal(b) {
                     cands.append((ExplainPosition.toYou(i, you: you, fevga: fev), ExplainPosition.toYou(j, you: you, fevga: fev)))
                     xs += enc.encode(b, isWhitesTurn: !you.isWhite)
                 }
-                b.undoHalfMove(hm)
+                ExplainPlay.undoHalf(b, hm)
             }
         }
         guard !cands.isEmpty else { return (nil, []) }
@@ -258,11 +273,11 @@ enum ExplainAttribution {
                     let dst = b.points[d]
                     if let top = dst.topColor, top != you, dst.activeCount > 1 || dst.isCaptured || ExplainPlay.isFevga(b) { ok = false; break }
                 }
-                b.applyHalfMove(HalfMove(from: src, to: b.points[d], color: you))
+                ExplainPlay.applyHalf(b, HalfMove(from: src, to: b.points[d], color: you))
             }
             guard ok else { continue }
             valid.insert(mask)
-            if ExplainPlay.isStd(b), b.variant.isOver(on: b) { vals[mask] = b.variant.terminalValue(on: b, perspective: you) }
+            if ExplainPlay.terminal(b) { vals[mask] = b.variant.terminalValue(on: b, perspective: you) }
             else if b.variant.hasWon(you, on: b) { vals[mask] = 1 } else {
                 pendingX += enc.encode(b, isWhitesTurn: !you.isWhite); pendingMask.append(mask)
             }

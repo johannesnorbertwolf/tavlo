@@ -275,3 +275,51 @@ matrix on 1,210 positions, checked against main). `V.STD`, `V.TWO_POINT` and `V.
   `ExplainerNet_plakoto_standard.bin`, `ExplainerVocabulary_plakoto_standard.json` (version
   `plakoto-std-v1`, names from `explain/vocab_i18n_plakoto_standard.json`),
   `explain_fixtures_plakoto_standard.json`.
+
+## Portes (`variant.py`, #334)
+
+`EXPLAIN_VARIANT=portes` with `EXPLAIN_OUT=training_runs/explain_portes` runs the pipeline on
+Portes (backgammon without the cube). House Plakoto, standard Plakoto and Fevga stay
+bit-identical with the switch unset or set to them (same bank matrix and snapshots, checked
+against the parent commit). `V.PORTES`, `V.TWO_POINT`, `V.TERMINAL_VALUE` (standard Plakoto and
+Portes: ended games take the ruleset's `terminal_value`) and `V.SUFFIX` (`"_portes"`).
+
+- **Rules** (`PortesBoard`, a signed slot array; `p[0]` = White's bar, `p[25]` = −Black's bar):
+  a blot that is landed on is hit to its owner's bar; a side with a checker on the bar must
+  enter (on the opponent's home, your 1–6 for the opponent, your 24–19 for you) before anything
+  else moves; bear off with the exact die or a larger one from the highest point; 2 points
+  (double) if the loser has borne off none.
+- **Board wrapper**: `variant.ExplainPortesBoard` subclasses `PortesBoard` and adds the lazily
+  rebuilt `n` / `color` / `pinned` arrays (slots 0..25, never pinned) the shared code reads;
+  `V.initial_board(eng)` builds it (the dataset uses this), `V.bar_count`, `V.terminal`.
+- **Model**: `models/portes_gold_v5.pth` under `config/config-portes.yml` (encoder `portes_v1`,
+  414 floats, 18 smart features from the side on roll; names/scales in
+  `narrate.trivial_explanation`); opponents `portes_gold_v1..v4`. Value = 0.5 + points/4; no
+  bear-off DB. Coordinates as house Plakoto.
+- **`Pos` rows** are 100 wide for Portes: columns 98 / 99 = your / the opponent's bar
+  (`Pos.me_bar`, `op_bar`; 98-wide rows elsewhere). Pips count a bar checker as 25. Board state
+  in the dataset: `["portes", p, white_off, black_off]`. Notation: `bar/20`, `13/7*` (a hit).
+- **Board language** (`GRAMMAR_PORTES`): no pins (`pinning`/`trapped` are 0); new scalars
+  `bar{side}` and `entry_open{side}` (open entry points 0–6). `Ctx.reach` uses `_reach_portes`
+  (one checker on the bar: it enters with one die, then any checker may use the other; two or
+  more: both dice enter; doubles: up to four entries, the rest free). `all_home` needs an empty
+  bar; `mobile` is 0 while on the bar; `blocked_rolls` = rolls where no die enters (on the bar)
+  or none plays; larger-die bear-off as standard Plakoto; `contact` is 1 with anyone on the bar;
+  `rear` = 0 on the bar. `blocked_rolls`, `bar`, `pips` match the real generator on every sampled
+  position and `rolls_hitting` on 99.5% (`tests/explain/test_portes_variant.py`). Bank
+  `feature_bank_portes()` (142 programs): fields × side × zone without pins, plus bar, entry,
+  closed-entry × bar, home points, back checkers, anchors, blots facing enemy.
+- **Events** (`_portes_ev_defs`, 18 × you/opp + `race_reached`, × 4 horizons = 148): passes,
+  forced breaks/blots, `hits_a_checker`, `hits_2plus_in_one_turn`, `gets_hit`,
+  `dances_on_the_bar`, `closes_out` (all six home points held with the other side on the bar),
+  4/5/6-point primes, 3+ blots, home points, `escapes_back_checkers`, first bear-off,
+  `wins_double`, `wins`, `is_on_the_bar_at_horizon`. A ply's hits = the other side's new bar
+  checkers (`play_ply` and the dataset recorder). `end_of_ply` kinds: double / single.
+- **Roll channel**: `hits_your_checker_on` (your blots the reply hits) instead of pins;
+  `pins_by_point` holds the hits per point (key kept for the fixtures).
+- **Edits** (`round2._edit_portes`): a lone enemy checker on the target is hit to its bar.
+- **Naming**: no earlier round; prompts use `naming.PORTES_RULES`; regime descriptions show the bar.
+- **Measure / export**: `results_portes.json`; `ExplainerNet_portes.bin`,
+  `ExplainerVocabulary_portes.json` (version `portes-v1`, names from
+  `explain/vocab_i18n_portes.json`), `explain_fixtures_portes.json`. Fixture stacks follow
+  `PortesVariant`: slot 0 = [Black off…, White bar…], slot 25 = [White off…, Black bar…].

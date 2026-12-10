@@ -82,6 +82,18 @@ final class GlossaryTests: XCTestCase {
     /// Real explanation texts: every language, both layers; the rule words are linked.
     func testLinksInRealExplanations() throws { try linksInRealExplanations("plakoto") }
     func testStdLinksInRealExplanations() throws { try linksInRealExplanations("plakoto_standard") }
+    func testPortesLinksInRealExplanations() throws { try linksInRealExplanations("portes") }
+
+    /// Portes rule words (#334): hits and the bar.
+    func testPortesRuleWords() {
+        XCTAssertEqual(ids("Your opponent can hit it with most of their rolls.", "en"), ["hit"])
+        XCTAssertEqual(ids("you cannot enter from the bar", "en"), ["bar"])
+        XCTAssertEqual(ids("Der Gegner kann ihn schlagen.", "de"), ["hit"])
+        XCTAssertEqual(ids("du kannst von der Bar nicht einsteigen", "de"), ["bar", "bar"])
+        XCTAssertEqual(ids("de tegenstander slaat een van je stenen", "nl"), ["hit"])
+        XCTAssertEqual(ids("ο αντίπαλος χτυπά ένα πούλι σου", "el"), ["hit"])
+        XCTAssertEqual(ids("حریف می‌تواند آن را بزند", "fa"), ["hit"])
+    }
 
     func linksInRealExplanations(_ variant: String) throws {
         let explainer = try XCTUnwrap(MoveExplainer.bundled(variant: variant, settings: .init(rolloutPairs: 100)))
@@ -110,7 +122,7 @@ final class GlossaryTests: XCTestCase {
     }
 
     func testConceptTermsCarrySummaryAndExampleInAllLanguages() throws {
-        for variant in ["plakoto", "plakoto_standard", "fevga"] {
+        for variant in ["plakoto", "plakoto_standard", "fevga", "portes"] {
             let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: variant))
             for lang in Glossary.languages {
                 let terms = Glossary.conceptTerms(voc, language: lang)
@@ -121,6 +133,6 @@ final class GlossaryTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(Glossary.conceptTermsOfAllVariants(language: "en").count, 22 + 14 + 17)
+        XCTAssertEqual(Glossary.conceptTermsOfAllVariants(language: "en").count, 22 + 14 + 17 + 16)
     }
 }

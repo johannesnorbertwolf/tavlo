@@ -39,8 +39,8 @@ public enum ExplanationHints {
         }
         // 2. The opponent's rolls that punish it (only where it is worse than it needs to be).
         let worseRolls = packet.rolls.filter { $0.played > $0.best && $0.kind != "pass" }
-        if let pinOn = worseRolls.first(where: { $0.kind == "pinOn" }) {
-            problems.append(f("roll_pinOn", ["a": "\(pinOn.played)", "p": "\(pinOn.point ?? 0)"]))
+        if let pinOn = worseRolls.first(where: { $0.kind == "pinOn" || $0.kind == "hitOn" }) {
+            problems.append(f("roll_" + pinOn.kind, ["a": "\(pinOn.played)", "p": "\(pinOn.point ?? 0)"]))
         } else if let r = worseRolls.first {
             problems.append(f("roll_" + r.kind, ["a": "\(r.played)"]))
         }
@@ -76,10 +76,12 @@ public enum ExplanationHints {
                                  "makes_a_home_point", "bears_off_first_checker", "wins_by_startpin", "wins",
                                  "holds_a_pin_at_horizon", "builds_6prime", "escapes_a_prime",
                                  "unlocks_the_start", "has_5plus_points", "wins_double",
-                                 "holds_a_4prime_at_horizon", "pins_the_mother", "wins_by_mother_pin", "wins_2_points"]
+                                 "holds_a_4prime_at_horizon", "pins_the_mother", "wins_by_mother_pin", "wins_2_points",
+                                 // Portes (#334)
+                                 "hits_a_checker", "hits_2plus_in_one_turn", "closes_out", "escapes_back_checkers"]
         let bad: Set<String> = ["passes", "forced_to_break_a_point", "forced_to_leave_a_blot",
                                 "gets_a_checker_pinned", "has_3plus_blots", "down_to_last_start_checker",
-                                "is_stuck_behind_a_prime"]
+                                "is_stuck_behind_a_prime", "gets_hit", "dances_on_the_bar", "is_on_the_bar_at_horizon"]
         let side = name.hasPrefix("you_") ? 1 : name.hasPrefix("opp_") ? -1 : 0
         guard side != 0 else { return nil }
         let base = String(name.dropFirst(4))
@@ -97,7 +99,7 @@ public enum ExplanationHints {
         for r in packet.rolls {
             let d = Double(r.played - r.best)
             switch r.kind {
-            case "pin", "pinOn": if d >= 3 { signals.append((d / 36, "nudge_safer")) }
+            case "pin", "pinOn", "hit", "hitOn": if d >= 3 { signals.append((d / 36, "nudge_safer")) }
             case "point": if d >= 3 { signals.append((d / 36, "nudge_block")) }
             case "win": if d >= 1 { signals.append((d / 36 + 0.5, "nudge_safer")) }
             case "block": if d >= 3 { signals.append((d / 36, "nudge_escape")) }
@@ -138,6 +140,17 @@ public enum ExplanationHints {
                 "opp_is_stuck_behind_a_prime": (1, "nudge_trap"),
                 "you_pins_the_mother": (1, "nudge_pin"),
                 "opp_pins_the_mother": (-1, "nudge_safer"),
+                // Portes (#334)
+                "you_hits_a_checker": (1, "nudge_hit"),
+                "you_hits_2plus_in_one_turn": (1, "nudge_hit"),
+                "opp_gets_hit": (1, "nudge_hit"),
+                "you_gets_hit": (-1, "nudge_safer"),
+                "opp_hits_a_checker": (-1, "nudge_safer"),
+                "you_closes_out": (1, "nudge_wall"),
+                "opp_dances_on_the_bar": (1, "nudge_wall"),
+                "you_dances_on_the_bar": (-1, "nudge_block"),
+                "opp_closes_out": (-1, "nudge_block"),
+                "you_escapes_back_checkers": (1, "nudge_runBack"),
             ]
             if let (sign, key) = map[name], sign * better >= 0.05 { signals.append((sign * better, key)) }
         }
@@ -150,6 +163,8 @@ public enum ExplanationHints {
             "costlyPart": "The costly part of this move is {part}.",
             "roll_pin": "After this move the opponent can pin one of your checkers with {a} of 36 rolls.",
             "roll_pinOn": "After this move the opponent can pin your checker on your {p}-point with {a} of 36 rolls.",
+            "roll_hit": "After this move the opponent can hit one of your checkers with {a} of 36 rolls.",
+            "roll_hitOn": "After this move the opponent can hit your checker on your {p}-point with {a} of 36 rolls.",
             "roll_point": "After this move the opponent makes a new point with {a} of 36 rolls.",
             "roll_win": "After this move the opponent can win at once with {a} of 36 rolls.",
             "roll_block": "After this move the opponent can trap more of your checkers behind a block with {a} of 36 rolls.",
@@ -163,6 +178,8 @@ public enum ExplanationHints {
             "costlyPart": "Der teure Teil dieses Zuges ist {part}.",
             "roll_pin": "Nach diesem Zug kann der Gegner mit {a} von 36 Würfen einen deiner Steine festsetzen.",
             "roll_pinOn": "Nach diesem Zug kann der Gegner deinen Stein auf deinem {p}er-Feld mit {a} von 36 Würfen festsetzen.",
+            "roll_hit": "Nach diesem Zug kann der Gegner mit {a} von 36 Würfen einen deiner Steine schlagen.",
+            "roll_hitOn": "Nach diesem Zug kann der Gegner deinen Stein auf deinem {p}er-Feld mit {a} von 36 Würfen schlagen.",
             "roll_point": "Nach diesem Zug baut der Gegner mit {a} von 36 Würfen ein neues Feld.",
             "roll_win": "Nach diesem Zug kann der Gegner mit {a} von 36 Würfen sofort gewinnen.",
             "roll_block": "Nach diesem Zug kann der Gegner mit {a} von 36 Würfen mehr deiner Steine hinter einer Mauer einsperren.",
@@ -176,6 +193,8 @@ public enum ExplanationHints {
             "costlyPart": "Het dure deel van deze zet is {part}.",
             "roll_pin": "Na deze zet kan de tegenstander met {a} van de 36 worpen een steen van jou vastzetten.",
             "roll_pinOn": "Na deze zet kan de tegenstander je steen op jouw {p}-punt vastzetten met {a} van de 36 worpen.",
+            "roll_hit": "Na deze zet kan de tegenstander een van je stenen slaan met {a} van de 36 worpen.",
+            "roll_hitOn": "Na deze zet kan de tegenstander je steen op jouw {p}-punt slaan met {a} van de 36 worpen.",
             "roll_point": "Na deze zet maakt de tegenstander met {a} van de 36 worpen een nieuw punt.",
             "roll_win": "Na deze zet kan de tegenstander met {a} van de 36 worpen direct winnen.",
             "roll_block": "Na deze zet kan de tegenstander met {a} van de 36 worpen meer van je stenen achter een blokkade insluiten.",
@@ -189,6 +208,8 @@ public enum ExplanationHints {
             "costlyPart": "Το ακριβό κομμάτι αυτής της κίνησης είναι το {part}.",
             "roll_pin": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να πλακώσει ένα πούλι σου με {a} από τις 36 ζαριές.",
             "roll_pinOn": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να πλακώσει το πούλι σου στη θέση {p} με {a} από τις 36 ζαριές.",
+            "roll_hit": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να χτυπήσει ένα πούλι σου με {a} από τις 36 ζαριές.",
+            "roll_hitOn": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να χτυπήσει το πούλι σου στη θέση {p} με {a} από τις 36 ζαριές.",
             "roll_point": "Μετά από αυτή την κίνηση ο αντίπαλος πιάνει νέα πόρτα με {a} από τις 36 ζαριές.",
             "roll_win": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να κερδίσει αμέσως με {a} από τις 36 ζαριές.",
             "roll_block": "Μετά από αυτή την κίνηση ο αντίπαλος μπορεί να εγκλωβίσει περισσότερα πούλια σου πίσω από τείχος με {a} από τις 36 ζαριές.",
@@ -202,6 +223,8 @@ public enum ExplanationHints {
             "costlyPart": "بخش پرهزینهٔ این حرکت {part} است.",
             "roll_pin": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند یکی از مهره‌هایت را حبس کند.",
             "roll_pinOn": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند مهره‌ات را در خانهٔ {p} حبس کند.",
+            "roll_hit": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند یکی از مهره‌هایت را بزند.",
+            "roll_hitOn": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند مهره‌ات را در خانهٔ {p} بزند.",
             "roll_point": "پس از این حرکت حریف با {a} تاس از ۳۶ خانهٔ تازه‌ای می‌بندد.",
             "roll_win": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند فوراً ببرد.",
             "roll_block": "پس از این حرکت حریف با {a} تاس از ۳۶ می‌تواند مهره‌های بیشتری از تو را پشت دیوار گیر بیندازد.",

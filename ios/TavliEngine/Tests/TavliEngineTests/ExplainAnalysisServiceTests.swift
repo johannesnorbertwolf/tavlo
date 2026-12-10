@@ -113,21 +113,16 @@ final class ExplainAnalysisServiceTests: XCTestCase {
         XCTAssertFalse(String(decoding: plain, as: UTF8.self).contains("explanation"))
     }
 
-    func testOtherVariantsAreNotExplained() async throws {
-        let agent: Agent? = nil
-        _ = agent
+    func testEveryVariantIsExplained() async throws {
         let service = AnalysisService(agentProvider: { _ in nil }, explainMistakes: true,
                                       explainerProvider: { MoveExplainer.bundled(settings: .init(rolloutPairs: 4)) })
         service.maxDepth = 1
-        var record = randomRecord(plies: 6, seed: 3)
-        record.variantID = GameVariants.portes.id
-        record.plies = []   // only checking the switch, not playing Portes
-        let job = service.job(for: record)
-        XCTAssertFalse(job.explainMistakes)
-        // standard Plakoto has its own explainer (#335)
-        var std = randomRecord(plies: 6, seed: 4)
-        std.variantID = GameVariants.plakotoStandard.id
-        std.plies = []
-        XCTAssertTrue(service.job(for: std).explainMistakes)
+        // every variant has its own explainer (Fevga #333, standard Plakoto #335, Portes #334)
+        for (k, v) in GameVariants.all.enumerated() {
+            var record = randomRecord(plies: 6, seed: UInt64(3 + k))
+            record.variantID = v.id
+            record.plies = []   // only checking the switch
+            XCTAssertTrue(service.job(for: record).explainMistakes, v.id)
+        }
     }
 }

@@ -42,6 +42,9 @@ final class ExplainParityTests: XCTestCase {
     func testStdNetActivationsValuesAndGradients() throws { try netParity("plakoto_standard") }
     func testStdBoardProgramsMatchPython() throws { try programParity("plakoto_standard") }
     func testStdVocabularyLoads() throws { try vocabularyLoads("plakoto_standard") }
+    func testPortesNetActivationsValuesAndGradients() throws { try netParity("portes") }
+    func testPortesBoardProgramsMatchPython() throws { try programParity("portes") }
+    func testPortesVocabularyLoads() throws { try vocabularyLoads("portes") }
 
     func netParity(_ variant: String) throws {
         let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData(variant))

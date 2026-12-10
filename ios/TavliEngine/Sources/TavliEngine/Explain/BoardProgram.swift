@@ -54,12 +54,76 @@ final class ProgramContext {
         self.pos = pos
         fevga = pos.fevga
         std = pos.std
+        portes = pos.portes
         pathYou = Array((0..<24).reversed())
         pathOpp = ExplainPosition.oppPathPoints(fevga: pos.fevga).map { $0 - 1 }
     }
 
     /// Standard Plakoto: a larger die bears off from the side's highest point.
     let std: Bool
+    /// Portes: the bar (enter first; shots from the bar), larger-die bear-off.
+    let portes: Bool
+    private func bar(_ s: String) -> Float { Float((s == "you" || s == "me") ? pos.meBar : pos.opBar) }
+
+    /// Portes: side `s` can enter from the bar with die 1…6 (its path points 1…6 open).
+    func entryOpen(_ s: String) throws -> [Bool] {
+        Array(toPath(try openFor(s).map { $0 > 0 }, s)[0..<6])
+    }
+
+    /// Portes reach with the bar, in the attacker's path order (mirrors `_reach_portes`).
+    private func reachPortes(_ attacker: String) throws -> [[Bool]] {
+        let src = toPath(try side(attacker).n.map { $0 > 0 }, attacker)
+        let open = toPath(try openFor(attacker).map { $0 > 0 }, attacker)
+        let barN = Int(bar(attacker))
+        func step(_ m: [Bool], _ d: Int) -> [Bool] {
+            var out = [Bool](repeating: false, count: 24)
+            for k in d..<24 where m[k - d] && open[k] { out[k] = true }
+            return out
+        }
+        func enter(_ d: Int) -> [Bool] {
+            var out = [Bool](repeating: false, count: 24)
+            out[d - 1] = open[d - 1]
+            return out
+        }
+        func or(_ xs: [Bool]...) -> [Bool] { (0..<24).map { k in xs.contains { $0[k] } } }
+        let none = [Bool](repeating: false, count: 24)
+        var single: [[Bool]] = [[]]
+        for d in 1...6 { single.append(step(src, d)) }
+        var res: [[Bool]] = []
+        for a in 1...6 {
+            for b in 1...6 {
+                var acc: [Bool]
+                if a == b {
+                    if barN == 0 {
+                        acc = none
+                        var cur = src
+                        for _ in 0..<4 { cur = step(cur, a); acc = or(acc, cur) }
+                    } else {
+                        let e = enter(a)
+                        acc = none
+                        if e.contains(true) {
+                            let m = min(barN, 4)
+                            acc = e
+                            var ce = e, cs = src
+                            for _ in 0..<(4 - m) { ce = step(ce, a); cs = step(cs, a); acc = or(acc, ce, cs) }
+                        }
+                    }
+                } else {
+                    let ea = enter(a), eb = enter(b)
+                    if barN == 0 {
+                        acc = or(single[a], single[b], step(single[a], b), step(single[b], a))
+                    } else if barN == 1 {
+                        acc = or(ea, eb, step(ea, b), step(eb, a),
+                                 ea.contains(true) ? single[b] : none, eb.contains(true) ? single[a] : none)
+                    } else {
+                        acc = or(ea, eb)
+                    }
+                }
+                res.append(fromPath(acc, attacker, fill: false))
+            }
+        }
+        return res
+    }
     // ── Fevga: per-side path order (index k = k-th point from the side's start) ──
     let fevga: Bool
     let pathYou: [Int]
@@ -133,7 +197,7 @@ final class ProgramContext {
         let (n, tr, _, dir) = try side(s)
         if fevga { return toPath(n, s)[0..<18].allSatisfy { $0 == 0 } }
         let outside = dir < 0 ? 6..<24 : 0..<18
-        return outside.allSatisfy { n[$0] + tr[$0] == 0 }
+        return outside.allSatisfy { n[$0] + tr[$0] == 0 } && bar(s) == 0
     }
 
     /// Per die value 1…6 and point: can a free checker of `s` there play that die
@@ -151,14 +215,16 @@ final class ProgramContext {
         let home = try allHome(s)
         // pips to bear off from p; standard Plakoto: the farthest occupied point (own pinned count)
         let dist: (Int) -> Int = { p in dir < 0 ? p + 1 : 24 - p }
-        let far = std ? (0..<24).filter { n[$0] + tr[$0] > 0 }.map(dist).max() ?? 0 : 0
+        let larger = std || portes
+        let onBar = portes && bar(s) > 0
+        let far = larger ? (0..<24).filter { n[$0] + tr[$0] > 0 }.map(dist).max() ?? 0 : 0
         var out: [[Bool]] = []
         for die in 1...6 {
             out.append((0..<24).map { p in
-                guard n[p] > 0 else { return false }
+                guard n[p] > 0, !onBar else { return false }
                 let q = p + dir * die
                 if q >= 0, q < 24 { return open[q] }
-                return home && (dist(p) == die || (std && dist(p) == far && die > dist(p)))
+                return home && (dist(p) == die || (larger && dist(p) == far && die > dist(p)))
             })
         }
         playableCache[key] = out
@@ -169,6 +235,11 @@ final class ProgramContext {
     func reach(_ attacker: String) throws -> [[Bool]] {
         let key = attacker == "me" ? "you" : attacker
         if let r = reachCache[key] { return r }
+        if portes {
+            let r = try reachPortes(attacker)
+            reachCache[key] = r
+            return r
+        }
         var (n, _, _, dir) = try side(attacker)
         var src = n.map { $0 > 0 }
         var open = try openFor(attacker).map { $0 > 0 }
@@ -379,7 +450,9 @@ final class ProgramContext {
             let (n, tr, _, dir) = try side(s)
             var t: Float = 0
             for k in 0..<24 { t += (n[k] + tr[k]) * Float(dir < 0 ? k + 1 : 24 - k) }
-            return .scalar(t)
+            return .scalar(t + 25 * bar(s))
+        case "bar" where portes: return .scalar(bar(s))
+        case "entry_open" where portes: return .scalar(Float(try entryOpen(s).filter { $0 }.count))
         case "borne_off": return .scalar(Float((s == "you" || s == "me") ? pos.meOff : pos.opOff))
         case "on_start":
             let n = try side(s).n
@@ -404,7 +477,8 @@ final class ProgramContext {
             return .scalar(Float(r.filter { roll in (0..<24).contains { roll[$0] && mask[$0] } }.count))
         case "blocked_rolls":
             let pl = try playable(s)
-            let can = pl.map { $0.contains(true) }
+            var can = pl.map { $0.contains(true) }
+            if portes && bar(s) > 0 { can = try entryOpen(s) }
             var blocked: Float = 0
             for a in 0..<6 { for b in 0..<6 where !can[a] && !can[b] { blocked += 1 } }
             return .scalar(blocked)
@@ -414,11 +488,12 @@ final class ProgramContext {
                 if pos.meN[k] + pos.meTrap[k] > 0 { myRear = max(myRear, k + 1) }
                 if pos.opN[k] + pos.opTrap[k] > 0 { oppRear = min(oppRear, k + 1) }
             }
-            return .scalar(myRear > oppRear ? 1 : 0)
+            return .scalar(myRear > oppRear || pos.meBar > 0 || pos.opBar > 0 ? 1 : 0)
         case "rear":
             let (n, tr, _, dir) = try side(s)
             var v = 99
             for k in 0..<24 where n[k] + tr[k] > 0 { v = min(v, dir < 0 ? 24 - k : k + 1) }
+            if bar(s) > 0 { v = 0 }   // Portes: a checker on the bar is behind the start
             return .scalar(Float(v == 99 ? 25 : v))
         // arithmetic / logic
         case "add", "mul", "and", "or":

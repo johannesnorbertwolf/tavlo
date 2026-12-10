@@ -73,7 +73,8 @@ final class MoveExplainerTests: XCTestCase {
     }
 
     func testEveryEventHasAPhraseInEveryLanguage() {
-        for name in ExplainPlay.eventNames + ExplainPlay.fevgaEventNames + ExplainPlay.stdEventNames {
+        for name in ExplainPlay.eventNames + ExplainPlay.fevgaEventNames + ExplainPlay.stdEventNames
+                    + ExplainPlay.portesEventNames {
             for lang in ExplanationText.languages {
                 XCTAssertNotNil(ExplanationText.eventPhrase(name, lang), "\(lang) \(name)")
                 let base = String(name.split(separator: "@")[0])
@@ -93,7 +94,7 @@ final class MoveExplainerTests: XCTestCase {
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.plakoto)))
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.fevga)))
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.plakotoStandard)))
-        XCTAssertFalse(MoveExplainer.supports(GameConfig(variant: GameVariants.portes)))
+        XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.portes)))
     }
 
     /// Time per explained decision with the full 300 rollout pairs (run with `-c release`
