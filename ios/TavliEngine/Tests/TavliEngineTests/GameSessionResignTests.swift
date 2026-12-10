@@ -274,3 +274,47 @@ final class GameSessionResignTests: XCTestCase {
         XCTAssertNil(s.pendingRoll)
     }
 }
+
+// MARK: - Resign price (#349)
+
+@MainActor
+final class ResignPriceTests: XCTestCase {
+    /// value for human equity `e` in a 2-point variant.
+    private func v(_ e: Double) -> Double { 0.5 + e / 4 }
+
+    func testClearlyLostMarsCostsTwo() {
+        XCTAssertEqual(GameSession.resignPoints(value: v(-1.7), maxPoints: 2), 2)
+        XCTAssertEqual(GameSession.resignPoints(value: v(-1.2), maxPoints: 2), 2)   // threshold itself counts as 2
+    }
+
+    func testPlainLossAndPlayableCostOne() {
+        XCTAssertEqual(GameSession.resignPoints(value: v(-1.0), maxPoints: 2), 1)
+        XCTAssertEqual(GameSession.resignPoints(value: v(-1.1), maxPoints: 2), 1)
+        XCTAssertEqual(GameSession.resignPoints(value: v(0.3), maxPoints: 2), 1)
+    }
+
+    func testOnePointVariantsAlwaysCostOne() {
+        XCTAssertEqual(GameSession.resignPoints(value: 0.0, maxPoints: 1), 1)
+        XCTAssertEqual(GameSession.estimatedMarsChance(value: 0.0, maxPoints: 1), 0)
+    }
+
+    func testMarsChanceDerivation() {
+        XCTAssertEqual(GameSession.estimatedMarsChance(value: v(-1.5), maxPoints: 2), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(GameSession.estimatedMarsChance(value: v(-2), maxPoints: 2), 1, accuracy: 1e-9)
+    }
+
+    func testResignRecordsAndReportsThePrice() {
+        let s = GameSession(startingPlayer: .white, config: GameConfig(variantID: "portes"), animationTimings: .off)
+        var finished: [(Color?, Int)] = []
+        s.onGameFinished = { finished.append(($0, $1)) }
+        s.surrender(points: 2)
+        XCTAssertEqual(s.record.points, 2)
+        XCTAssertEqual(finished.first?.1, 2)
+    }
+
+    func testDefaultResignStillOnePoint() {
+        let s = GameSession(startingPlayer: .white, config: GameConfig(variantID: "portes"), animationTimings: .off)
+        s.surrender()
+        XCTAssertEqual(s.record.points, 1)
+    }
+}

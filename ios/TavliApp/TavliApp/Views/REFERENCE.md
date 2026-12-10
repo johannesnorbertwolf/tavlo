@@ -499,11 +499,13 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
     two-player) and `surrenderChanceLine`: vs the computer "You still have a X% chance of
     winning." (or "The computer still rates your position at +0.52 points." for a 2-point variant
     via `EvalScale`) only when `session.humanWinProbability` is known **and** above
-    `surrenderWarningThreshold` (10%), else `nil`; two-player always "%@ wins this game." (the
+    `surrenderWarningThreshold` (10%), else `nil` — in a 2-point variant vs the computer the message
+    starts with the price (#349: "You lose 1 point." / "You lose 2 points (mars)." from
+    `session.resignPoints`, kept in `surrenderPoints`) on its own line; two-player always "%@ wins this game." (the
     other side's `ChromeTheme.displayName`) — then flips `showSurrenderConfirm`. One alert,
     titled `surrenderTitle` ("Give up this game?" vs the computer, "%@ gives up this game?"
     two-player), shows that line as its message (no message when `nil`) with "Keep playing"
-    (cancel) and "Give up" (destructive). "Give up" calls `session.surrender(as: surrenderingColor)` then
+    (cancel) and "Give up" (destructive). "Give up" calls `session.surrender(as: surrenderingColor, points: surrenderPoints)` then
     `onAutosave()` (or the tournament's `onGiveUp`) — surrender records no ply, so the per-move
     auto-save hook never fires; this clears the now-terminal game's auto-save slot, matching a
     played-out loss.

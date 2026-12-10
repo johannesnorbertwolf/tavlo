@@ -465,6 +465,39 @@ public final class GameSession: ObservableObject {
         return human.isWhite ? winProbability : 1 - winProbability
     }
 
+    /// The mars-risk threshold for resigning (#349): at or above this estimated chance of
+    /// losing a mars (2-point result), giving up costs 2 points instead of 1. ~20%; the one
+    /// constant to tune.
+    public static let resignMarsThreshold = 0.20
+
+    /// The net outputs a single value, not a separate mars probability, so the mars chance
+    /// is *derived* from the resigning side's equity `E` (expected points,
+    /// `[-maxPoints, +maxPoints]`): a lost game is worth at least 1 point, and each extra
+    /// point beyond that can only come from mars losses, so `P(mars) ~ clamp(-E - 1, 0, 1)`.
+    /// (Any win chance the side still has would make the real mars risk higher, so this
+    /// under- rather than over-states it.) 0 for 1-point variants. `value` is the
+    /// resigning side's value in `[0, 1]`.
+    public static func estimatedMarsChance(value: Double, maxPoints: Int) -> Double {
+        guard maxPoints > 1 else { return 0 }
+        let equity = (value - 0.5) * 2 * Double(maxPoints)
+        return min(1, max(0, -equity - 1))
+    }
+
+    /// Points a resignation costs (#349): 2 when the estimated mars chance reaches
+    /// `resignMarsThreshold` ("in between" counts as 2), else 1. Always 1 in 1-point variants.
+    public static func resignPoints(value: Double, maxPoints: Int) -> Int {
+        guard maxPoints > 1 else { return 1 }
+        return estimatedMarsChance(value: value, maxPoints: maxPoints) >= resignMarsThreshold - 1e-9 ? 2 : 1
+    }
+
+    /// What resigning costs the human right now vs the computer (#349), from the latest
+    /// evaluation. 1 in a two-player game (no computer estimate), without a model, and in
+    /// 1-point variants.
+    public var resignPoints: Int {
+        guard let p = humanWinProbability else { return 1 }
+        return Self.resignPoints(value: p, maxPoints: game.variant.maxPoints)
+    }
+
     /// Load the bundled Core ML value model and wrap it in an `Agent`.
     /// Returns `nil` when the model is absent so callers can fall back to random play.
     ///
@@ -750,8 +783,9 @@ public final class GameSession: ObservableObject {
     /// Then enters `.gameOver(winner:)` — the same terminal state a played-out game
     /// reaches, so `onGameOver` / `onGameFinished` fire and stats, best-of-three and Full
     /// Tavli scoring advance as for any loss. A resignation is worth 1 point (a 2-point
-    /// variant records `points = 1`). No-op when `canSurrender` is false.
-    public func surrender(as loser: Color? = nil) {
+    /// variant records `points = 1` unless the caller passes the price, #349: the view passes
+    /// `resignPoints` offline; online keeps 1). No-op when `canSurrender` is false.
+    public func surrender(as loser: Color? = nil, points: Int = 1) {
         guard let defaultLoser = surrenderingColor else { return }
         let resigning = aiColor == nil ? (loser ?? defaultLoser) : defaultLoser
         let winner = resigning.opponent
@@ -767,10 +801,11 @@ public final class GameSession: ObservableObject {
         pendingRoll = nil
         record.outcome = winner
         record.isDraw = false
-        if game.variant.maxPoints > 1 { record.points = 1 }
+        let price = min(max(points, 1), game.variant.maxPoints)
+        if game.variant.maxPoints > 1 { record.points = price }
         phase = .gameOver(winner: winner)
         onGameOver?(winner)
-        onGameFinished?(winner, 1)
+        onGameFinished?(winner, price)
     }
 
     /// Stop everything the current turn has in flight: the computer's search result

@@ -360,13 +360,24 @@ so the game flow is validated without a simulator.
   computer is moving; an `as:` naming the computer is ignored); in a two-player game the side on
   move, or the `as:` colour the view captured when its confirmation opened (so the side named is
   the side that resigns even if an auto-roll forced pass moved the turn meanwhile). The other side
-  wins **1 point** (`record.points = 1` in a 2-point variant), `record.outcome` is set and the
+  wins **1 point** by default (`record.points = 1` in a 2-point variant) or the `points:` price the
+  caller passes (**#349**, below; online never passes one), `record.outcome` is set and the
   session enters `.gameOver(winner:)` — the same terminal state a played-out game reaches, so
-  `onGameOver` / `onGameFinished(winner, 1)` fire and stats, best-of-three and Full Tavli advance
+  `onGameOver` / `onGameFinished(winner, price)` fire and stats, best-of-three and Full Tavli advance
   as for any loss (a resigned Full Tavli leg is a lost leg). `canSurrender` is true whenever the
   phase is not `.gameOver` and the session is not in attempt mode (the drill); a second resign is a
   no-op, so the hooks fire once. Online matches never call it (their chrome offers "Leave
   match"/forfeit instead, and `GameView.onSurrenderTapped` guards `online == nil`).
+  **Resign price (#349).** In a 2-point variant offline vs the computer, resigning costs 2 points
+  (mars) when the estimated mars chance reaches `GameSession.resignMarsThreshold` (**0.20**, the one
+  constant to tune), else 1. The net outputs one value `v` (no separate gammon head), so the chance is
+  derived from the human's equity `E = (v-0.5)*2*maxPoints`: a lost game is worth >= 1 point and the
+  excess can only come from mars losses, `P(mars) ~ clamp(-E-1, 0, 1)` (`estimatedMarsChance`; a
+  remaining win chance would only raise the true risk, so it under-states). So the price is 2 from
+  about E <= -1.2 ("in between" counts as 2). `resignPoints` = this from `humanWinProbability`; 1 in
+  two-player games (no computer estimate), without a model and in 1-point variants. The view captures
+  it when the confirmation opens and passes it to `surrender(as:points:)`, so shown price = recorded
+  price in history, stats and best-of-three/Full Tavli scores. Tests: `ResignPriceTests`.
   **Mid-turn cancellation.** Everything the current turn has in flight is stopped first
   (`stopTurnInFlight`, shared with `newGame`): `aiTurnEpoch` is bumped (a search still running
   off the main actor discards its result when it lands; the handicap AI roll checks it too), the
