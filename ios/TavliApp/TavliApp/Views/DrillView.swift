@@ -195,6 +195,7 @@ struct DrillView: View {
                           solved: model.solvedThisCard, celebrating: model.celebrating,
                           explanation: model.explanation, explainedMove: model.explainedMove,
                           explaining: model.explaining,
+                          explainVocabulary: model.explainer?.vocabulary,
                           onTryAgain: { model.tryAgain() },
                           onShowSolution: { model.revealSolution() },
                           onAdvance: { model.advance() },
@@ -629,6 +630,8 @@ private struct DrillCard: View {
     var explanation: ExplanationPacket? = nil
     var explainedMove: [[Int]]? = nil
     var explaining = false
+    /// The drill variant's concept names (house Plakoto or Fevga vocabulary).
+    var explainVocabulary: ExplainerVocabulary? = nil
     let onTryAgain: () -> Void
     let onShowSolution: () -> Void
     let onAdvance: () -> Void
@@ -894,7 +897,7 @@ private struct DrillCard: View {
                     showWhy.toggle()
                 }
             }
-            if !compact || showWhy, let voc = model.explainer?.vocabulary {
+            if !compact || showWhy, let voc = explainVocabulary {
                 let why = ExplanationText.render(x, vocabulary: voc, language: explainLanguage)
                 let plain = ExplanationSimple.why(x, vocabulary: voc, language: explainLanguage)
                 explainCard {
