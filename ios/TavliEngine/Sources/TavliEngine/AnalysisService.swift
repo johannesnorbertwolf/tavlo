@@ -109,6 +109,7 @@ struct AnalysisPosition: Sendable, Equatable {
     let die2: Int
     let halfMoves: [[Int]]
     let stacks: [[Color]]
+    var autoplayed = false
 
     var isPass: Bool { halfMoves.isEmpty }
 
@@ -325,7 +326,8 @@ public final class GameAnalysisJob: ObservableObject {
             let mover = index % 2 == 0 ? record.startingPlayer : record.startingPlayer.opponent
             positions.append(AnalysisPosition(plyNumber: index + 1, mover: mover,
                                               die1: ply.die1, die2: ply.die2,
-                                              halfMoves: ply.halfMoves, stacks: board.captureStacks()))
+                                              halfMoves: ply.halfMoves, stacks: board.captureStacks(),
+                                              autoplayed: ply.isAutoplayed))
             for pair in ply.halfMoves where pair.count == 2 {
                 let from = pair[0], to = pair[1]
                 guard (0...upper).contains(from), (0...upper).contains(to) else { continue }
@@ -375,7 +377,8 @@ public final class GameAnalysisJob: ObservableObject {
                 plyNumber: ply, die1: p.die1, die2: p.die2, boardStacks: p.stacks, mover: p.mover,
                 playedMove: e.playedMove, playedScore: Float(e.playedScore),
                 bestMove: e.bestMove, bestScore: Float(e.bestScore),
-                hadChoice: legalMoveCount(p) > 1, depth: e.depth, pointScale: config.variant.maxPoints)
+                hadChoice: legalMoveCount(p) > 1, depth: e.depth, pointScale: config.variant.maxPoints,
+                autoplayed: p.autoplayed)
         }
     }
 
@@ -490,7 +493,8 @@ public final class GameAnalysisJob: ObservableObject {
                     plyNumber: ply, die1: p.die1, die2: p.die2, boardStacks: p.stacks, mover: p.mover,
                     playedMove: p.halfMoves, playedScore: all[played],
                     bestMove: pairs[best], bestScore: all[best],
-                    hadChoice: pairs.count > 1, depth: depth, pointScale: config.variant.maxPoints)
+                    hadChoice: pairs.count > 1, depth: depth, pointScale: config.variant.maxPoints,
+                    autoplayed: p.autoplayed)
             }
         }
         bump()

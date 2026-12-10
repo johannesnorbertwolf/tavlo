@@ -410,7 +410,11 @@ so the game flow is validated without a simulator.
   30 s; past 30 s, or after `skipFinish()` ("Skip to result"), the presentation is dropped
   (`.off`) and the search falls back to 1-ply (`FinishPacing.instantSearch`) so the rest takes a
   few seconds (the move on screen finishes first). Offline only; the view never offers it
-  online. Tests: `FinishForMeTests`.
+  online. **Autoplayed plies:** a ply the computer plays for the human side while finishing is
+  stamped `PlyRecord.autoplayed` (optional, absent when false, persisted in saves/history).
+  `PlyEvaluation.autoplayed` follows it: `severity` is `.none` (no mistake badge, no drill card),
+  `GameReviewSummary` leaves it out of accuracy / counts / decision loss, and the review shows it
+  labelled "Finish for me" without a best-move comparison. Tests: `FinishForMeTests`.
   `humanWinProbability` re-expresses WHITE's `winProbability` for the human side (or `nil` h-vs-h)
   and drives the UI's win-chance warning (vs the computer only); the engine owns the perspective flip, the view owns
   the 10% policy.

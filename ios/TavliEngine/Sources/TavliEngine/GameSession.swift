@@ -2273,7 +2273,9 @@ public final class GameSession: ObservableObject {
             die1: game.dice.die1.value,
             die2: game.dice.die2.value,
             halfMoves: (move?.halfMoves ?? []).map { [$0.from.position, $0.to.position] },
-            weighted: recordsDiceWeighting ? rollWeighting : nil
+            weighted: recordsDiceWeighting ? rollWeighting : nil,
+            // Finish for me (#350): the computer played this human side's ply.
+            autoplayed: isFinishing && isHumanSide(mover)
         ))
         rollWeighting = nil
         undoHistory.append(UndoRecord(

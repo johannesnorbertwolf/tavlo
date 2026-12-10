@@ -104,4 +104,39 @@ final class FinishForMeTests: XCTestCase {
             XCTAssertLessThanOrEqual(scaled, nominal + 1e-9)
         }
     }
+
+    /// Plies the computer played for the human are marked, and a review of the finished game
+    /// grades none of them: no mistakes, no drill cards, no accuracy (#350 follow-up).
+    func testAutoplayedPliesAreNotGradedAsTheHumans() async throws {
+        let agent = try loadAgent()
+        let s = GameSession(startingPlayer: .white, agent: agent, aiColor: .black,
+                            searchConfig: SearchConfig(maxDepth: 1), animationTimings: .off)
+        s.start()
+        s.finishForMe()
+        await waitForGameOver(s)
+        XCTAssertTrue(s.isTerminal)
+        let human = s.record.plies.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
+        XCTAssertFalse(human.isEmpty)
+        XCTAssertTrue(human.allSatisfy(\.isAutoplayed))
+        XCTAssertTrue(s.record.plies.enumerated().filter { $0.offset % 2 == 1 }.allSatisfy { !$0.element.isAutoplayed })
+
+        // Survives the save format.
+        let resumed = GameSession.resume(from: s.snapshot(name: "t"), animationTimings: .off)
+        XCTAssertEqual(resumed.record.plies.map(\.isAutoplayed), s.record.plies.map(\.isAutoplayed))
+
+        let result = GameReview.analyze(record: s.record, agent: agent, humanColor: .white, depth: 1)
+        XCTAssertFalse(result.evaluations.isEmpty)
+        XCTAssertTrue(result.evaluations.allSatisfy(\.autoplayed))
+        XCTAssertTrue(result.drillPositions(.mine, for: .white).isEmpty)
+        let summary = result.summary(for: .white)
+        XCTAssertEqual(summary.mistakes + summary.blunders + summary.inaccuracies, 0)
+        XCTAssertEqual(summary.choicePlies, 0)
+        XCTAssertNil(summary.accuracy)
+    }
+
+    func testNormalPliesEncodeWithoutTheFlag() throws {
+        let ply = PlyRecord(die1: 3, die2: 1, halfMoves: [[1, 4]])
+        XCTAssertFalse(String(data: try JSONEncoder().encode(ply), encoding: .utf8)!.contains("autoplayed"))
+        XCTAssertFalse(ply.isAutoplayed)
+    }
 }
