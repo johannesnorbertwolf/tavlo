@@ -28,6 +28,8 @@ enum ScreenshotScenes {
     static var isReviewMoves: Bool { args.contains("-screenshotReviewMoves") }
     static var isDrill: Bool { args.contains("-screenshotDrill") }
     static var drillSolution: Bool { args.contains("-screenshotDrillSolution") }
+    /// #346: the drill's last card as if the best move had just been found (explains it).
+    static var drillSolved: Bool { args.contains("-screenshotDrillSolved") }
     static var isHandicap: Bool { args.contains("-screenshotHandicap") }
     static var isNewGame: Bool { args.contains("-screenshotNewGame") }
     static var isAny: Bool { isGame || isReview || isDrill || isHandicap || isNewGame }

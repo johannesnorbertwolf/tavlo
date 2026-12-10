@@ -16307,6 +16307,62 @@
           }
         }
       }
+    },
+    "Why this beats the move you played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warum das besser ist als dein Zug"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Γιατί αυτό είναι καλύτερο από την κίνηση που έπαιξες"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چرا این از حرکتی که بازی کردی بهتر است"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarom dit beter is dan je zet"
+          }
+        }
+      }
+    },
+    "Why this beats the move played" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warum das besser ist als der gespielte Zug"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Γιατί αυτό είναι καλύτερο από την κίνηση που παίχτηκε"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چرا این از حرکتی که بازی شد بهتر است"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarom dit beter is dan de gespeelde zet"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
