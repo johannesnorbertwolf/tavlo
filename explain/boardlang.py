@@ -91,6 +91,12 @@ FIELDS (params: "side": "you"|"opp"):
   open{side}      1 if side may land there (the other side has no checker there)
   reach{side}     on each point: rolls out of 36 on which side can land there directly
                   (one die, both dice via an open stop, doubles up to 4 steps)
+  spares{side}    checkers of side beyond the first on each point (they can move without
+                  giving the point up)
+  gap{side}       at p: how many points ahead along side's path the first point held by the
+                  other side is (0 if none is ahead): the room before the next enemy point
+  wall{side}      at p: length of the run of consecutive points held by the other side that
+                  starts at that first enemy point ahead (0 if none): the wall in front of p
   mobile{side}    on each point: how many die values (0-6) let a checker of side there move
                   (to an open point, or bear off once all of side's checkers are home: the
                   exact number, or a larger one from the rearmost checker); 0 on side's
@@ -116,6 +122,8 @@ SCALARS (params side):
                   one checker may leave side's start)
   contact (1 if any checker still has an enemy checker in front of it on its path, else 0)
   rear{side} (side's rearmost checker, counted in pips from its own start: 1 = on start)
+  timing{side}    pips the spare checkers of side can still travel (sum over spares of their
+                  distance to bearing off): how long side can keep moving without giving up a point
   blocked_rolls{side} rolls out of 36 on which side cannot move at all (neither die can be
                   played by any checker, as in mobile) -- a pass if side were on roll
 ARITHMETIC (scalars and fields broadcast): add sub mul div neg abs min2 max2 clip{lo,hi}
@@ -415,6 +423,21 @@ def evaluate(prog, ctx: Ctx):
         for k in range(min(lo, hi), max(lo, hi) + 1):
             out += evaluate({"op": "shift", "k": k, "args": [args[0]]}, ctx)
         return out
+    if op == "spares" and ctx.fevga:
+        return np.maximum(ctx.side(side)[0] - 1, 0).astype(np.float32)
+    if op in ("gap", "wall") and ctx.fevga:
+        e = ctx.to_path(ctx.held(_other(side)), side) > 0        # enemy points in side's path order
+        nxt = np.full((ctx.N, 25), 24, dtype=np.int64)          # nxt[:, j] = first enemy path index > j (24 = none)
+        run = np.zeros((ctx.N, 25), dtype=np.float32)           # run[:, k] = enemy run length starting at k
+        for j in range(23, -1, -1):
+            nxt[:, j] = np.where(e[:, j + 1], j + 1, nxt[:, j + 1]) if j < 23 else 24
+            run[:, j] = np.where(e[:, j], run[:, j + 1] + 1, 0)
+        nj = nxt[:, :24]
+        if op == "gap":
+            g = np.where(nj < 24, nj - np.arange(24)[None, :], 0).astype(np.float32)
+        else:
+            g = np.take_along_axis(run, nj, 1).astype(np.float32)
+        return ctx.from_path(g, side)
     if op in ("ahead", "behind") and ctx.fevga:
         g = ctx.to_path(F(0), side)
         before = np.cumsum(g, 1) - g                       # path positions < k (passed)
@@ -465,6 +488,9 @@ def evaluate(prog, ctx: Ctx):
             run = (run + 1) * h[:, j]
             best = np.maximum(best, run)
         return best
+    if op == "timing" and ctx.fevga:
+        sp = ctx.to_path(np.maximum(ctx.side(side)[0] - 1, 0), side)
+        return (sp * (24 - np.arange(24, dtype=np.float32))).sum(1)
     if op == "blocked_rolls" and ctx.fevga:
         can = ctx._path_moves(side, ctx.open_for(side) > 0, ctx.all_home(side)[:, None]).any(2)   # [6, N]
         blocked = np.zeros(ctx.N, np.float32)
@@ -699,6 +725,17 @@ def feature_bank_fevga() -> List[Tuple[str, dict]]:
         ]
     bank += [("contact", _P("contact")),
              ("pip_diff", _P("sub", args=[_P("pips", side="opp"), _P("pips", side="you")]))]
+    # timing and walls (follow-up to #333: quantities the namers kept approximating)
+    for s in ("you", "opp"):
+        n = _P("checkers", side=s)
+        wall, gap = _P("wall", side=s), _P("gap", side=s)
+        bank += [
+            (f"{s}.timing", _P("timing", side=s)),
+            (f"{s}.checkers_x_wall_ahead", _P("sum", args=[_P("mul", args=[n, wall])])),
+            (f"{s}.checkers_facing_wall3_within6", _P("sum", args=[_P("mul", args=[n, _P("and", args=[
+                _P("ge", args=[wall, 3]), _P("and", args=[_P("gt", args=[gap, 0]), _P("le", args=[gap, 6])])])])])),
+            (f"{s}.checkers_x_gap", _P("sum", args=[_P("mul", args=[n, gap])])),
+        ]
     return bank
 
 

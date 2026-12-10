@@ -146,18 +146,22 @@ def _rho(a, b):
 class UnitScorer:
     """Scores programs against one L2 unit on held-out positions."""
 
-    def __init__(self, data, unit: int, regime_ids: np.ndarray, primary_regime: int, ctx_cache: dict):
+    def __init__(self, data, unit: int, regime_ids: np.ndarray, primary_regime: int, ctx_cache: dict,
+                 split: int = 1):
+        """split 1 = the held-out games (acceptance); 0 = the discovery games (the dev split an
+        agent may test against, see `round2 try`)."""
         self.unit = unit
-        ho = data["heldout"] == 1
+        ho = data["heldout"] == split
         self.idx = np.where(ho)[0]
         self.act = data["l2"][self.idx, unit]
         self.reg = regime_ids[self.idx]
         self.primary = primary_regime
         self.dec = data["dec"][self.idx]
         self.rows = data["rows"][self.idx]
-        if "ctx" not in ctx_cache:
-            ctx_cache["ctx"] = Ctx(self.rows)
-        self.ctx = ctx_cache["ctx"]
+        ck = "ctx" if split == 1 else f"ctx_{split}"
+        if ck not in ctx_cache:
+            ctx_cache[ck] = Ctx(self.rows)
+        self.ctx = ctx_cache[ck]
         # contrast pairs: siblings of one decision, max and min activation (if they differ)
         pairs = []
         order = np.argsort(self.dec, kind="stable")

@@ -15,6 +15,7 @@
    59,
    60,
    74,
+   86,
    88,
    92,
    97,
@@ -29,11 +30,12 @@
    "35": "claude_r2",
    "46": "claude_r2",
    "51": "claude_r2",
-   "55": "claude_r2",
+   "55": "claude_opus_r2",
    "59": "claude_r2",
    "60": "claude_r2",
    "74": "claude_r2",
-   "88": "claude_r2",
+   "86": "claude_opus_r2",
+   "88": "claude_opus_r2",
    "92": "claude_r2",
    "97": "claude_r2",
    "99": "claude_r2",
@@ -58,7 +60,8 @@
    60,
    74,
    13,
-   92
+   92,
+   86
   ],
   "accepted_by_backend": {
    "claude_r2": [
@@ -79,15 +82,19 @@
     13,
     92
    ],
-   "deepseek_r2": []
+   "deepseek_r2": [],
+   "claude_opus_r2": [
+    55,
+    88,
+    13,
+    86
+   ]
   },
   "accepted_only_by": {
    "claude_r2": [
     97,
     103,
     11,
-    55,
-    88,
     35,
     99,
     23,
@@ -97,10 +104,12 @@
     51,
     60,
     74,
-    13,
     92
    ],
-   "deepseek_r2": []
+   "deepseek_r2": [],
+   "claude_opus_r2": [
+    86
+   ]
   },
   "e0_accepted_still_accepted_on_r2_data": [],
   "per_unit": {
@@ -358,11 +367,121 @@
      "accepted_framings": []
     }
    },
-   "deepseek_r2": {}
+   "deepseek_r2": {},
+   "claude_opus_r2": {
+    "55": {
+     "rho_all": 0.48272074120746483,
+     "rho_regime": 0.4927990044298432,
+     "auroc_all": 0.9059439676032681,
+     "contrast_sign": 0.955,
+     "accepted": true,
+     "name": "Back crowd over midboard landing rolls",
+     "rounds": 3,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "88": {
+     "rho_all": 0.6830002747594506,
+     "rho_regime": 0.6839806090780749,
+     "auroc_all": 0.9303702556278661,
+     "contrast_sign": 0.93,
+     "accepted": true,
+     "name": "Your points facing opponent's back checkers",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "6": {
+     "rho_all": 0.29869502256608044,
+     "rho_regime": 0.305985320523424,
+     "auroc_all": 0.8093209231324758,
+     "contrast_sign": 0.88,
+     "accepted": false,
+     "name": "Opp home landing room minus my mobility",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "74": {
+     "rho_all": 0.46791013768635137,
+     "rho_regime": 0.4707425280512937,
+     "auroc_all": 0.8411150717104543,
+     "contrast_sign": 0.895,
+     "accepted": false,
+     "name": "Longest prime minus points in opp home",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "78": {
+     "rho_all": 0.32946610116047226,
+     "rho_regime": 0.3296501381477082,
+     "auroc_all": 0.8498075862058111,
+     "contrast_sign": 0.695,
+     "accepted": false,
+     "name": "Points plus off, minus 7-12 presence",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "12": {
+     "rho_all": 0.4442494900862115,
+     "rho_regime": 0.44999275037487363,
+     "auroc_all": 0.8274336395281047,
+     "contrast_sign": 0.915,
+     "accepted": false,
+     "name": "Race deficit times opp home room",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "13": {
+     "rho_all": 0.37230349061457557,
+     "rho_regime": 0.37892711896488657,
+     "auroc_all": 0.8940070607406785,
+     "contrast_sign": 0.815,
+     "accepted": true,
+     "name": "Opp wall ahead, my points and reach thin",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "52": {
+     "rho_all": 0.4525012750688815,
+     "rho_regime": 0.4517234909722097,
+     "auroc_all": 0.9238599590506601,
+     "contrast_sign": 0.6692307692307692,
+     "accepted": false,
+     "name": "Wall in front of opp start",
+     "rounds": 3,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "86": {
+     "rho_all": 0.24332570649956203,
+     "rho_regime": 0.24710042925870107,
+     "auroc_all": 0.8665303765241134,
+     "contrast_sign": 0.8163265306122449,
+     "accepted": true,
+     "name": "Opp free entry into 13-15",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "B"
+     ]
+    }
+   }
   },
   "calls": {
    "claude_r2": 64,
-   "deepseek_r2": 0
+   "deepseek_r2": 0,
+   "claude_opus_r2": 27
   },
   "deepseek_cost_usd_upper_bound": 0
  },
@@ -370,7 +489,7 @@
   "top20_units_rho_ge_0.7": 0,
   "units21_40_rho_ge_0.7": 8,
   "top20_accepted": 0,
-  "units21_40_accepted": 16
+  "units21_40_accepted": 17
  },
  "A1": {
   "all": 0.47010980073200487,
@@ -394,13 +513,13 @@
   },
   "r2_vocab": {
    "n": 2459,
-   "mean_unnamed_share": 0.5400928842562575,
-   "median_unnamed_share": 0.5608576769968862,
-   "with_named_reason": 0.9178527856852379,
-   "named_reasons_mean": 2.0923139487596583,
-   "named_sufficiency_median": 0.3898109495639801,
-   "named_within_70_130": 0.15128100854005694,
-   "named_share_of_attr_median": 0.40788623690605164
+   "mean_unnamed_share": 0.5393763333253856,
+   "median_unnamed_share": 0.5553835033654607,
+   "with_named_reason": 0.9109394062627084,
+   "named_reasons_mean": 2.071167141114274,
+   "named_sufficiency_median": 0.38852110505104065,
+   "named_within_70_130": 0.15616104107360715,
+   "named_share_of_attr_median": 0.4044029712677002
   }
  },
  "A3": {
@@ -463,6 +582,15 @@
    "parse_failures": 0,
    "tokens_in_est": 0,
    "tokens_out_est": 0
+  },
+  "claude_opus_r2": {
+   "units": 9,
+   "calls": 27,
+   "hypotheses": 81,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 177803,
+   "tokens_out_est": 17327
   }
  },
  "variant": "fevga"

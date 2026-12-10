@@ -242,6 +242,19 @@ final class ProgramContext {
         case "held": return .field(try held(s))
         case "blot": return .field(try blot(s))
         case "single" where fevga: return .field(try blot(s))
+        case "spares" where fevga: return .field(try side(s).n.map { max($0 - 1, 0) })
+        case "gap" where fevga, "wall" where fevga:
+            // first point held by the other side ahead along s's path, and the enemy run there
+            let e = toPath(try held(Self.other(s)), s).map { $0 > 0 }
+            var run = [Float](repeating: 0, count: 25)
+            for k in stride(from: 23, through: 0, by: -1) { run[k] = e[k] ? run[k + 1] + 1 : 0 }
+            var g = [Float](repeating: 0, count: 24)
+            var next = 24
+            for j in stride(from: 23, through: 0, by: -1) {
+                if next < 24 { g[j] = op == "gap" ? Float(next - j) : run[next] }
+                if e[j] { next = j }
+            }
+            return .field(fromPath(g, s, fill: 0))
         case "reach" where fevga:
             let r = try reach(s)
             return .field((0..<24).map { p in Float(r.reduce(0) { $0 + ($1[p] ? 1 : 0) }) })
@@ -336,6 +349,9 @@ final class ProgramContext {
             var run: Float = 0, best: Float = 0
             for j in 0..<24 { run = (run + 1) * hp[j]; best = max(best, run) }
             return .scalar(best)
+        case "timing" where fevga:
+            let n = toPath(try side(s).n, s)
+            return .scalar((0..<24).reduce(Float(0)) { $0 + max(n[$1] - 1, 0) * Float(24 - $1) })
         case "blocked_rolls" where fevga:
             let can = try pathMoves(s).map { $0.contains(true) }
             var blocked: Float = 0

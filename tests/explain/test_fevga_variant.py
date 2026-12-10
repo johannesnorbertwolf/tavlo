@@ -11,10 +11,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SCRIPT = r'''
 import random, numpy as np
 from explain.core import Engine, Pos
-from explain.boardlang import Ctx, run_scalar, bank_matrix
-from explain.variant import fevga_snapshot, fevga_is_race
+from explain.boardlang import Ctx, run_scalar, bank_matrix, evaluate
+from explain.variant import fevga_snapshot, fevga_is_race, path_slots, to_you
 eng = Engine(); rng = random.Random(7)
-rows, T = [], []
+rows, T, W = [], [], []
+
+def walls(b, me, you):
+    """Brute force on the board: timing of side `me`, and gap/wall fields in YOUR points."""
+    ps = path_slots(me)
+    mine = [b.n[sl] if b.color[sl] == me else 0 for sl in ps]
+    enemy = [b.n[sl] > 0 and b.color[sl] == -me for sl in ps]
+    timing = sum(max(n - 1, 0) * (24 - j) for j, n in enumerate(mine))
+    gap, wall = [0] * 24, [0] * 24
+    for j, sl in enumerate(ps):
+        k = next((k for k in range(j + 1, 24) if enemy[k]), None)
+        if k is not None:
+            run = 0
+            while k + run < 24 and enemy[k + run]:
+                run += 1
+            gap[to_you(sl, you) - 1], wall[to_you(sl, you) - 1] = k - j, run
+    return [timing] + gap + wall
 for g in range(6):
     b = eng.ruleset.initial_board(eng.config); c = -1
     for ply in range(300):
@@ -27,6 +43,7 @@ for g in range(6):
         sy, so = fevga_snapshot(b, c), fevga_snapshot(b, -c)
         blocked = sum(1 for a in range(1, 7) for d in range(1, 7) if not eng.legal_moves(b, -c, a, d))
         rows.append(p.to_row())
+        W.append(walls(b, c, c) + walls(b, -c, c))
         T.append((sy["pips"], so["pips"], sy["start"], so["start"], sy["max_prime"], so["max_prime"],
                   sy["rear"], so["rear"], blocked, int(not fevga_is_race(b)), sy["locked"], so["locked"]))
         c = -c
@@ -38,6 +55,12 @@ got = [P("pips", side="you"), P("pips", side="opp"), P("on_start", side="you"), 
 bad = [k for k, v in enumerate(got) if not np.array_equal(v, T[:, k])]
 names, M = bank_matrix(ctx)
 assert np.isfinite(M).all()
+W = np.array(W, dtype=np.float32)
+E = lambda op, side: evaluate(dict(op=op, side=side), ctx)
+for k, side in ((0, "you"), (49, "opp")):
+    assert np.array_equal(P("timing", side=side), W[:, k]), ("timing", side)
+    assert np.array_equal(E("gap", side), W[:, k + 1:k + 25]), ("gap", side)
+    assert np.array_equal(E("wall", side), W[:, k + 25:k + 49]), ("wall", side)
 print("BAD", bad, len(T))
 '''
 

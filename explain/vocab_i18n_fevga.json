@@ -1,5 +1,5 @@
 {
- "_note": "Fevga vocabulary (#333): names by Claude Sonnet (naming loop); summaries, plain names and examples in 5 languages written by Claude Sonnet (a Claude Haiku first draft was made but not used); en name = the accepted hypothesis name; de/nl/el/fa unreviewed by a native speaker.",
+ "_note": "Fevga vocabulary (#333): names by Claude Sonnet (naming loop); summaries, plain names and examples in 5 languages written by Claude Sonnet (a Claude Haiku first draft was made but not used); en name = the accepted hypothesis name; de/nl/el/fa unreviewed by a native speaker. Units 55, 86, 88 (Opus refinement with the timing/wall primitives and the dev-split test tool): names by Claude Opus, texts by Claude Opus.",
  "6": {
   "en": {
    "name": "Loose opp home, my reach low",
@@ -226,34 +226,34 @@
  },
  "55": {
   "en": {
-   "name": "Capped start crowd times freedom ratio",
-   "summary": "The number of your checkers still crowded in your start quarter (counted up to 4), multiplied by how much room the opponent has in its home compared with you.",
-   "plain": "too many checkers still at your start",
-   "example": "Several of your checkers are still crowded in your start quarter, while the opponent has room in its home and you have few places to land."
+   "name": "Back crowd over midboard landing rolls",
+   "summary": "Your checkers still in your start quarter (up to 3), divided by your rolls that land on an open point between 7 and 23.",
+   "plain": "your back checkers have few places to land",
+   "example": "You still have several checkers at your start, and the middle of the board offers them few open points to land on."
   },
   "de": {
-   "name": "Begrenzter Startstau mal Freiheitsverhältnis",
-   "summary": "Die Zahl deiner noch im Startviertel gedrängten Steine (bis höchstens 4), multipliziert damit, wie viel Platz der Gegner in seinem Heim im Vergleich zu dir hat.",
-   "plain": "zu viele Steine stehen noch im Start",
-   "example": "Mehrere deiner Steine drängen sich noch in deinem Startviertel, während der Gegner in seinem Heim Platz hat und du kaum Felder zum Landen hast."
+   "name": "Hintere Steine gegen Landefelder in der Mitte",
+   "summary": "Deine Steine, die noch in deinem Startviertel stehen (höchstens 3), geteilt durch deine Würfe, die auf einem freien Feld zwischen 7 und 23 landen.",
+   "plain": "deine hinteren Steine finden kaum Landefelder",
+   "example": "Du hast noch mehrere Steine am Start, und in der Mitte des Bretts gibt es für sie kaum freie Felder zum Landen."
   },
   "nl": {
-   "name": "Beperkte startdrukte maal vrijheidsverhouding",
-   "summary": "Het aantal stenen dat nog in je startvak staat (tot maximaal 4), vermenigvuldigd met hoeveel ruimte de tegenstander thuis heeft ten opzichte van jou.",
-   "plain": "te veel stenen staan nog op je start",
-   "example": "Meerdere stenen staan nog dicht op elkaar in je startvak, terwijl de tegenstander thuis ruimte heeft en jij weinig plekken om te landen."
+   "name": "Achterste stenen tegen landingsworpen in het midden",
+   "summary": "Jouw stenen die nog in je startvak staan (hoogstens 3), gedeeld door je worpen die op een vrij punt tussen 7 en 23 landen.",
+   "plain": "je achterste stenen kunnen nergens landen",
+   "example": "Je hebt nog meerdere stenen op je start, en het midden van het bord biedt ze weinig vrije punten om op te landen."
   },
   "el": {
-   "name": "Μποτιλιάρισμα αφετηρίας επί λόγο ελευθερίας",
-   "summary": "Ο αριθμός των πουλιών σου που είναι ακόμα στοιβαγμένα στην αφετηρία (μέχρι 4), πολλαπλασιασμένος με το πόσο χώρο έχει ο αντίπαλος στο σπίτι του σε σχέση με σένα.",
-   "plain": "πολλά πούλια σου μένουν ακόμα στην αφετηρία",
-   "example": "Αρκετά πούλια σου είναι ακόμα στοιβαγμένα στην αφετηρία, ενώ ο αντίπαλος έχει χώρο στο σπίτι του και εσύ λίγες θέσεις να παίξεις."
+   "name": "Πίσω πούλια απέναντι σε προσγειώσεις στο κέντρο",
+   "summary": "Τα πούλια σου που είναι ακόμα στο πρώτο σου τέταρτο (έως 3), διαιρεμένα με τις ζαριές σου που πέφτουν σε ελεύθερη θέση από το 7 ως το 23.",
+   "plain": "τα πίσω πούλια σου δεν έχουν πού να πατήσουν",
+   "example": "Έχεις ακόμα αρκετά πούλια στη μάνα σου και στο κέντρο του ταμπλό βρίσκουν λίγες ελεύθερες θέσεις να πατήσουν."
   },
   "fa": {
-   "name": "ازدحام محدود شروع ضرب‌در نسبت آزادی",
-   "summary": "تعداد مهره‌های تو که هنوز در ناحیهٔ شروع جمع‌اند (حداکثر تا ۴)، ضرب‌در این‌که حریف در ناحیهٔ پایانی‌اش نسبت به تو چقدر جا دارد.",
-   "plain": "مهره‌های زیادی هنوز در شروع مانده‌اند",
-   "example": "چند مهرهٔ تو هنوز در ناحیهٔ شروع شلوغ شده‌اند، در حالی که حریف در ناحیهٔ پایانی‌اش جا دارد و تو جای کمی برای نشستن داری."
+   "name": "مهره‌های عقب در برابر جای فرود در وسط",
+   "summary": "مهره‌هایت که هنوز در ربع شروع‌اند (حداکثر ۳)، تقسیم بر تاس‌هایی که روی خانه‌ای آزاد بین ۷ و ۲۳ فرود می‌آیند.",
+   "plain": "مهره‌های عقبت جای کمی برای فرود دارند",
+   "example": "هنوز چند مهره در شروعت داری و وسط تخته خانهٔ آزاد کمی برای فرودشان هست."
   }
  },
  "59": {
@@ -352,36 +352,68 @@
    "example": "تو ردیف بلندی از خانه‌ها را نگه داشته‌ای و مهرهٔ کمی در ناحیهٔ پایانی حریف داری، پس حریف باید دورت بگردد."
   }
  },
- "88": {
+ "86": {
   "en": {
-   "name": "Cramping opponent mobility",
-   "summary": "The opponent has many checkers stacked in its start quarter, and your move leaves it fewer dice it can play.",
-   "plain": "the opponent's moves are squeezed",
-   "example": "The opponent has many checkers stacked at its start and few dice it can play, so it may have to break up its stack awkwardly."
+   "name": "Opp free entry into 13-15",
+   "summary": "The opponent still has its start back and loose single checkers on 10-18 with rolls into its home entry (13-15), while few of its checkers still have to pass your points.",
+   "plain": "the opponent runs home freely",
+   "example": "Your points no longer stand in the opponent's way, and its loose checkers can walk into its home on most rolls."
   },
   "de": {
-   "name": "Einengung der Gegnerbeweglichkeit",
-   "summary": "Der Gegner hat viele Steine in seinem Startviertel gestapelt, und dein Zug lässt ihm weniger spielbare Würfel.",
-   "plain": "die Züge des Gegners werden knapp",
-   "example": "Der Gegner hat viele Steine in seinem Start gestapelt und kaum spielbare Würfel, sodass er seinen Stapel vielleicht ungünstig auflösen muss."
+   "name": "Freier Einstieg des Gegners in 13-15",
+   "summary": "Der Gegner steht noch mit seinem Start hinten, hat lose Einzelsteine auf 10-18 und Würfe in seinen Heimeingang (13-15), während kaum noch Steine von ihm an deinen Feldern vorbei müssen.",
+   "plain": "der Gegner läuft ungehindert heim",
+   "example": "Deine Felder stehen dem Gegner nicht mehr im Weg, und seine losen Steine ziehen mit den meisten Würfen in sein Heim."
   },
   "nl": {
-   "name": "Beperking van de beweeglijkheid van de tegenstander",
-   "summary": "De tegenstander heeft veel stenen gestapeld in zijn startvak, en jouw zet laat hem minder dobbelstenen over die hij kan spelen.",
-   "plain": "de zetten van de tegenstander raken beperkt",
-   "example": "De tegenstander heeft veel stenen gestapeld op zijn start en weinig speelbare dobbelstenen, dus hij moet zijn stapel misschien onhandig breken."
+   "name": "Vrije toegang van de tegenstander tot 13-15",
+   "summary": "De tegenstander staat nog met zijn start achteraan, heeft losse enkele stenen op 10-18 en worpen naar de ingang van zijn thuisvak (13-15), terwijl weinig van zijn stenen nog langs jouw punten moeten.",
+   "plain": "de tegenstander loopt vrij naar huis",
+   "example": "Jouw punten staan de tegenstander niet meer in de weg, en zijn losse stenen lopen met de meeste worpen zijn thuisvak in."
   },
   "el": {
-   "name": "Περιορισμός της κινητικότητας του αντιπάλου",
-   "summary": "Ο αντίπαλος έχει πολλά πούλια στοιβαγμένα στην αφετηρία του και η κίνησή σου του αφήνει λιγότερα ζάρια που μπορεί να παίξει.",
-   "plain": "ο αντίπαλος στριμώχνεται και δεν έχει κινήσεις",
-   "example": "Ο αντίπαλος έχει πολλά πούλια στοιβαγμένα στην αφετηρία και λίγα ζάρια να παίξει, οπότε ίσως αναγκαστεί να χαλάσει άτσαλα τη στοίβα του."
+   "name": "Ελεύθερη είσοδος του αντιπάλου στο 13-15",
+   "summary": "Ο αντίπαλος έχει ακόμα πούλια στη μάνα του, μονά πούλια σκόρπια στο 10-18 και ζαριές προς την είσοδο του σπιτιού του (13-15), ενώ λίγα πούλια του πρέπει ακόμα να περάσουν τις θέσεις σου.",
+   "plain": "ο αντίπαλος τρέχει ελεύθερα στο σπίτι",
+   "example": "Οι θέσεις σου δεν εμποδίζουν πια τον αντίπαλο και τα σκόρπια πούλια του μπαίνουν στο σπίτι του με τις περισσότερες ζαριές."
   },
   "fa": {
-   "name": "محدود کردن حرکت حریف",
-   "summary": "حریف مهره‌های زیادی در ناحیهٔ شروعش روی هم انباشته و حرکت تو تعداد تاس‌های قابل‌بازی او را کمتر می‌کند.",
-   "plain": "حرکت‌های حریف تنگ می‌شود",
-   "example": "حریف مهره‌های زیادی در شروعش انباشته و تاس قابل‌بازی کمی دارد، پس شاید مجبور شود دسته‌اش را ناجور بشکند."
+   "name": "ورود آزاد حریف به ۱۳ تا ۱۵",
+   "summary": "حریف هنوز در شروعش مهره دارد، مهره‌های تکی پراکنده روی ۱۰ تا ۱۸ و تاس‌هایی به ورودی خانه‌اش (۱۳ تا ۱۵)، و کمتر مهره‌ای از او باید از خانه‌های تو بگذرد.",
+   "plain": "حریف آزادانه به خانه می‌رود",
+   "example": "خانه‌های تو دیگر سر راه حریف نیست و مهره‌های پراکنده‌اش با بیشتر تاس‌ها وارد خانه‌اش می‌شوند."
+  }
+ },
+ "88": {
+  "en": {
+   "name": "Your points facing opponent's back checkers",
+   "summary": "For each opponent checker still in its start quarter, how many of the six points in front of it you hold.",
+   "plain": "your points block the opponent's back checkers",
+   "example": "The opponent's checkers at its start look ahead at a row of your points and find few open places to go."
+  },
+  "de": {
+   "name": "Deine Felder vor den hinteren Gegnersteinen",
+   "summary": "Für jeden Gegnerstein, der noch in seinem Startviertel steht: wie viele der sechs Felder vor ihm du besetzt hältst.",
+   "plain": "deine Felder sperren die hinteren Steine des Gegners",
+   "example": "Die Steine des Gegners an seinem Start blicken auf eine Reihe deiner Felder und finden kaum freie Plätze."
+  },
+  "nl": {
+   "name": "Jouw punten voor de achterste stenen van de tegenstander",
+   "summary": "Voor elke steen van de tegenstander die nog in zijn startvak staat: hoeveel van de zes punten vóór hem jij bezet houdt.",
+   "plain": "jouw punten blokkeren de achterste stenen van de tegenstander",
+   "example": "De stenen van de tegenstander op zijn start kijken tegen een rij van jouw punten aan en vinden weinig vrije plekken."
+  },
+  "el": {
+   "name": "Οι θέσεις σου μπροστά στα πίσω πούλια του αντιπάλου",
+   "summary": "Για κάθε πούλι του αντιπάλου που είναι ακόμα στο πρώτο του τέταρτο: πόσες από τις έξι θέσεις μπροστά του κρατάς εσύ.",
+   "plain": "οι θέσεις σου κλείνουν τα πίσω πούλια του αντιπάλου",
+   "example": "Τα πούλια του αντιπάλου στη μάνα του βλέπουν μπροστά τους μια σειρά από θέσεις σου και βρίσκουν λίγες ελεύθερες."
+  },
+  "fa": {
+   "name": "خانه‌های تو جلوی مهره‌های عقب حریف",
+   "summary": "برای هر مهرهٔ حریف که هنوز در ربع شروعش است: چند خانه از شش خانهٔ جلوی آن را تو گرفته‌ای.",
+   "plain": "خانه‌های تو جلوی مهره‌های عقب حریف را می‌گیرد",
+   "example": "مهره‌های حریف در شروعش جلوی خود ردیفی از خانه‌های تو می‌بینند و جای خالی کمی پیدا می‌کنند."
   }
  },
  "92": {

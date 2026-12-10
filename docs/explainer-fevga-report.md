@@ -10,7 +10,7 @@ cheaper subagent models (table at the end). Numbers: `docs/explainer-e0/results_
 | Gate | Criterion | Fevga | House Plakoto (round 2) | Verdict |
 |---|---|---|---|---|
 | **A1** sparsity | ≤ 3 L2 units reproduce 70–130% of the gap in ≥ 65% of mistakes | **47.0%** (2,459 mistakes; 47.9% where the static gap ≥ 2pp); ≤ 4 units: 64.9%, ≤ 5: 78% | 64.2% | **miss**: Fevga's mistakes need about one unit more |
-| **A2** nameability | ≥ 8 of 20 units with a program of rank corr ≥ 0.7 | **8** (11, 23, 35, 46, 51, 59, 92, 97); **16 of 20 accepted** (ρ ≥ 0.7 or AUROC ≥ 0.85, and contrast ≥ 0.8) | 10 (17 accepted of the top 20) | pass (at the line) |
+| **A2** nameability | ≥ 8 of 20 units with a program of rank corr ≥ 0.7 | **8** (11, 23, 35, 46, 51, 59, 92, 97); **16 of 20 accepted** (ρ ≥ 0.7 or AUROC ≥ 0.85, and contrast ≥ 0.8); **17** after the Opus test loop (§6c) | 10 (17 accepted of the top 20) | pass (at the line) |
 | **A3** consequences | ≥ 60% of mistakes show an event shift ≥ 10pp at q 0.05 | **100%** (60 of 60); top event stable across halves 77% | 98–100% | clear pass |
 | **A4** integrity | ≥ 95% of narration claims pass the checker | **99.2%** first try, **100%** after one regeneration (30 / 30, no fallback) | 98.4% / 100% | pass |
 | **A5** beats trivial explainer | — | faithfulness: **38% vs 17%** (top-3 units vs a linear smart-feature model reproduce 70–130% of the gap); hard judge: **templates 80%**, Claude narration 57%, trivial explainer 53% (chance 20%; 30 each) | 97% vs 77% (judge) | pass for what ships (the app's drill uses the templates); the free-text Claude narration is barely above trivial |
@@ -152,9 +152,76 @@ stay unexplained.
 | Swift phrase texts (events, hints, plain lines) in 5 languages | Claude Sonnet 5.5 |
 | Narration (30 packets) | Claude Sonnet 5.5; the one regeneration by Opus |
 | Hard judge (90 judgements) | Claude Sonnet 5.5 |
+| Refinement rounds on the 9 weakest units (§6b, §6c: test loop), texts for units 55, 86, 88 | Claude Opus 5.5 |
 
 Haiku was tried where it seemed good enough (first-pass plain names); its drafts were usable but
 too loose about what each program measures, so Sonnet's rewrite shipped.
+
+## 6b. Opus refinement round (follow-up)
+
+To test whether a stronger namer helps, **Claude Opus 5.5** got 2 more rounds (framings B, then A)
+on the 9 weakest units: the 5 accepted ones with ρ < 0.6 (6, 13, 55, 74, 88) and the 4 unnamed
+ones (12, 52, 78, 86). Each prompt carried every earlier attempt (Sonnet's 6 rounds) with scores,
+counterexamples and contrast failures, plus a goal: for a named unit a *simpler* program with
+ρ ≥ 0.7 (`round2 step --backend claude_opus --refine 0.7`); for an open one, fix the contrast.
+A new name would replace the old one only if it scored higher.
+
+**Result: no change.** 18 calls, 54 hypotheses, 1 accepted (unit 55, ρ 0.45: below Sonnet's
+0.52, so not used); no open unit accepted; the vocabulary and the app stay as shipped. Best Opus
+attempts per unit:
+
+| Unit | Best Opus attempt | ρ | AUROC | contrast | vs shipped |
+|---|---|---|---|---|---|
+| 88 | Opp back checkers' blocked dice | 0.62 | 0.87 | 0.79 | simpler, ρ 0.60 → 0.62, contrast 0.01 short |
+| 55 | Start stack times opp-home freedom ratio | 0.45 | 0.84 | 0.81 | accepted, weaker (0.52) |
+| 74 | Prime length times opponent passes | 0.38 | 0.77 | 0.81 | not accepted (0.48) |
+| 13 | Few points and landing room | 0.32 | 0.82 | 0.82 | not accepted (0.38) |
+| 6 | Opp home reach per my block | 0.22 | 0.72 | 0.82 | not accepted (0.34) |
+| 12 | Opp reach over my open reach | 0.34 | 0.75 | 0.93 | open |
+| 78 | Points plus off, minus 7-12 presence | 0.33 | 0.85 | 0.69 | open |
+| 52 | My landing room over opp's | 0.33 | 0.81 | 0.63 | open |
+| 86 | Opp singles, few checkers blocked | 0.16 | 0.74 | 0.83 | open |
+
+**Reading.** After 8 rounds and two models, these units sit at ρ 0.2–0.6 whatever is tried: the
+limit is the board language, not the namer. Most attempts reach for quantities the grammar only
+approximates: *timing* (moves left before a point must break), blocked dice per checker group,
+the distance from your rear checkers to the opponent's wall. The next lever is to add such
+Fevga primitives (and their Swift port), then re-name these units; more naming rounds alone are
+unlikely to help.
+
+## 6c. New primitives + an Opus test loop (follow-up)
+
+Two changes, then one more Opus pass on the same 9 units:
+
+- **Board language** (Python + Swift, parity-pinned): fields `spares{side}`, `gap{side}` (points to
+  the first enemy point ahead on side's path), `wall{side}` (length of the enemy run there); scalar
+  `timing{side}` (pips the spare checkers can still travel). Checked against a brute force on the
+  real board; 8 new bank programs.
+- **Test tool** (`round2 try`): an agent scores its own program on the **dev split** (the discovery
+  games) and sees ρ / AUROC / contrast, contrast failures and counterexamples. Acceptance still uses
+  only the held-out games.
+
+One Opus agent per unit, up to 20 tries each (≈ 170 tries, ≈ 0.75M tokens). Held-out result:
+
+| Unit | Before | After |
+|---|---|---|
+| **88** | Cramping opponent mobility: ρ 0.60 / AUROC 0.88 / contrast 0.86 | **Your points facing opponent's back checkers: 0.68 / 0.93 / 0.93** (one sum: for each opponent checker in its start quarter, your points among the six in front of it) |
+| **86** | unnamed | **Opp free entry into 13-15: 0.25 / 0.87 / 0.82** (newly accepted) |
+| **55** | Capped start crowd times freedom ratio: 0.52 / 0.92 / 0.88 | **Back crowd over midboard landing rolls: 0.49 / 0.91 / 0.95** (your back checkers, at most 3, over your landing rolls on 7–23); chosen over the higher-ρ name for simplicity and contrast (`naming/prefer.json`) |
+| 6, 13, 74 | | no better program (best ρ 0.31 / 0.38 / 0.47) |
+| 12, 52, 78 | | still open; 52 reaches AUROC 0.89–0.92 but contrast ≤ 0.78 |
+
+The vocabulary is now **17 concepts** (`fevga-v1`, re-exported; Swift parity green). Coverage over
+all 2,459 mistakes is unchanged (a named reason in 91%, unnamed share 54%): the gain is in
+clearer, better-fitting concepts, not more of them. The new primitives were used by several
+agents (`timing` in unit 78's best attempt) but carried no accepted program on their own.
+
+**What stops the rest.** Most of these units fire on few positions (unit 13: 9%, unit 74: 16%),
+which makes a high rank correlation hard — a program would have to be exactly 0 where the unit
+is — so they pass, if at all, through AUROC. Several agents also found units that mix two
+situations (unit 52: a wall in front of the opponent's start *and* your own start checkers
+leaving), which one formula fits poorly. A dictionary of concepts over several units (the M2 idea)
+fits that better than naming single units.
 
 ## 7. Caveats
 

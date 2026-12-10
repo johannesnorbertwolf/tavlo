@@ -151,7 +151,13 @@ class ClaudeFiles(Backend):
         raise Pending(key)
 
 
-_BACKENDS = {"deepseek": DeepSeek, "apple": Apple, "claude": ClaudeFiles}
+class ClaudeOpusFiles(ClaudeFiles):
+    """Same file exchange, answered by Opus subagents (Fevga refinement round, #333 follow-up);
+    its own keys (`r2claude_opus_…`) and naming state (`state_claude_opus_r2.json`)."""
+    name = "claude_opus"
+
+
+_BACKENDS = {"deepseek": DeepSeek, "apple": Apple, "claude": ClaudeFiles, "claude_opus": ClaudeOpusFiles}
 
 
 def get_backend(name: str) -> Backend:

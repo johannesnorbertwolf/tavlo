@@ -136,6 +136,10 @@ def _program_suite(vocab):
                                                                         {"op": "behind", "side": "you", "args": [{"op": "checkers", "side": "opp"}]}]}]},
             "prime_window": {"op": "add", "args": [{"op": "max_prime", "side": "opp", "from": 13, "to": 24}, {"op": "max_prime", "side": "you", "from": 1, "to": 12}]},
             "reach_single": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "reach", "side": "opp"}, {"op": "single", "side": "you"}]}]},
+            "spares_wall_gap": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "spares", "side": "opp"}, {"op": "add", "args": [
+                {"op": "wall", "side": "opp"}, {"op": "gap", "side": "opp"}]}]}]},
+            "spares_you_gap_wall": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "spares", "side": "you"}, {"op": "sub", "args": [
+                {"op": "gap", "side": "you"}, {"op": "wall", "side": "you"}]}]}]},
             "mobile_opp": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "mobile", "side": "opp"}, {"op": "point"}]}]},
             "locked_start": {"op": "add", "args": [{"op": "mul", "args": [{"op": "locked", "side": "you"}, {"op": "on_start", "side": "you"}]},
                                                   {"op": "locked", "side": "opp"}]},

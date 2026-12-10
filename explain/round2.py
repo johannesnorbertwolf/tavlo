@@ -44,7 +44,7 @@ RETRY = [u for u in E0_TOP20 if u not in E0_ACCEPTED]
 E0_SPLIT = 13488   # decisions before this gidx are E0's games (round 2 added the rest)
 E0_STATES = ("state_claude.json", "state_deepseek.json")   # copied into naming_e0/
 STATE = "state_claude_r2.json"
-R2_BACKENDS = ("claude_r2", "deepseek_r2")   # state files naming/state_<b>.json
+R2_BACKENDS = ("claude_r2", "deepseek_r2", "claude_opus_r2")   # state files naming/state_<b>.json
 FRAMING_NAMES = {"A": "strongest positions", "B": "minimal contrast pairs", "C": "single-checker interventions"}
 EVID = lambda *p: out_path("naming", "evidence_r2", *p)
 
@@ -641,19 +641,44 @@ def team_accepted(unit, states):
     return any(h.get("score", {}).get("accepted") for rd in team_rounds(unit, states) for h in rd["hypotheses"])
 
 
-def run_unit(be, unit, st, framings, others=(), max_rounds=MAX_ROUNDS):
+def _good_enough(h, refine):
+    s = h.get("score", {})
+    return bool(s.get("accepted")) and (refine is None or s.get("a2_score", -1) >= refine)
+
+
+def run_unit(be, unit, st, framings, others=(), max_rounds=MAX_ROUNDS, refine=None):
     """One backend's naming rounds for `unit`; stops when any backend has accepted it.
-    `others` = the other backends' states (their attempts go into the feedback)."""
+    `others` = the other backends' states (their attempts go into the feedback).
+    `refine` (a ρ target): also work on units another backend already named, and stop only at
+    an own accepted hypothesis with ρ >= refine (the vocabulary keeps the best accepted one)."""
     us = st.setdefault(str(unit), {"rounds": [], "done": False, "calls": []})
     sc = NM.scorer(unit)
     while not us["done"] and len(us["rounds"]) < max_rounds:
-        if team_accepted(unit, [st, *others]):
+        if refine is None and team_accepted(unit, [st, *others]):
             break
         r = len(us["rounds"])
         prev = us["rounds"][:r] + team_rounds(unit, list(others))   # own rounds + everything the other namer scored
         fb = feedback_r2(unit, prev, sc)
+        if refine is not None:
+            acc = [h for rd in team_rounds(unit, list(others)) for h in rd["hypotheses"] if h.get("score", {}).get("accepted")]
+            if acc:
+                b = max(acc, key=lambda h: h["score"]["a2_score"])
+                fb += (f"\n\nGOAL OF THIS ROUND: the unit already has an accepted name ('{b.get('name')}', rho "
+                       f"{b['score']['a2_score']:.2f}, AUROC {b['score']['auroc_all']:.2f}, contrast {b['score']['contrast_sign']:.2f}), "
+                       f"but it is a weak graded measure. Find a SIMPLER, crisper program that tracks the activation as a "
+                       f"graded quantity: rho >= {refine:.2f} with contrast >= 0.8. Prefer one plain board quantity "
+                       f"(or a quantity gated by one condition) over a sum of several terms; the name must say exactly what "
+                       f"the program measures.")
+            else:
+                fb += (f"\n\nGOAL OF THIS ROUND: no hypothesis has been accepted for this unit yet. Most earlier attempts "
+                       f"describe the context well but fail the contrast test: make the program change with what the move "
+                       f"changes (points made or broken, checkers moved between zones, reach gained or lost).")
         answers, pending = {}, False
-        fr = framings if framings != "rotate" else "BCA"[r % 3]       # rotate: one framing per round, all three over 3 rounds
+        if framings.startswith("rotate"):                              # rotate[:LETTERS]: one framing per round
+            order = framings.split(":", 1)[1] if ":" in framings else "BCA"
+            fr = order[r % len(order)]
+        else:
+            fr = framings
         for F in fr:
             with open(EVID(f"unit_{unit:03d}_{F}.md")) as f:
                 user = f.read()
@@ -685,9 +710,9 @@ def run_unit(be, unit, st, framings, others=(), max_rounds=MAX_ROUNDS):
             except Exception as e:  # noqa: BLE001
                 rd["framings"][F] = {"parse_error": f"{type(e).__name__}: {str(e)[:120]}", "raw": (text or "")[:2000]}
         us["rounds"].append(rd)
-        if any(h.get("score", {}).get("accepted") for h in rd["hypotheses"]):
+        if any(_good_enough(h, refine) for h in rd["hypotheses"]):
             us["done"] = True
-    us["done"] = us["done"] or len(us["rounds"]) >= MAX_ROUNDS or team_accepted(unit, [st, *others])
+    us["done"] = us["done"] or len(us["rounds"]) >= max(MAX_ROUNDS, max_rounds) or (refine is None and team_accepted(unit, [st, *others]))
     best = None
     for rd in us["rounds"]:
         for h in rd["hypotheses"]:
@@ -701,7 +726,7 @@ def run_unit(be, unit, st, framings, others=(), max_rounds=MAX_ROUNDS):
     return "done"
 
 
-def step(framings="ABC", only=None, backend="claude", max_rounds=MAX_ROUNDS, workers=1):
+def step(framings="ABC", only=None, backend="claude", max_rounds=MAX_ROUNDS, workers=1, refine=None):
     be = get_backend(backend)
     name = f"{backend}_r2"
     with open(out_path("naming", "meta_r2.json")) as f:
@@ -719,7 +744,7 @@ def step(framings="ABC", only=None, backend="claude", max_rounds=MAX_ROUNDS, wor
         lock = threading.Lock()
 
         def one(u):
-            r = run_unit(be, u, st, framings, others, max_rounds)
+            r = run_unit(be, u, st, framings, others, max_rounds, refine)
             with lock:
                 state_save(st, name)
             print(f"[{name}] unit {u}: {r}", flush=True)
@@ -728,7 +753,7 @@ def step(framings="ABC", only=None, backend="claude", max_rounds=MAX_ROUNDS, wor
             res = dict(ex.map(one, units))
     else:
         for u in units:
-            res[u] = run_unit(be, u, st, framings, others, max_rounds)
+            res[u] = run_unit(be, u, st, framings, others, max_rounds, refine)
             state_save(st, name)
     pend = [u for u, v in res.items() if v == "pending"]
     print(f"pending {len(pend)}: {pend}")
@@ -760,13 +785,16 @@ def _status(st):
 
 def vocab_from(states):
     """Best accepted hypothesis per unit over the given naming states (re-scored)."""
-    voc = {}
+    voc, pref = {}, NM.preferred_backends()
     for b in states:
         st = NM.load_state(b)
         for u, v in st.items():
             h = v.get("best")
             if h and h.get("score", {}).get("accepted"):
-                if int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]:
+                if pref.get(int(u)) == b:
+                    voc[int(u)] = dict(h, backend=b, preferred=True)
+                elif not voc.get(int(u), {}).get("preferred") and (
+                        int(u) not in voc or h["score"]["a2_score"] > voc[int(u)]["score"]["a2_score"]):
                     voc[int(u)] = dict(h, backend=b)
     return voc
 
@@ -939,20 +967,51 @@ def naming_summary_states(states):
     return out
 
 
+def try_program(unit, path):
+    """Score one hypothesis on the DEV split (discovery games, never the held-out games that
+    decide acceptance): what an agent may iterate against. `path` holds a JSON hypothesis
+    ({"program":…, "polarity":…}) or a bare program."""
+    with open(path) as f:
+        h = json.load(f)
+    if not (isinstance(h, dict) and "program" in h):
+        h = {"program": h, "polarity": "+"}
+    sc = NM.scorer(unit, split=0)
+    s = sc.score(h["program"], h.get("polarity", "+"))
+    if "error" in s:
+        print(f"PROGRAM ERROR: {s['error']}")
+        return
+    vals = s.pop("_values")
+    ok = (max(s["rho_all"], s["rho_regime"]) >= 0.7 or max(s["auroc_all"], s["auroc_regime"]) >= 0.85) and s["contrast_sign"] >= 0.8
+    print(f"DEV SPLIT ({s['n_heldout']} positions, {s['n_pairs']} contrast pairs): rho overall {s['rho_all']:+.3f}, "
+          f"in main regime {s['rho_regime']:+.3f}; AUROC {s['auroc_all']:.3f} (regime {s['auroc_regime']:.3f}); "
+          f"contrast {s['contrast_sign']:.3f}; would pass: {ok}")
+    cf = contrast_failures(sc, vals)
+    if cf:
+        print("CONTRAST FAILURES (unit higher on the first move; the program did not follow):")
+        print("\n".join(cf[:3]))
+    for c in sc.counterexamples(vals, k=1):
+        print(f"- {c['kind']}: activation {c['activation']:.2f}, program {c['program']:.2f}\n{c['position']}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["prepare", "step", "status", "measure"])
+    ap.add_argument("cmd", choices=["prepare", "step", "status", "measure", "try"])
+    ap.add_argument("--unit", type=int, default=0)
+    ap.add_argument("--file", default="", help="try: JSON hypothesis or program to score on the dev split")
     ap.add_argument("--framings", default="ABC")
     ap.add_argument("--only", default="")
     ap.add_argument("--backend", default="claude")
     ap.add_argument("--max-rounds", type=int, default=MAX_ROUNDS)
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--refine", type=float, default=None, help="rho target: also re-name accepted units (Opus round)")
     a = ap.parse_args()
     if a.cmd == "prepare":
         prepare()
     elif a.cmd == "step":
-        step(a.framings, [int(x) for x in a.only.split(",") if x], a.backend, a.max_rounds, a.workers)
+        step(a.framings, [int(x) for x in a.only.split(",") if x], a.backend, a.max_rounds, a.workers, a.refine)
     elif a.cmd == "measure":
         measure()
+    elif a.cmd == "try":
+        try_program(a.unit, a.file)
     else:
         status()
