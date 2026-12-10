@@ -59,6 +59,10 @@ struct PlayableBoardView: View {
     /// this to lock the board on the opponent's turn.
     var interactive: Bool = true
 
+    /// #347: engrave the point numbers in the frame (analysis + drill only, never a live
+    /// game); `nil` = none.
+    var pointNumbers: PointNumbering? = nil
+
     /// Online, the opponent's turn: the dice alone stay tappable while the game's first roll
     /// is open — either player starts a game (`GameSession.rollForRemoteMover`).
     var rollsForOpponent: Bool = false
@@ -180,6 +184,9 @@ struct PlayableBoardView: View {
             ZStack {
                 ZStack {
                     BoardView(flipped: flipped, splitTrays: splitTrays)
+                    if let pointNumbers {
+                        PointNumbersView(numbering: pointNumbers, flipped: flipped, variant: variant)
+                    }
                     // Tier-2 handicap cues (#148): safe points, shortened homes.
                     HandicapBoardCuesView(rules: session.game.board.config.handicapRules, flipped: flipped)
                     TargetHighlightView(targets: highlightTargets, style: highlightStyle,

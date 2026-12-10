@@ -825,6 +825,30 @@ The **drill** board (`DrillCard.board`) shows, over the live
   controls above the explanation so Next stays in view. Close/wrong keep Try again / Show
   solution. DEBUG `-screenshotDrill -screenshotDrillSolved` shows the last card solved.
 
+## PointNumbersView.swift (#347 point numbers in the frame)
+
+- **Where.** The frame strip is 40 of 900 design units at the top and bottom (`geo.frameInset`);
+  the label's centre is `geo.point(i).center` pushed half a strip outward (`isTop` ? up : down), so
+  it sits above the top row's / below the bottom row's points. The board keeps its size; the
+  side-strip trays are untouched. Font = 0.6 × strip (≈ 10 pt on an iPhone 13 mini), rounded
+  semibold monospaced digits; "engraved" = a lit lip (`pointNumberEdge`) a hair below the dark
+  digit (`pointNumber`; cream on the dark-mode walnut). Tokens live on `CaramelPalette`.
+- **Numbering.** `MoveNotation.number(ofPoint:mover:variant:)` = `boardSize + 1 − pathIndex`: from
+  the mover's side, 24 → 1 along their path, so it equals the notation, the explanation texts
+  (`ExplainPosition.toYou`, pinned by `PointNumberingTests`, Plakoto + Fevga, both colours) and
+  the numbers in "your checker on point 12". Labels belong to engine points, so a flipped
+  board (Red's view, an opponent card in the drill) carries them along. Portes' bar/off slots
+  have no label. Review: the ply's mover (opponent plies are counted from their side, like the
+  move card's notation); drill: the card's mover (the board is already seen from their seat).
+- **Only analysis + drill.** `PlayableBoardView.pointNumbers` (nil = none; the game's boards never
+  set it) and `GameReviewView.boardArea`. Nothing for live play, no Settings toggle.
+- **"C" highlight.** `DrillCard.pointNumbering` passes `ExplanationPacket.mentionedPoints(solution:)`
+  of the card's current explanation: before the solution only after "What's wrong?" is open and
+  only what concerns the explained move (its costly part, a pinned point) — never the best move's
+  parts; with the solution shown or the card solved also the best move's key part and the edit.
+  The review has no explanation text, so no highlight there. One flag removes it:
+  `PointNumbersView.highlightsMentioned = false`.
+
 ## GameReviewView.swift (#62 post-game review; reworked around your moves in #233)
 
 Full-screen, board-centric review reached from the game-over card ("Review game"). Layouts

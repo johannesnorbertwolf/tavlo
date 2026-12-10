@@ -159,6 +159,14 @@ public struct MoveNotation: Equatable, Sendable {
         return out
     }
 
+    /// The number a board point carries for `mover`: 24 → 1 along their path
+    /// (`boardSize + 1 − pathIndex`; ≥ boardSize + 1 = bar, ≤ 0 = off). The point numbers
+    /// engraved in the board frame (#347) use the same numbering as the notation.
+    public static func number(ofPoint index: Int, mover: Color, variant: any GameVariant,
+                              boardSize: Int = 24) -> Int {
+        boardSize + 1 - variant.pathIndex(of: index, for: mover, boardSize: boardSize)
+    }
+
     /// Format and apply `pairs` on `board` (mutated: left at the post-move position).
     private static func play(_ pairs: [[Int]], die1: Int, die2: Int, mover: Color,
                              on board: GameBoard) -> MoveNotation {
@@ -173,7 +181,7 @@ public struct MoveNotation: Equatable, Sendable {
         let pinnedBefore = Set((1...n).filter { board.points[$0].isCaptured(by: mover) })
 
         func place(_ index: Int) -> Place {
-            let num = upper - variant.pathIndex(of: index, for: mover, boardSize: n)
+            let num = number(ofPoint: index, mover: mover, variant: variant, boardSize: n)
             if num >= upper { return .bar }
             if num <= 0 { return .off }
             return .point(num)

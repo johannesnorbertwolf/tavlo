@@ -424,6 +424,9 @@ struct GameReviewView: View {
     private func boardArea(_ eval: PlyEvaluation) -> some View {
         ZStack {
             BoardView(flipped: flipped, splitTrays: BoardLayout.splitTrays(variant: variant))
+            // #347: the point numbers, counted from the side of whoever made this move
+            // (the numbering of the move card's notation).
+            PointNumbersView(numbering: PointNumbering(mover: eval.mover), flipped: flipped, variant: variant)
             HandicapBoardCuesView(rules: record.replayConfig.handicapRules, flipped: flipped)   // #148 tier 2
             CheckersView(stacks: eval.boardStacks, flipped: flipped, variant: variant)
             // The move played in amber; on your moves the best in blue too, both marks on
