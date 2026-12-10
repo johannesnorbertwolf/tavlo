@@ -59,8 +59,8 @@ public struct ExplainerVocabulary: Sendable {
     }
 
     /// The bundled vocabulary, or `nil` if missing.
-    public static func bundled() -> ExplainerVocabulary? {
-        guard let url = ExplainResources.url("ExplainerVocabulary", "json"),
+    public static func bundled(variant: String = "plakoto") -> ExplainerVocabulary? {
+        guard let url = ExplainResources.url(ExplainResources.name("ExplainerVocabulary", variant: variant), "json"),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? ExplainerVocabulary(data: data)
     }

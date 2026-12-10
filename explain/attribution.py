@@ -24,6 +24,11 @@ from domain.constants import WHITE
 from domain.move import Move, HalfMove
 from explain.core import Engine, DICE_OUTCOMES, to_you, from_you, board_from_state
 from explain.play import snapshot
+from explain import variant as V
+
+# roll-channel groups (rolls of 36 per effect of the opponent's best reply)
+ROLL_GROUPS = (("opp_blocks_you", "opp_passes", "opp_makes_point", "opp_wins") if V.FEVGA
+               else ("pins_your_checker_on", "opp_passes", "opp_makes_point", "opp_wins"))
 
 L2 = 2
 
@@ -149,6 +154,15 @@ def value_on_roll(eng: Engine, b: Board, you: int) -> float:
 def _reply_effect(b_before: Board, b_after: Board, you: int, move) -> Dict:
     """Mechanical effect of the opponent's reply on one ply."""
     opp = -you
+    if V.FEVGA:
+        # Fevga: nothing is hit or pinned; the reply can block you (more of your checkers
+        # behind a 4+ block of its points), make a point, win; or it has to pass
+        if move is None:
+            return {"opp_passes": True, "opp_blocks_you": False, "opp_wins": False, "opp_makes_point": False}
+        s0, s1 = snapshot(b_before, opp), snapshot(b_after, opp)
+        y0, y1 = snapshot(b_before, you), snapshot(b_after, you)
+        return {"opp_passes": False, "opp_blocks_you": y1["behind_prime"] > y0["behind_prime"],
+                "opp_wins": b_after.has_won(opp), "opp_makes_point": s1["held"] > s0["held"]}
     if move is None:
         return {"opp_passes": True, "pins_your_checker_on": [], "opp_wins": False, "opp_makes_point": False}
     s0, s1 = snapshot(b_before, opp), snapshot(b_after, opp)
@@ -173,13 +187,13 @@ def roll_breakdown(eng: Engine, bA: Board, bB: Board, you: int) -> dict:
         return sum(r["w36"] for r in rows if (bool(r[which][eff_key]) if eff_key != "pins_your_checker_on" else bool(r[which][eff_key])))
 
     groups = {}
-    for key in ("pins_your_checker_on", "opp_passes", "opp_makes_point", "opp_wins"):
+    for key in ROLL_GROUPS:
         groups[key] = {"played": count(key, "effA"), "best": count(key, "effB")}
     # pins by point (your coordinates)
     pin_pts = {}
     for r in rows:
         for side, k in (("played", "effA"), ("best", "effB")):
-            for p in r[k]["pins_your_checker_on"]:
+            for p in r[k].get("pins_your_checker_on", []):
                 pin_pts.setdefault(p, {"played": 0, "best": 0})[side] += r["w36"]
     return {"rows": rows, "gap_2ply_recomputed": gap2, "groups": groups, "pins_by_point": pin_pts}
 
@@ -259,7 +273,7 @@ def segments(eng: Engine, dec, a_idx: int, b_idx: int) -> dict:
             b = base.clone()
             ok = True
             for (s, d) in apply:
-                if b.n[s] == 0 or b.color[s] != you or (0 < d < 25 and b.n[d] > 0 and b.color[d] != you and (b.n[d] > 1 or b.pinned[d])):
+                if b.n[s] == 0 or b.color[s] != you or (0 < d < 25 and b.n[d] > 0 and b.color[d] != you and (b.n[d] > 1 or b.pinned[d] or V.FEVGA)):
                     ok = False
                     break
                 b.apply_half(s, d, you)

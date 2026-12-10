@@ -397,7 +397,7 @@ public final class GameAnalysisJob: ObservableObject {
     /// The next unit of work, lowest tier first: 1-ply for every unscored ply, the dice
     /// luck of every ply, 2-ply for every ply with a choice, then 3-ply for the close
     /// calls of `refineColors` (`GameReview.shouldRefine`, as the review's last pass),
-    /// then (house Plakoto, `explainMistakes`) an explanation of every ply that loses at
+    /// then (house Plakoto or Fevga, `explainMistakes`) an explanation of every ply that loses at
     /// least `explainMinGapPP` at its deepest evaluation (≥ 2-ply).
     func nextUnit() -> AnalysisUnit? {
         guard agent != nil else { return nil }
@@ -589,25 +589,40 @@ public final class AnalysisService {
             kick()
         }
     }
-    /// Explain mistakes (house Plakoto, ≥ the explainer's `minGapPP`) after the 1/2/3-ply
+    /// Explain mistakes (house Plakoto or Fevga, ≥ the explainer's `minGapPP`) after the 1/2/3-ply
     /// passes, as the lowest-priority work (`MoveExplainer`). Off unless the owner turns
     /// it on (the app does; tests opt in).
     public var explainMistakes: Bool {
         didSet {
             for job in jobs.values {
-                job.explainMistakes = explainMistakes && MoveExplainer.supports(job.config) && explainer != nil
-                if let x = explainer { job.explainMinGapPP = x.settings.minGapPP }
+                let x = explainer(for: job.config)
+                job.explainMistakes = explainMistakes && MoveExplainer.supports(job.config) && x != nil
+                if let x { job.explainMinGapPP = x.settings.minGapPP }
             }
             kick()
         }
     }
     private let explainerProvider: @MainActor () -> MoveExplainer?
+    private let variantExplainerProvider: @MainActor (String) -> MoveExplainer?
     private var explainerCache: MoveExplainer??
-    /// The explainer (made once), or `nil` when its resources are missing.
+    private var variantExplainers: [String: MoveExplainer?] = [:]
+    /// The house-Plakoto explainer (made once), or `nil` when its resources are missing.
     public var explainer: MoveExplainer? {
         if let c = explainerCache { return c }
         let e = explainerProvider()
         explainerCache = .some(e)
+        return e
+    }
+
+    /// The explainer for games under `config` (house Plakoto or Fevga, made once per
+    /// variant), or `nil` when the variant is not covered or its resources are missing.
+    public func explainer(for config: GameConfig) -> MoveExplainer? {
+        guard MoveExplainer.supports(config) else { return nil }
+        let id = config.variant.id
+        if id == GameVariants.plakoto.id { return explainer }
+        if let c = variantExplainers[id] { return c }
+        let e = variantExplainerProvider(id)
+        variantExplainers[id] = .some(e)
         return e
     }
 
@@ -645,13 +660,15 @@ public final class AnalysisService {
                 gate: AnalysisGate = AnalysisGate(),
                 agentProvider: @escaping @MainActor (GameConfig) -> Agent? = { ModelCatalog.main.makeAgent(config: $0) },
                 explainMistakes: Bool = false,
-                explainerProvider: @escaping @MainActor () -> MoveExplainer? = { MoveExplainer.bundled() }) {
+                explainerProvider: @escaping @MainActor () -> MoveExplainer? = { MoveExplainer.bundled() },
+                variantExplainerProvider: @escaping @MainActor (String) -> MoveExplainer? = { MoveExplainer.bundled(variant: $0) }) {
         self.gameLog = gameLog
         self.saveStore = saveStore
         self.gate = gate
         self.agentProvider = agentProvider
         self.explainMistakes = explainMistakes
         self.explainerProvider = explainerProvider
+        self.variantExplainerProvider = variantExplainerProvider
         // Battery / thermal: no new work while the device is hot; pick up again when it cools.
         thermalObserver = NotificationCenter.default.addObserver(
             forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
@@ -693,8 +710,9 @@ public final class AnalysisService {
                                   agent: agent ?? self.agent(for: config),
                                   refineColors: refine, order: nextOrder, seed: initial)
         job.maxDepth = maxDepth
-        job.explainMistakes = explainMistakes && MoveExplainer.supports(config) && explainer != nil
-        if let x = explainer { job.explainMinGapPP = x.settings.minGapPP }
+        let x = explainer(for: config)
+        job.explainMistakes = explainMistakes && MoveExplainer.supports(config) && x != nil
+        if let x { job.explainMinGapPP = x.settings.minGapPP }
         nextOrder += 1
         job.onChange = { [weak self, weak job] in
             guard let self, let job else { return }
@@ -785,7 +803,7 @@ public final class AnalysisService {
         var explainer: MoveExplainer? = nil
         var seed: UInt64 = 0
         if case .explain(let p, _, _) = unit {
-            explainer = self.explainer?.throttled { try gate.checkpoint(token) }
+            explainer = self.explainer(for: job.config)?.throttled { try gate.checkpoint(token) }
             seed = Self.explainSeed(gameId: job.gameId, ply: p.plyNumber)
         }
         running = Running(job: job, unit: unit, token: token)

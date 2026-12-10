@@ -29,7 +29,8 @@ from collections import defaultdict
 import numpy as np
 
 from explain.core import Engine, Pos, out_path
-from explain.boardlang import GRAMMAR, Ctx, bank_matrix, to_text, size, run_scalar, ProgramError
+from explain import variant as V
+from explain.boardlang import grammar, Ctx, bank_matrix, to_text, size, run_scalar, ProgramError
 from explain.llm import get_backend, Pending, extract_json
 from explain import units as U
 from explain import naming as NM
@@ -37,7 +38,10 @@ from explain import naming as NM
 MAX_ROUNDS = 6
 E0_TOP20 = [12, 106, 95, 25, 31, 84, 23, 53, 34, 102, 118, 124, 112, 116, 108, 27, 19, 85, 86, 20]
 E0_ACCEPTED = [12, 25, 31, 23, 34, 102, 108, 27]
+if V.FEVGA:   # no earlier round: all 20 units are new (picked by attribution share)
+    E0_TOP20, E0_ACCEPTED = [], []
 RETRY = [u for u in E0_TOP20 if u not in E0_ACCEPTED]
+E0_SPLIT = 13488   # decisions before this gidx are E0's games (round 2 added the rest)
 E0_STATES = ("state_claude.json", "state_deepseek.json")   # copied into naming_e0/
 STATE = "state_claude_r2.json"
 R2_BACKENDS = ("claude_r2", "deepseek_r2")   # state files naming/state_<b>.json
@@ -70,6 +74,20 @@ def select_new_units(analysis, n: int = 20):
 
 
 # --------------------------------------------------------------------------- interventions
+
+def _edit_fevga(row: np.ndarray, side: str, p: int, q: int):
+    """Fevga: move one checker of `side` from index p to q; q must not hold an enemy checker."""
+    r = row.astype(np.int16).copy()
+    n, on = (slice(0, 24), slice(24, 48)) if side == "you" else (slice(24, 48), slice(0, 24))
+    N, ON = r[n], r[on]
+    if N[p] <= 0 or ON[q] > 0:
+        return None
+    tags = ["leaves a point" if N[p] == 1 else "takes a spare"]
+    N[p] -= 1
+    tags.append("makes a point" if N[q] == 0 else "stacks")
+    N[q] += 1
+    return r.astype(np.int8), tags
+
 
 def _edit(row: np.ndarray, side: str, p: int, q: int):
     """Move one free checker of `side` from index p to q (0-based, YOUR coordinates) under
@@ -134,11 +152,15 @@ def interventions(eng, data, idx, unit_list):
                     q = p + dq
                     if dq == 0 or q < 0 or q > 23:
                         continue
-                    res = _edit(row, side, int(p), int(q))
+                    res = (_edit_fevga if V.FEVGA else _edit)(row, side, int(p), int(q))
                     if res is None:
                         continue
                     nr, tags = res
-                    fwd = (dq < 0) if side == "you" else (dq > 0)
+                    if V.FEVGA and side == "opp":   # forward = along the opponent's path
+                        path = V.opp_path_points()
+                        fwd = path.index(int(q) + 1) > path.index(int(p) + 1)
+                    else:
+                        fwd = (dq < 0) if side == "you" else (dq > 0)
                     recs.append({"pos": k, "side": side, "from": int(p) + 1, "to": int(q) + 1, "tags": tags,
                                  "forward": bool(fwd)})
                     erows.append(nr)
@@ -329,7 +351,7 @@ def header_text(ev: dict) -> str:
          f"Value role: {json.dumps(ev['value_role'])}",
          "Regimes where it is active (share of its total activation): " +
          "; ".join(f"R{r['regime']} {r['share_of_activation']:.0%} (fires in {r['fires_in_regime']:.0%} of R{r['regime']}: {r['regime_desc']})" for r in ev["regimes"]),
-         f"Linear R^2 from the 18 standard features (pips, blots, held points, pins, prime...): {ev['smart_feature_r2']:.2f}",
+         f"Linear R^2 from the {V.SMART_N} standard features of the encoder (pips, held points, prime, ...): {ev['smart_feature_r2']:.2f}",
          "Strongest correlates in the feature bank (rank corr with activation): " + ", ".join(ev["bank_correlates"]),
          "Correlates AFTER removing the standard features: " + ", ".join(ev["bank_correlates_beyond_smart"])]
     return "\n".join(L)
@@ -363,7 +385,7 @@ def focus_text(ev: dict, framing: str) -> str:
     elif framing == "C":
         L.append(f"SINGLE-CHECKER INTERVENTIONS: {ev.get('iv_n_edits', 0)} edits of {ev.get('iv_n_positions', 0)} positions where "
                  "the unit fires strongly; each edit moves ONE checker (yours or the opponent's) up to 6 points, forward or "
-                 "BACK, with the normal pin rules. Mean |activation change| per edit: "
+                 "BACK, with the normal " + ("rules (no landing on an enemy point)" if V.FEVGA else "pin rules") + ". Mean |activation change| per edit: "
                  f"{ev.get('iv_mean_abs_change', 0):.3f}.")
         L.append("Activation change by edit kind (sorted by size):")
         L += ["  " + t for t in ev.get("iv_table", [])]
@@ -455,8 +477,8 @@ def prepare():
 
 # --------------------------------------------------------------------------- loop
 
-SYSTEM_R2 = """You are a backgammon/Plakoto expert and an interpretability scientist. You name an
-internal feature (a hidden unit) of a neural network that evaluates house-rules Plakoto positions.
+SYSTEM_R2 = """You are a backgammon/{game} expert and an interpretability scientist. You name an
+internal feature (a hidden unit) of a neural network that evaluates {game_long} positions.
 
 {rules}
 
@@ -472,8 +494,8 @@ like the unit's activation does. The engine scores it on unseen positions:
     an unchanged program value counts as WRONG. A program that only describes the context
     (things YOUR move cannot change) fails this test even with high correlation: combine
     context with what the move changes (e.g. multiply a context gate by a movable quantity).
-Both are needed. Prefer expert-level, specific concepts (structure, timing, pins, primes,
-escape, mobility, the race to pin the start checker) over generic ones, but the score decides.
+Both are needed. Prefer expert-level, specific concepts ({concepts}) over generic ones,
+but the score decides.
 This evidence focuses on: {focus}.
 
 Answer with JSON only:
@@ -484,7 +506,7 @@ Answer with JSON only:
 
 
 def system_r2(framing: str) -> str:
-    return SYSTEM_R2.format(rules=NM._rules_text(False), grammar=GRAMMAR, focus=FRAMING_NAMES[framing])
+    return SYSTEM_R2.format(rules=NM._rules_text(False), grammar=grammar(), focus=FRAMING_NAMES[framing], **NM.GAME_WORDS)
 
 
 def _decisions():
@@ -799,7 +821,8 @@ def measure():
     eng = Engine()
     decisions, _ = load_all()
     A = load_analysis()
-    A_e0 = [a for a in A if a["gidx"] < 13488]
+    split = 0 if V.FEVGA else E0_SPLIT   # Fevga has no E0 sample: everything is "new"
+    A_e0 = [a for a in A if a["gidx"] < split]
     res = {"n_analysed": len(A), "n_analysed_e0_sample": len(A_e0)}
     v_e0 = vocab_from(["e0_claude", "e0_deepseek"])
     v_r2 = vocab_from(["e0_claude", "e0_deepseek", *R2_BACKENDS])
@@ -843,10 +866,17 @@ def measure():
     k70 = np.array([a["k70"] if a["k70"] is not None else 99 for a in A])
     k70e = np.array([a["k70"] if a["k70"] is not None else 99 for a in A_e0])
     res["A1"] = {"all": float(np.mean(k70 <= 3)), "e0_sample": float(np.mean(k70e <= 3)), "target": 0.65}
+    # A5 faithfulness, as in report.py: top-3 units vs a linear smart-feature model (70-130% of the gap)
+    Ag = [a for a in A if abs(a["gap_static"]) > 1e-6]
+    dS = np.stack([a["smartB"] - a["smartA"] for a in Ag])
+    gap = np.array([a["gap_static"] for a in Ag])
+    coef, *_ = np.linalg.lstsq(dS, gap, rcond=None)
+    res["A5_mechanical"] = {"trivial_linear_within_70_130": float(np.mean(((dS @ coef) / gap >= 0.7) & ((dS @ coef) / gap <= 1.3))),
+                            "ours_top3_units_within_70_130": float(np.mean([0.7 <= a["recovered"][3] <= 1.3 for a in Ag]))}
     res["packets_all_mistakes"] = {"e0_vocab": _summ(packet_stats(eng, A, decisions, v_e0)),
                                    "r2_vocab": _summ(packet_stats(eng, A, decisions, v_r2))}
     R = load_rollouts()
-    new = {g: r for g, r in R.items() if g >= 13488}
+    new = {g: r for g, r in R.items() if g >= split}
     def a3(RR):
         hits, stab = [], []
         for r in RR.values():
@@ -854,7 +884,7 @@ def measure():
             tops = [sorted(h, key=lambda s: s["p"])[0]["event"] if h else None for h in r["half"]]
             stab.append(tops[0] == tops[1])
         return {"n": len(RR), "value": float(np.mean(hits)) if hits else None, "top_event_stable": float(np.mean(stab)) if stab else None}
-    res["A3"] = {"e0_decisions": a3({g: r for g, r in R.items() if g < 13488}), "new_decisions": a3(new)}
+    res["A3"] = {"e0_decisions": a3({g: r for g, r in R.items() if g < split}), "new_decisions": a3(new)}
     # narration on the E0 packets (same 30 decisions)
     pk_path = out_path("narration", "packets.json")
     if os.path.exists(pk_path):
@@ -886,8 +916,10 @@ def measure():
                     rates[k.split(":")[0]].append(v["hit"])
                 res[jn[:-5]] = {s: {"rate": float(np.mean(v)), "n": len(v)} for s, v in rates.items()}
     res["naming_summary_r2"] = {k: v for k, v in naming_summary_states(list(R2_BACKENDS)).items()}
+    res["variant"] = V.NAME
     os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0"), exist_ok=True)
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0", "results_r2.json")
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0",
+                        "results_fevga.json" if V.FEVGA else "results_r2.json")
     with open(path, "w") as f:
         json.dump(res, f, indent=1, default=float)
     print(json.dumps({k: v for k, v in res.items() if k not in ("naming",)}, indent=1, default=float))

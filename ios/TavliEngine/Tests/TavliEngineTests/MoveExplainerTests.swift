@@ -6,8 +6,41 @@ final class MoveExplainerTests: XCTestCase {
     struct Dec: Decodable { let id: String; let stacks_before: [[String]]; let mover: String; let roll: [Int]; let played: [[Int]]; let best: [[Int]] }
     struct Fx: Decodable { let decisions: [Dec] }
 
-    func decisions() throws -> [Dec] {
-        try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData()).decisions
+    func decisions(_ variant: String = "plakoto") throws -> [Dec] {
+        try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData(variant)).decisions
+    }
+
+    /// Fevga (#333): its own explainer explains a fixture decision in every language,
+    /// without any Plakoto vocabulary (pins) and with the Fevga roll kinds only.
+    func testExplainsAFevgaDecisionInAllLanguages() throws {
+        let explainer = try XCTUnwrap(MoveExplainer.bundled(variant: GameVariants.fevga.id,
+                                                            settings: .init(rolloutPairs: 60)))
+        XCTAssertEqual(explainer.vocabulary.variant, GameVariants.fevga.id)
+        XCTAssertTrue(explainer.fevga)
+        var explained = 0
+        for d in try decisions("fevga").prefix(4) {
+            let you: Color = d.mover == "W" ? .white : .black
+            let before = ExplainParityTests.board(d.stacks_before, "fevga")
+            let stacks = before.captureStacks()
+            let p = try explainer.explain(before: before, mover: you, die1: d.roll[0], die2: d.roll[1],
+                                          played: d.played, best: d.best, gapPP: 4.0, seed: 7)
+            XCTAssertEqual(before.captureStacks(), stacks, "explaining must not touch the board")
+            XCTAssertEqual(p.vocabulary, explainer.vocabulary.version)
+            XCTAssertTrue(p.rolls.allSatisfy { ["block", "pass", "point", "win"].contains($0.kind) }, "\(p.rolls)")
+            for e in p.events { XCTAssertTrue(ExplainPlay.fevgaEventNames.contains(e.event), e.event) }
+            for lang in ExplanationText.languages {
+                let r = ExplanationText.render(p, vocabulary: explainer.vocabulary, language: lang)
+                XCTAssertFalse(r.body.contains("{"), "\(lang): unfilled placeholder in \(r.body)")
+                if lang == "en" {
+                    XCTAssertFalse(r.body.lowercased().contains("pin"), r.body)
+                    print("[fevga en] \(r.headline)\n  \(r.body)")
+                }
+                let h = ExplanationHints.hints(p, language: lang)
+                XCTAssertFalse(h.problems.joined().contains(p.bestText), "\(lang): hint leaks the best move")
+            }
+            explained += 1
+        }
+        XCTAssertGreaterThan(explained, 0)
     }
 
     func testExplainsAFixtureDecisionInAllLanguages() throws {
@@ -40,7 +73,7 @@ final class MoveExplainerTests: XCTestCase {
     }
 
     func testEveryEventHasAPhraseInEveryLanguage() {
-        for name in ExplainPlay.eventNames {
+        for name in ExplainPlay.eventNames + ExplainPlay.fevgaEventNames {
             for lang in ExplanationText.languages {
                 XCTAssertNotNil(ExplanationText.eventPhrase(name, lang), "\(lang) \(name)")
                 let base = String(name.split(separator: "@")[0])
@@ -58,6 +91,7 @@ final class MoveExplainerTests: XCTestCase {
 
     func testUnsupportedConfigs() {
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.plakoto)))
+        XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.fevga)))
         XCTAssertFalse(MoveExplainer.supports(GameConfig(variant: GameVariants.plakotoStandard)))
         XCTAssertFalse(MoveExplainer.supports(GameConfig(variant: GameVariants.portes)))
     }

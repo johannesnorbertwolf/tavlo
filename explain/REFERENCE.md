@@ -183,3 +183,43 @@ more games, 3k more analysed mistakes, 60 more rollouts; `analyze`/`consequence 
   every `naming/state_*.json`; `narrate narrate --tag claude_r2`; `narrate judge --hard` = the
   harder A5 (4 distractors = the most similar analysed mistakes: same roll first, then nearest smart features) over template, trivial,
   E0 Claude and round-2 Claude → `judge_hard.json`.
+
+## Fevga (`variant.py`, #333)
+
+`EXPLAIN_VARIANT=fevga` (default `plakoto`) switches the whole pipeline to Fevga; set it with
+`EXPLAIN_OUT=training_runs/explain_fevga`. It is read once at import (`explain/variant.py`), so
+one process = one game. House Plakoto is bit-identical with the switch unset (same bank matrix).
+
+- **Model**: `models/fevga_gold_v4.pth` under `config/config-fevga.yml` (encoder `fevga_v1`,
+  406 floats, 20 smart features → `V.SMART_N`); dataset opponents `fevga_gold_v1..v3`. No bear-off
+  DB: every position is valued by the net.
+- **Coordinates**: your point p = 25 − your path index (you run 24 → 1, start 24, home 1–6). The
+  opponent starts on your 12 and runs 12 → 1, then 24 → 13 (home 13–18): `V.opp_path_points()`.
+  `to_you(i, you) = 25 − PATH_OF[you][i]`, `from_you(p, you) = SLOT_OF[you][25 − p]`.
+- **Board language** (`GRAMMAR_FEVGA`, `grammar()`): the direction-dependent ops work through each
+  side's path order (`Ctx.to_path`/`from_path`): `ahead`/`behind`, `reach`, `mobile`,
+  `blocked_rolls`, `pips`, `on_start`, `rear`, `max_prime` (along the side's own path),
+  `contact`. `held` = 1+ checkers, `single` (= `blot`) = exactly one, `open` = no enemy checker,
+  `pinning`/`trapped` = 0. New: field `reach{side}` (rolls of 36 landing there), scalar
+  `locked{side}` (start lock in force). `mobile`/`blocked_rolls` follow the generator's step rules
+  (start lock; bear-off exact or larger from the rearmost checker) but not the end-of-move R1/R2
+  rules — `blocked_rolls` matched `fevga_legal_moves` on all 2,787 sampled positions
+  (`tests/explain/test_fevga_variant.py`). Zones: `your_home` 1–6, `opp_start_table` 7–12,
+  `opp_home` 13–18, `your_start_table` 19–24. Bank: `feature_bank_fevga()` (fields × side ×
+  zone/3-point blocks + blocking/timing scalars).
+- **Events** (`_fevga_ev_defs`, 15 × you/opp + `race_reached`, × 4 horizons = 124): passes,
+  forced_to_break_a_point, builds_4/5/6prime, is_stuck_behind_a_prime (2+ checkers behind an
+  enemy run of 4+ points on their path), escapes_a_prime, unlocks_the_start,
+  has_all_start_checkers_moved, has_5plus_points, makes_a_home_point, bears_off_first_checker,
+  wins_double (loser has borne off none), wins, holds_a_4prime_at_horizon. Snapshot:
+  `V.fevga_snapshot` (held, singles, start, max_prime, borne, home_held, pips, rear, locked,
+  behind_prime); race = `V.fevga_is_race`.
+- **Roll channel**: groups `opp_blocks_you` (the reply puts more of your checkers behind a 4+
+  block), `opp_passes`, `opp_makes_point`, `opp_wins`; no `pins_by_point`.
+- **Edits/segments**: landing on any enemy checker is illegal.
+- **Naming**: `explain.round2` with no earlier round (`E0_TOP20 = []`): the 20 units with the
+  largest attribution share in analysed mistakes; prompts name the game Fevga (`NM.GAME_WORDS`,
+  `naming.FEVGA_RULES`).
+- **Export**: `EXPLAIN_VARIANT=fevga explain.export_device` → `ExplainerNet_fevga.bin`,
+  `ExplainerVocabulary_fevga.json` (`variant: "fevga"`, version `fevga-v1`, names from
+  `explain/vocab_i18n_fevga.json`), `explain_fixtures_fevga.json`.

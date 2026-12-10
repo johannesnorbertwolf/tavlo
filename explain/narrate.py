@@ -19,6 +19,7 @@ from typing import Dict, List
 
 import numpy as np
 
+from explain import variant as V
 from explain.core import Engine, Pos, out_path
 from explain.boardlang import Ctx, run_scalar
 from explain.llm import get_backend, Pending, extract_json
@@ -70,6 +71,16 @@ EVENT_TEXT = {  # (you, opponent)
     "wins_by_startpin": ("you win by pinning the start checker", "the opponent wins by pinning your start checker"),
     "wins": ("you win the game", "the opponent wins the game"),
     "holds_a_pin_at_horizon": ("you are still holding a pin", "the opponent is still holding a pin"),
+    # Fevga
+    "builds_6prime": ("you build a 6-point prime", "the opponent builds a 6-point prime"),
+    "is_stuck_behind_a_prime": ("two or more of your checkers are stuck behind a prime",
+                                "two or more of the opponent's checkers are stuck behind a prime"),
+    "escapes_a_prime": ("your last checker behind a prime gets past it", "the opponent's last checker behind a prime gets past it"),
+    "unlocks_the_start": ("your first checker passes the opponent's start, so more can leave yours",
+                          "the opponent's first checker passes your start, so more can leave its start"),
+    "has_5plus_points": ("you hold five or more points", "the opponent holds five or more points"),
+    "wins_double": ("you win a double game", "the opponent wins a double game"),
+    "holds_a_4prime_at_horizon": ("you still hold a 4-point prime", "the opponent still holds a 4-point prime"),
 }
 
 
@@ -153,13 +164,14 @@ def build_packets():
         rolls = []
         g = a["rolls"]["groups"]
         txt = {"pins_your_checker_on": "rolls on which the opponent pins one of your checkers",
+               "opp_blocks_you": "rolls on which the opponent traps more of your checkers behind a block of 4+ points",
                "opp_passes": "rolls on which the opponent cannot move",
                "opp_makes_point": "rolls on which the opponent makes a new point",
                "opp_wins": "rolls on which the opponent wins at once"}
         for key, v in g.items():
             if v["played"] != v["best"]:
                 rolls.append({"id": f"K{len(rolls) + 1}", "what": txt[key], "played_of_36": v["played"], "best_of_36": v["best"]})
-        for p, v in sorted(a["rolls"]["pins_by_point"].items(), key=lambda t: -abs(t[1]["played"] - t[1]["best"]))[:2]:
+        for p, v in sorted(a["rolls"].get("pins_by_point", {}).items(), key=lambda t: -abs(t[1]["played"] - t[1]["best"]))[:2]:
             if v["played"] != v["best"]:
                 rolls.append({"id": f"K{len(rolls) + 1}", "what": f"rolls on which the opponent pins your checker on your {p}-point",
                               "played_of_36": v["played"], "best_of_36": v["best"]})
@@ -297,9 +309,12 @@ def check(narr: dict, pk: dict, glossary: List[str]) -> dict:
 
 # --------------------------------------------------------------------------- narrators
 
-NARR_SYSTEM = """You explain one decision in house-rules Plakoto (a Greek backgammon variant: no hitting;
-landing on a lone enemy checker pins it; a player wins at once by pinning the opponent's last
-checker on its start point, or by bearing off all 15) to a strong player, from a packet of
+NARR_GAME = ("Fevga (Greek long backgammon: both sides run the same way round; one checker holds a point "
+             "and nothing is hit or pinned; blocking with primes and timing decide; bearing off all 15 wins, "
+             "a double game if the opponent has borne off none)" if V.FEVGA else
+             "house-rules Plakoto (a Greek backgammon variant: no hitting; landing on a lone enemy checker pins it; "
+             "a player wins at once by pinning the opponent's last checker on its start point, or by bearing off all 15)")
+NARR_SYSTEM = """You explain one decision in """ + NARR_GAME + """ to a strong player, from a packet of
 computed facts. Rules:
 - Use ONLY facts from the packet; cite their IDs in every claim. Introduce no new numbers or points.
 - "you" is the player who made the move. Write in English, at most 80 words in the body.
@@ -335,6 +350,20 @@ def template_narration(pk) -> dict:
 
 def trivial_explanation(pk, a, coef) -> str:
     """Trivial explainer: smart-feature differences weighted by a linear model."""
+    if V.FEVGA:   # fevga_v1 smart block, from the side on roll (= the opponent)
+        names = ["their pips", "your pips", "their pips minus yours", "their checkers on their start",
+                 "your checkers on your start", "their start unlocked", "your start unlocked", "their held points",
+                 "your held points", "their longest prime", "your longest prime",
+                 "their prime in front of your last checker", "your prime in front of their last checker",
+                 "your points within 6 in front of their last checker", "your points within 12 in front of their last checker",
+                 "their points within 6 in front of your last checker", "their points within 12 in front of your last checker",
+                 "their checkers home", "your checkers home", "pure race"]
+        scale = np.array([360, 360, 720, 15, 15, 1, 1, 15, 15, 6, 6, 6, 6, 6, 12, 6, 12, 15, 15, 1], np.float32)
+        dA, dB = a["smartA"], a["smartB"]
+        contrib = coef * (dB - dA)
+        parts = [f"{names[k]} changes by {round(float((dB[k] - dA[k]) * scale[k]), 1)} "
+                 f"({round(float(contrib[k]) * 100, 1)} points)" for k in np.argsort(-np.abs(contrib))[:3]]
+        return f"The best move {pk['best']} is better than {pk['played']} by {pk['gap']['pp']} points. Main differences: " + "; ".join(parts) + "."
     names = ["your pips", "their pips", "your blots", "their blots", "your held points", "their held points",
              "your checkers pinned", "their checkers pinned", "your checkers in your home", "their checkers in their home",
              "your checkers in their home", "their checkers in your home", "your borne off", "their borne off",
@@ -411,7 +440,7 @@ def narrate(backend: str, workers: int = 1, tag: str = ""):
 
 # --------------------------------------------------------------------------- A5 judge
 
-JUDGE_SYSTEM = """You are a careful Plakoto expert acting as a judge. You are given an explanation of a Plakoto move decision (the moves themselves are hidden as
+JUDGE_SYSTEM = """You are a careful """ + ("Fevga" if V.FEVGA else "Plakoto") + """ expert acting as a judge. You are given an explanation of a """ + ("Fevga" if V.FEVGA else "Plakoto") + """ move decision (the moves themselves are hidden as
 [MOVE]) and five candidate decisions (position before the move, roll, the move played and the
 best move). Which candidate does the explanation describe? Answer JSON only: {"choice": "A".."E"}"""
 

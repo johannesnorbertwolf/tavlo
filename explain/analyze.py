@@ -19,6 +19,7 @@ from multiprocessing import Pool
 import numpy as np
 
 from explain.core import Engine, out_path
+from explain import variant as V
 from explain.dataset import load_all
 from explain.attribution import (after, is_net_position, l2_attribution, roll_breakdown, edits, segments)
 
@@ -56,7 +57,7 @@ def analyze_one(eng: Engine, d) -> dict:
         "gap2": v2[b] - v2[a], "gap_static": att["gap_static"], "vA": att["vA"], "vB": att["vB"],
         "attr": att["attr"].astype(np.float32), "hA": att["hA"].astype(np.float32), "hB": att["hB"].astype(np.float32),
         "order": att["order"], "k70": att["k70"], "recovered": att["recovered"], "gross_over_net": att["gross_over_net"],
-        "smartA": xA[-18:].astype(np.float32), "smartB": xB[-18:].astype(np.float32),
+        "smartA": xA[-V.SMART_N:].astype(np.float32), "smartB": xB[-V.SMART_N:].astype(np.float32),
     }
     res["segments"] = segments(eng, d, a, b)
     res["edits"] = edits(eng, bA, you, att["vA"], att["vB"])

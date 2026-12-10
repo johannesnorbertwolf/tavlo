@@ -50,7 +50,50 @@ final class ProgramContext {
     private var reachCache: [String: [[Bool]]] = [:]   // side -> 36 rolls × 24 points
     private var playableCache: [String: [[Bool]]] = [:]   // side -> 6 dice × 24 points
 
-    init(_ pos: ExplainPosition) { self.pos = pos }
+    init(_ pos: ExplainPosition) {
+        self.pos = pos
+        fevga = pos.fevga
+        pathYou = Array((0..<24).reversed())
+        pathOpp = ExplainPosition.oppPathPoints(fevga: pos.fevga).map { $0 - 1 }
+    }
+
+    // ── Fevga: per-side path order (index k = k-th point from the side's start) ──
+    let fevga: Bool
+    let pathYou: [Int]
+    let pathOpp: [Int]
+    private func path(_ s: String) -> [Int] { (s == "you" || s == "me") ? pathYou : pathOpp }
+    private func toPath<T>(_ f: [T], _ s: String) -> [T] { path(s).map { f[$0] } }
+    private func fromPath<T>(_ g: [T], _ s: String, fill: T) -> [T] {
+        var out = [T](repeating: fill, count: 24)
+        for (k, p) in path(s).enumerated() { out[p] = g[k] }
+        return out
+    }
+
+    /// Fevga first-checker rule: side has a checker past the opponent's start (path ≥ 14) or off.
+    func unlocked(_ s: String) throws -> Bool {
+        let n = toPath(try side(s).n, s)
+        let off = (s == "you" || s == "me") ? pos.meOff : pos.opOff
+        return n[13..<24].contains { $0 > 0 } || off > 0
+    }
+
+    /// Fevga: per die 1…6, in PATH order: the checker at path k can play the die (open
+    /// point, or bear off once all are home: exact, or larger from the rearmost checker);
+    /// the start lock keeps checkers on the start while another one is out and still locked.
+    private func pathMoves(_ s: String) throws -> [[Bool]] {
+        let np = toPath(try side(s).n, s)
+        var src = np.map { $0 > 0 }
+        if try !unlocked(s), np[1...].contains(where: { $0 > 0 }) { src[0] = false }
+        let open = toPath(try openFor(s).map { $0 > 0 }, s)
+        let home = try allHome(s)
+        let rear = src.firstIndex(of: true) ?? 99
+        return (1...6).map { die in
+            (0..<24).map { k in
+                guard src[k] else { return false }
+                if k + die < 24 { return open[k + die] }
+                return home && (k == 24 - die || (k > 24 - die && k == rear))
+            }
+        }
+    }
 
     // (free checkers, trapped (own checker pinned), pinning (enemy pinned under), direction)
     private func side(_ s: String) throws -> (n: [Float], trapped: [Float], pinning: [Float], dir: Int) {
@@ -66,22 +109,26 @@ final class ProgramContext {
 
     func held(_ s: String) throws -> [Float] {
         let (n, _, pin, _) = try side(s)
+        if fevga { return n.map { $0 >= 1 ? 1 : 0 } }
         return (0..<24).map { (n[$0] >= 2 || (n[$0] >= 1 && pin[$0] > 0)) ? 1 : 0 }
     }
 
     func blot(_ s: String) throws -> [Float] {
         let (n, _, pin, _) = try side(s)
+        if fevga { return n.map { $0 == 1 ? 1 : 0 } }
         return (0..<24).map { (n[$0] == 1 && pin[$0] == 0) ? 1 : 0 }
     }
 
     func openFor(_ s: String) throws -> [Float] {
         let (on, _, opin, _) = try side(Self.other(s))
+        if fevga { return on.map { $0 == 0 ? 1 : 0 } }
         return (0..<24).map { (on[$0] >= 2 || (on[$0] == 1 && opin[$0] > 0)) ? 0 : 1 }
     }
 
     /// Every checker of side `s` is in its home board (none trapped).
     func allHome(_ s: String) throws -> Bool {
         let (n, tr, _, dir) = try side(s)
+        if fevga { return toPath(n, s)[0..<18].allSatisfy { $0 == 0 } }
         let outside = dir < 0 ? 6..<24 : 0..<18
         return outside.allSatisfy { n[$0] + tr[$0] == 0 }
     }
@@ -91,6 +138,11 @@ final class ProgramContext {
     func playable(_ s: String) throws -> [[Bool]] {
         let key = "playable_" + (s == "me" ? "you" : s)
         if let r = playableCache[key] { return r }
+        if fevga {
+            let out = try pathMoves(s).map { fromPath($0, s, fill: false) }
+            playableCache[key] = out
+            return out
+        }
         let (n, _, _, dir) = try side(s)
         let open = try openFor(s).map { $0 > 0 }
         let home = try allHome(s)
@@ -111,9 +163,13 @@ final class ProgramContext {
     func reach(_ attacker: String) throws -> [[Bool]] {
         let key = attacker == "me" ? "you" : attacker
         if let r = reachCache[key] { return r }
-        let (n, _, _, dir) = try side(attacker)
-        let src = n.map { $0 > 0 }
-        let open = try openFor(attacker).map { $0 > 0 }
+        var (n, _, _, dir) = try side(attacker)
+        var src = n.map { $0 > 0 }
+        var open = try openFor(attacker).map { $0 > 0 }
+        if fevga {   // work in the attacker's path order, map back to points at the end
+            src = toPath(src, attacker); open = toPath(open, attacker); dir = +1   // out[k] = m[k − d]
+            n = []
+        }
         func step(_ m: [Bool], _ d: Int) -> [Bool] {
             var out = [Bool](repeating: false, count: 24)
             for p in 0..<24 {
@@ -138,7 +194,7 @@ final class ProgramContext {
                     let ab = step(single[a], b), ba = step(single[b], a)
                     for p in 0..<24 { acc[p] = single[a][p] || single[b][p] || ab[p] || ba[p] }
                 }
-                res.append(acc)
+                res.append(fevga ? fromPath(acc, attacker, fill: false) : acc)
             }
         }
         reachCache[key] = res
@@ -185,6 +241,11 @@ final class ProgramContext {
         case "checkers": return .field(try side(s).n)
         case "held": return .field(try held(s))
         case "blot": return .field(try blot(s))
+        case "single" where fevga: return .field(try blot(s))
+        case "reach" where fevga:
+            let r = try reach(s)
+            return .field((0..<24).map { p in Float(r.reduce(0) { $0 + ($1[p] ? 1 : 0) }) })
+        case "locked" where fevga: return .scalar(try unlocked(s) ? 0 : 1)
         case "pinning": return .field(try side(s).pinning.map { $0 > 0 ? 1 : 0 })
         case "trapped": return .field(try side(s).trapped.map { $0 > 0 ? 1 : 0 })
         case "open": return .field(try openFor(s))
@@ -197,7 +258,16 @@ final class ProgramContext {
         case "point": return .field((1...24).map(Float.init))
         case "zone":
             var lo = 1, hi = 24
-            if let name = params["name"] {
+            if let name = params["name"], fevga {
+                switch name {
+                case "your_home": (lo, hi) = (1, 6)
+                case "opp_start_table": (lo, hi) = (7, 12)
+                case "opp_home": (lo, hi) = (13, 18)
+                case "your_start_table": (lo, hi) = (19, 24)
+                case "all": (lo, hi) = (1, 24)
+                default: throw ExplainerError.badProgram("unknown zone \(name)")
+                }
+            } else if let name = params["name"] {
                 switch name {
                 case "your_home": (lo, hi) = (1, 6)
                 case "your_outer": (lo, hi) = (7, 12)
@@ -222,6 +292,17 @@ final class ProgramContext {
                 for p in 0..<24 where p + k >= 0 && p + k < 24 { out[p] += f[p + k] }
             }
             return .field(out)
+        case "ahead" where fevga, "behind" where fevga:
+            let g = toPath(try F(0), s)
+            var out = [Float](repeating: 0, count: 24)
+            let total = g.reduce(0, +)
+            var cum: Float = 0
+            for k in 0..<24 {
+                let before = cum            // path positions < k (passed)
+                cum += g[k]
+                out[k] = op == "ahead" ? total - cum : before
+            }
+            return .field(fromPath(out, s, fill: 0))
         case "ahead", "behind":
             // ahead: points side still has to travel to (you: lower, opp: higher); behind: the rest
             let f = try F(0), dir = try side(s).dir
@@ -241,6 +322,37 @@ final class ProgramContext {
             let f = try F(0)
             return .scalar(Float((0..<24).last { f[$0] > 0 }.map { $0 + 1 } ?? 0))
         // scalars
+        case "pips" where fevga:
+            let n = toPath(try side(s).n, s)
+            return .scalar((0..<24).reduce(Float(0)) { $0 + n[$1] * Float(24 - $1) })
+        case "on_start" where fevga: return .scalar(toPath(try side(s).n, s)[0])
+        case "start_trapped" where fevga: return .scalar(0)
+        case "max_prime" where fevga:
+            let lo0 = Int(num(params["from"], 1)), hi0 = Int(num(params["to"], 24))
+            let lo = min(lo0, hi0), hi = max(lo0, hi0)
+            var h = try held(s)
+            for p in 0..<24 where !(p + 1 >= max(lo, 1) && p + 1 <= min(hi, 24)) { h[p] = 0 }
+            let hp = toPath(h, s)
+            var run: Float = 0, best: Float = 0
+            for j in 0..<24 { run = (run + 1) * hp[j]; best = max(best, run) }
+            return .scalar(best)
+        case "blocked_rolls" where fevga:
+            let can = try pathMoves(s).map { $0.contains(true) }
+            var blocked: Float = 0
+            for a in 0..<6 { for b in 0..<6 where !can[a] && !can[b] { blocked += 1 } }
+            return .scalar(blocked)
+        case "contact" where fevga:
+            for side_ in ["you", "opp"] {
+                let mine = toPath(try side(side_).n, side_).map { $0 > 0 }
+                let theirs = toPath(try side(Self.other(side_)).n, side_).map { $0 > 0 }
+                if let first = mine.firstIndex(of: true), let last = theirs.lastIndex(of: true), last > first {
+                    return .scalar(1)
+                }
+            }
+            return .scalar(0)
+        case "rear" where fevga:
+            let occ = toPath(try side(s).n, s).map { $0 > 0 }
+            return .scalar(Float((occ.firstIndex(of: true) ?? 24) + 1))
         case "pips":
             let (n, tr, _, dir) = try side(s)
             var t: Float = 0

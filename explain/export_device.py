@@ -28,10 +28,14 @@ import torch
 from explain.core import Engine, Pos, ROOT, DEFAULT_MODEL, board_from_state, out_path
 from explain.boardlang import Ctx, run_scalar, bank_programs
 from domain.constants import WHITE, BLACK
+from explain import variant as V
 
 RES_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Sources", "TavliEngine", "ExplainResources")
 FIX_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Tests", "TavliEngineTests", "ExplainFixtures")
-VOCAB_VERSION = "plakoto-house-v2"   # v2: round 2 (#336)
+VOCAB_VERSION = "fevga-v1" if V.FEVGA else "plakoto-house-v2"   # plakoto v2: round 2 (#336); fevga v1: #333
+# house Plakoto keeps the plain names; other variants get a suffix (ExplainerNet_fevga.bin, ...)
+SUFFIX = "_fevga" if V.FEVGA else ""
+I18N = os.path.join(ROOT, "explain", f"vocab_i18n{SUFFIX}.json")
 LANGS = ("en", "de", "nl", "el", "fa")
 
 
@@ -54,7 +58,7 @@ def stacks(b) -> list:
 
 def export_weights(eng: Engine):
     os.makedirs(RES_DIR, exist_ok=True)
-    path = os.path.join(RES_DIR, "ExplainerNet.bin")
+    path = os.path.join(RES_DIR, f"ExplainerNet{SUFFIX}.bin")
     with open(path, "wb") as f:
         f.write(b"TXN1")
         f.write(struct.pack("<I", len(eng.layers)))
@@ -86,14 +90,14 @@ def _inline_aliases(prog):
 
 def export_vocabulary():
     from explain.narrate import vocabulary
-    with open(os.path.join(ROOT, "explain", "vocab_i18n.json")) as f:
+    with open(I18N) as f:
         i18n = json.load(f)
     voc = vocabulary()
     concepts = []
     for u, h in sorted(voc.items()):
         tr = i18n.get(str(u))
         if tr is None:
-            raise SystemExit(f"missing translation for unit {u} in explain/vocab_i18n.json")
+            raise SystemExit(f"missing translation for unit {u} in {os.path.basename(I18N)}")
         missing = [l for l in LANGS for k in ("name", "summary", "plain", "example") if not tr.get(l, {}).get(k)]
         if missing:
             raise SystemExit(f"vocab_i18n.json: unit {u} lacks {missing[:4]}")
@@ -109,9 +113,9 @@ def export_vocabulary():
         })
     with open(os.path.join(DEFAULT_MODEL), "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
-    doc = {"version": VOCAB_VERSION, "variant": "plakoto", "model": "gold_v11", "model_sha256": sha,
-           "encoder": "unary_v3", "layer": 2, "generated_by": "explain/export_device.py", "concepts": concepts}
-    path = os.path.join(RES_DIR, "ExplainerVocabulary.json")
+    doc = {"version": VOCAB_VERSION, "variant": V.NAME, "model": V.MODEL_TAG, "model_sha256": sha,
+           "encoder": "fevga_v1" if V.FEVGA else "unary_v3", "layer": 2, "generated_by": "explain/export_device.py", "concepts": concepts}
+    path = os.path.join(RES_DIR, f"ExplainerVocabulary{SUFFIX}.json")
     with open(path, "w") as f:
         json.dump(doc, f, indent=1, ensure_ascii=False)
     return doc
@@ -121,6 +125,22 @@ def _program_suite(vocab):
     """Vocabulary programs + a slice of the bank that covers every op."""
     progs = [(c["id"], c["program"]) for c in vocab["concepts"]]
     bank = dict(bank_programs())
+    if V.FEVGA:
+        pick = [n for n, _ in bank_programs() if "@" not in n] + [
+            "you.held@opp_start_table", "opp.singles@your_home", "you.reach_open@pts10-12",
+            "opp.spares@your_start_table", "opp.checkers@opp_home", "you.held@pts22-24"]
+        extra = {f"zone_{k}": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "zone", "name": k}, {"op": "checkers", "side": "opp"}]}]}
+                 for k in ("your_home", "opp_start_table", "opp_home", "your_start_table")}
+        extra.update({
+            "ahead_behind": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "ahead", "side": "opp", "args": [{"op": "held", "side": "you"}]},
+                                                                        {"op": "behind", "side": "you", "args": [{"op": "checkers", "side": "opp"}]}]}]},
+            "prime_window": {"op": "add", "args": [{"op": "max_prime", "side": "opp", "from": 13, "to": 24}, {"op": "max_prime", "side": "you", "from": 1, "to": 12}]},
+            "reach_single": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "reach", "side": "opp"}, {"op": "single", "side": "you"}]}]},
+            "mobile_opp": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "mobile", "side": "opp"}, {"op": "point"}]}]},
+            "locked_start": {"op": "add", "args": [{"op": "mul", "args": [{"op": "locked", "side": "you"}, {"op": "on_start", "side": "you"}]},
+                                                  {"op": "locked", "side": "opp"}]},
+        })
+        return progs + [(n, bank[n]) for n in pick] + list(extra.items())
     pick = ["you.pips", "opp.pips", "you.on_start", "opp.on_start", "you.max_prime", "opp.max_prime", "you.rear", "opp.rear",
             "you.rolls_hitting_blots", "opp.rolls_hitting_blots", "you.last_start_checker", "you.stacks3plus",
             "you.spare_checkers", "you.blot_shots", "opp.blot_shots@your_home", "you.trapped@opp_home",
@@ -213,12 +233,13 @@ def fixtures(eng: Engine, vocab, n_positions: int = 160, n_decisions: int = 12):
             "vA": att["vA"], "vB": att["vB"], "attr": att["attr"].round(7).tolist(), "k70": att["k70"],
             "recovered": {str(k): v for k, v in att["recovered"].items()},
             "roll_groups": rb["groups"], "pins_by_point": {str(k): v for k, v in rb["pins_by_point"].items()},
+            "variant": V.NAME,
             "roll_values": [[r["vA"], r["vB"]] for r in rb["rows"]],
             "edit_best": ed["best"], "edit_top": ed["top"][:3], "segments": sg.get("segments", []),
             "concepts": concept_vals, "rollouts": rolls,
         })
     os.makedirs(FIX_DIR, exist_ok=True)
-    with open(os.path.join(FIX_DIR, "explain_fixtures.json"), "w") as f:
+    with open(os.path.join(FIX_DIR, f"explain_fixtures{SUFFIX}.json"), "w") as f:
         json.dump(fx, f, separators=(",", ":"))
     return fx
 

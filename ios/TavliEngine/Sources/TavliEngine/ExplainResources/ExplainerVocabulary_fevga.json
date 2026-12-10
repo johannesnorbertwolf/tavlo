@@ -1,0 +1,1496 @@
+{
+ "version": "fevga-v1",
+ "variant": "fevga",
+ "model": "fevga_gold_v4",
+ "model_sha256": "dd2a25196dc642653aaaab9e800592ad0ec25baa70307609a947cce8e599e357",
+ "encoder": "fevga_v1",
+ "layer": 2,
+ "generated_by": "explain/export_device.py",
+ "concepts": [
+  {
+   "id": "C6",
+   "unit": 6,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "min2",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 13,
+            "to": 24
+           }
+          ]
+         }
+        ]
+       },
+       3
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "reach",
+              "side": "opp"
+             },
+             {
+              "op": "zone",
+              "name": "opp_home"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "add",
+          "args": [
+           1,
+           {
+            "op": "sum",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "single",
+                "side": "opp"
+               },
+               {
+                "op": "zone",
+                "name": "opp_home"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "add",
+        "args": [
+         20,
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "reach",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.343,
+   "contrast_sign": 0.83,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Loose opp home, my reach low",
+    "de": "Lose Gegnerfelder im Heim, wenig Reichweite",
+    "nl": "Losse tegenstander thuis, weinig bereik",
+    "el": "Μονά αντιπάλου στο σπίτι, λίγες κινήσεις",
+    "fa": "مهره‌های تک حریف، دسترسی کم تو"
+   },
+   "summaries": {
+    "en": "The opponent has single checkers and landing room in its home quarter while you still have back checkers and few places to land yourself.",
+    "de": "Der Gegner hat in seinem Heimfeld-Viertel einzelne Steine und freien Platz, während du noch hintere Steine und selbst wenig Landemöglichkeiten hast.",
+    "nl": "De tegenstander heeft losse stenen en landingsruimte in zijn thuisvak, terwijl jij nog achterste stenen hebt en zelf weinig plekken om te landen.",
+    "el": "Ο αντίπαλος έχει μονά πούλια και χώρο προσγείωσης στο σπίτι του, ενώ εσύ έχεις ακόμα πίσω πούλια και λίγες θέσεις να παίξεις.",
+    "fa": "حریف در ناحیهٔ پایانی‌اش مهرهٔ تک و جای نشستن دارد، در حالی که تو هنوز مهرهٔ عقب داری و خودت جای کمی برای نشستن داری."
+   },
+   "plain_names": {
+    "en": "your back checkers risk getting stuck",
+    "de": "deine hinteren Steine können stecken bleiben",
+    "nl": "je achterste stenen kunnen vast komen te zitten",
+    "el": "τα πίσω πούλια σου κινδυνεύουν να κολλήσουν",
+    "fa": "مهره‌های عقب تو ممکن است گیر کنند"
+   },
+   "examples": {
+    "en": "The opponent has single checkers and free room in its home quarter, while your own checkers have few places to land.",
+    "de": "Der Gegner hat in seinem Heimviertel einzelne Steine und viel freien Platz, während deine Steine kaum Felder zum Landen haben.",
+    "nl": "De tegenstander heeft losse stenen en veel vrije ruimte in zijn thuisvak, terwijl je eigen stenen weinig punten hebben om op te landen.",
+    "el": "Ο αντίπαλος έχει μονά πούλια και άφθονο χώρο στο σπίτι του, ενώ τα δικά σου πούλια έχουν λίγες θέσεις να πατήσουν.",
+    "fa": "حریف در ناحیهٔ پایانی‌اش مهره‌های تک و جای خالی زیادی دارد، ولی مهره‌های تو خانهٔ کمی برای نشستن دارند."
+   }
+  },
+  {
+   "id": "C11",
+   "unit": 11,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "pips",
+        "side": "opp"
+       },
+       2
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           },
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "clip",
+              "lo": 0,
+              "hi": 18,
+              "args": [
+               {
+                "op": "sub",
+                "args": [
+                 {
+                  "op": "point"
+                 },
+                 6
+                ]
+               }
+              ]
+             },
+             {
+              "op": "clip",
+              "lo": 0,
+              "hi": 18,
+              "args": [
+               {
+                "op": "sub",
+                "args": [
+                 {
+                  "op": "point"
+                 },
+                 6
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       8
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.709,
+   "contrast_sign": 0.866,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Rear weight squared vs opp pips",
+    "de": "Rückstandsgewicht quadriert gegen Gegner-Augen",
+    "nl": "Gekwadrateerd achterstandsgewicht tegen ogen",
+    "el": "Τετραγωνικό βάρος πίσω πουλιών έναντι αντιπάλου",
+    "fa": "وزن مجذور مهره‌های عقب در برابر حریف"
+   },
+   "summaries": {
+    "en": "The opponent's remaining race distance, minus a squared penalty for each of your checkers outside home, so your farthest-back checkers cost the most.",
+    "de": "Die restliche Laufstrecke des Gegners minus eine quadratische Strafe für jeden deiner Steine außerhalb deines Heimfelds, sodass deine hintersten Steine am meisten kosten.",
+    "nl": "De resterende loopafstand van de tegenstander, min een gekwadrateerde straf voor elke steen van jou buiten je thuisvak, zodat je achterste stenen het zwaarst wegen.",
+    "el": "Η απόσταση που μένει στον αντίπαλο, μείον μια τετραγωνική ποινή για κάθε πούλι σου έξω από το σπίτι σου, ώστε τα πιο πίσω πούλια να κοστίζουν περισσότερο.",
+    "fa": "فاصلهٔ باقی‌ماندهٔ حریف تا پایان، منهای جریمه‌ای با توان دو برای هر مهرهٔ تو بیرون از ناحیهٔ پایانی، تا مهره‌های دورتر بیشترین هزینه را داشته باشند."
+   },
+   "plain_names": {
+    "en": "checkers far from home slow you down",
+    "de": "Steine weit hinten bremsen dich aus",
+    "nl": "stenen ver van huis vertragen je",
+    "el": "τα μακρινά πούλια σε καθυστερούν",
+    "fa": "مهره‌های دور از خانه تو را کند می‌کنند"
+   },
+   "examples": {
+    "en": "Several of your checkers are still far from home, and the farthest ones cost the most, so the opponent pulls ahead in the race.",
+    "de": "Mehrere deiner Steine sind noch weit von zu Hause entfernt, und die hintersten kosten am meisten, sodass der Gegner im Rennen davonzieht.",
+    "nl": "Meerdere van je stenen zijn nog ver van huis, en de achterste kosten het meest, dus de tegenstander loopt uit in de race.",
+    "el": "Αρκετά πούλια σου είναι ακόμα μακριά από το σπίτι, και τα πιο πίσω κοστίζουν περισσότερο, οπότε ο αντίπαλος προηγείται στην κούρσα.",
+    "fa": "چند مهرهٔ تو هنوز از ناحیهٔ پایانی دورند و دورترین‌ها بیشترین ضرر را دارند، پس حریف در مسابقه جلو می‌افتد."
+   }
+  },
+  {
+   "id": "C13",
+   "unit": 13,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "opp"
+         },
+         {
+          "op": "zone",
+          "from": 17,
+          "to": 23
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "checkers",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 17,
+              "to": 21
+             }
+            ]
+           }
+          ]
+         },
+         2
+        ]
+       },
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "held",
+            "side": "you"
+           }
+          ]
+         },
+         2
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.379,
+   "contrast_sign": 0.815,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opp wall, my mid-rear empty",
+    "de": "Gegnerwand, meine hintere Mitte leer",
+    "nl": "Muur van de tegenstander, mijn middenachter leeg",
+    "el": "Τείχος αντιπάλου, άδεια η δική μου μέση",
+    "fa": "دیوار حریف، میانهٔ عقب خالی من"
+   },
+   "summaries": {
+    "en": "Points the opponent holds on your 17-23, minus half your checkers on 17-21 and half your held points, so it rewards having your checkers either still at the start or already home.",
+    "de": "Vom Gegner gehaltene Felder auf deinen Feldern 17-23, minus die Hälfte deiner Steine auf 17-21 und die Hälfte deiner gehaltenen Felder; belohnt, wenn deine Steine entweder noch im Start oder schon zu Hause sind.",
+    "nl": "Punten die de tegenstander bezet op jouw 17-23, min de helft van je stenen op 17-21 en de helft van je bezette punten; het beloont stenen die nog op de start staan of al thuis zijn.",
+    "el": "Οι θέσεις που κρατά ο αντίπαλος στις 17-23 σου, μείον τα μισά πούλια σου στις 17-21 και τις μισές δικές σου κρατημένες θέσεις· ευνοεί να είναι τα πούλια σου είτε ακόμα στην αφετηρία είτε ήδη σπίτι.",
+    "fa": "خانه‌هایی که حریف روی ۱۷ تا ۲۳ تو نگه داشته، منهای نصف مهره‌هایت روی ۱۷ تا ۲۱ و نصف خانه‌های نگه‌داشته‌ات؛ وضعی را پاداش می‌دهد که مهره‌هایت یا هنوز در شروع‌اند یا به خانه رسیده‌اند."
+   },
+   "plain_names": {
+    "en": "waiting behind the opponent's wall",
+    "de": "du wartest hinter der Mauer des Gegners",
+    "nl": "je wacht achter de muur van de tegenstander",
+    "el": "περιμένεις πίσω από το τείχος του αντιπάλου",
+    "fa": "پشت دیوار حریف منتظری"
+   },
+   "examples": {
+    "en": "The opponent holds points in a row in front of your start, while your rear checkers wait for a gap and your other checkers are already running home.",
+    "de": "Der Gegner hält Felder in einer Reihe vor deinem Start, während deine hinteren Steine auf eine Lücke warten und die anderen schon heimlaufen.",
+    "nl": "De tegenstander bezet punten op een rij vóór je start, terwijl je achterste stenen op een opening wachten en je andere stenen al naar huis lopen.",
+    "el": "Ο αντίπαλος κρατά θέσεις στη σειρά μπροστά από την αφετηρία σου, ενώ τα πίσω πούλια σου περιμένουν ένα κενό και τα υπόλοιπα τρέχουν ήδη προς το σπίτι.",
+    "fa": "حریف چند خانهٔ پشت‌سرهم جلوی شروع تو نگه داشته؛ مهره‌های عقب تو منتظر یک شکاف‌اند و بقیه در راه خانه‌اند."
+   }
+  },
+  {
+   "id": "C23",
+   "unit": 23,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_start_table"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "pips",
+        "side": "opp"
+       },
+       20
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.791,
+   "contrast_sign": 0.87,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opponent far advanced, me bridging",
+    "de": "Gegner weit voraus, ich als Brücke",
+    "nl": "Tegenstander ver voor, ik overbrug",
+    "el": "Αντίπαλος πολύ μπροστά, εγώ στη γέφυρα",
+    "fa": "حریف بسیار جلوتر، پل من"
+   },
+   "summaries": {
+    "en": "The opponent is far ahead in the race, and you hold spare checkers on 7-12, the quarter where it started.",
+    "de": "Der Gegner liegt im Rennen weit vorn, und du hältst überzählige Steine auf 7-12, dem Viertel, in dem er gestartet ist.",
+    "nl": "De tegenstander ligt ver voor in de race, en jij houdt reservestenen op 7-12, het kwart waar hij begon.",
+    "el": "Ο αντίπαλος προηγείται πολύ στην κούρσα και εσύ κρατάς πούλια στις 7-12, το τέταρτο απ' όπου ξεκίνησε.",
+    "fa": "حریف در مسابقه خیلی جلوتر است و تو مهره‌های اضافه روی ۷ تا ۱۲ داری، یعنی ناحیه‌ای که حریف از آن شروع کرده."
+   },
+   "plain_names": {
+    "en": "opponent far ahead, your checkers at its start",
+    "de": "Gegner weit voraus, du hältst sein Startviertel",
+    "nl": "tegenstander ver voor, jij zit op zijn start",
+    "el": "ο αντίπαλος προηγείται, εσύ κρατάς την αφετηρία του",
+    "fa": "حریف خیلی جلوتر است، تو ناحیهٔ شروعش هستی"
+   },
+   "examples": {
+    "en": "The opponent has run far ahead, and you have checkers on the quarter where it started, so this is turning into a race.",
+    "de": "Der Gegner ist weit vorausgelaufen, und du hast Steine in dem Viertel, in dem er gestartet ist, sodass es zum Rennen wird.",
+    "nl": "De tegenstander is ver doorgelopen en jij hebt stenen in het kwart waar hij begon, dus het wordt een race.",
+    "el": "Ο αντίπαλος έχει τρέξει πολύ μπροστά και εσύ έχεις πούλια εκεί που ξεκίνησε, οπότε το παιχνίδι γίνεται κούρσα.",
+    "fa": "حریف خیلی جلو رفته و تو مهره‌هایی در ناحیه‌ای داری که او از آنجا شروع کرده، پس بازی به مسابقه تبدیل می‌شود."
+   }
+  },
+  {
+   "id": "C35",
+   "unit": 35,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "count",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "opp"
+         },
+         {
+          "op": "zone",
+          "name": "your_home"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "reach",
+          "side": "opp"
+         }
+        ]
+       },
+       100
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.889,
+   "contrast_sign": 0.948,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opp holds my home, I reach little",
+    "de": "Gegner hält mein Heim, wenig Reichweite",
+    "nl": "Tegenstander in mijn thuisvak, ik bereik weinig",
+    "el": "Αντίπαλος στο σπίτι μου, λίγες κινήσεις",
+    "fa": "حریف در خانهٔ من، دسترسی کم"
+   },
+   "summaries": {
+    "en": "The opponent holds points in your home quarter and has many open places to land, so it is already past your blockade.",
+    "de": "Der Gegner hält Felder in deinem Heimviertel und hat viele freie Landefelder, ist also schon an deiner Sperre vorbei.",
+    "nl": "De tegenstander bezet punten in jouw thuisvak en heeft veel open landingsplekken, dus hij is al voorbij je blokkade.",
+    "el": "Ο αντίπαλος κρατά θέσεις στο σπίτι σου και έχει πολλές ελεύθερες θέσεις να παίξει, άρα έχει ήδη περάσει το μπλοκάρισμά σου.",
+    "fa": "حریف در ناحیهٔ پایانی تو خانه‌هایی را نگه داشته و جاهای خالی زیادی برای نشستن دارد، یعنی از سد تو گذشته است."
+   },
+   "plain_names": {
+    "en": "opponent has settled in your home",
+    "de": "der Gegner hat sich in deinem Heim festgesetzt",
+    "nl": "de tegenstander zit in jouw thuisvak",
+    "el": "ο αντίπαλος έχει εγκατασταθεί στο σπίτι σου",
+    "fa": "حریف در ناحیهٔ پایانی تو جا خوش کرده"
+   },
+   "examples": {
+    "en": "The opponent holds points in your home quarter and has plenty of room to move, so nothing stops it advancing.",
+    "de": "Der Gegner hält Felder in deinem Heimviertel und hat viel Platz zum Ziehen, sodass ihn nichts am Vorankommen hindert.",
+    "nl": "De tegenstander bezet punten in je thuisvak en heeft veel ruimte om te zetten, dus niets houdt hem tegen.",
+    "el": "Ο αντίπαλος κρατά θέσεις στο σπίτι σου και έχει άφθονο χώρο να κινηθεί, οπότε τίποτα δεν τον εμποδίζει να προχωρήσει.",
+    "fa": "حریف در ناحیهٔ پایانی تو خانه‌هایی دارد و جای زیادی برای حرکت، پس چیزی جلوی پیشروی‌اش را نمی‌گیرد."
+   }
+  },
+  {
+   "id": "C46",
+   "unit": 46,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "held",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 13,
+              "to": 23
+             }
+            ]
+           }
+          ]
+         },
+         2
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "max_prime",
+          "side": "you",
+          "from": 13,
+          "to": 23
+         },
+         2
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         }
+        ]
+       },
+       2
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.716,
+   "contrast_sign": 0.98,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Forward chain in opp half",
+    "de": "Vorgeschobene Kette in der Gegnerhälfte",
+    "nl": "Keten vooruit in tegenstanders helft",
+    "el": "Προωθημένη αλυσίδα στο μισό του αντιπάλου",
+    "fa": "زنجیرهٔ پیشرو در نیمهٔ حریف"
+   },
+   "summaries": {
+    "en": "Counts your held points and your points in a row across 13-23, the opponent's half, minus your spare checkers.",
+    "de": "Zählt deine gehaltenen Felder und deine Felder in einer Reihe auf 13-23, der Gegnerhälfte, abzüglich deiner überzähligen Steine.",
+    "nl": "Telt je bezette punten en je punten op een rij over 13-23, de helft van de tegenstander, min je reservestenen.",
+    "el": "Μετράει τις θέσεις που κρατάς και τις θέσεις σου στη σειρά στις 13-23, το μισό του αντιπάλου, μείον τα περισσευούμενα πούλια σου.",
+    "fa": "خانه‌های نگه‌داشته‌شده و خانه‌های پشت‌سرهم تو را روی ۱۳ تا ۲۳، یعنی نیمهٔ حریف، می‌شمارد، منهای مهره‌های اضافه‌ات."
+   },
+   "plain_names": {
+    "en": "your points in a row in its half",
+    "de": "deine Felder in einer Reihe in seiner Hälfte",
+    "nl": "jouw punten op een rij in zijn helft",
+    "el": "οι θέσεις σου στη σειρά στο μισό του",
+    "fa": "خانه‌های پشت‌سرهم تو در نیمهٔ حریف"
+   },
+   "examples": {
+    "en": "You hold several points in a row across the opponent's half, so its back checkers struggle to get past.",
+    "de": "Du hältst mehrere Felder in einer Reihe quer durch die Hälfte des Gegners, sodass seine hinteren Steine schwer vorbeikommen.",
+    "nl": "Je bezet meerdere punten op een rij in de helft van de tegenstander, dus zijn achterste stenen komen er moeilijk langs.",
+    "el": "Κρατάς πολλές θέσεις στη σειρά στο μισό του αντιπάλου, οπότε τα πίσω πούλια του δυσκολεύονται να περάσουν.",
+    "fa": "تو چند خانهٔ پشت‌سرهم در نیمهٔ حریف نگه داشته‌ای، پس مهره‌های عقب او به‌سختی رد می‌شوند."
+   }
+  },
+  {
+   "id": "C51",
+   "unit": 51,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "your_start_table"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "reach",
+            "side": "opp"
+           },
+           {
+            "op": "zone",
+            "name": "your_start_table"
+           }
+          ]
+         }
+        ]
+       },
+       10
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.719,
+   "contrast_sign": 0.925,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opponent shut out of my start table",
+    "de": "Gegner aus meinem Startviertel ausgesperrt",
+    "nl": "Tegenstander buitengesloten uit mijn startvak",
+    "el": "Ο αντίπαλος αποκλεισμένος από την αφετηρία μου",
+    "fa": "حریف از ناحیهٔ شروع من بیرون مانده"
+   },
+   "summaries": {
+    "en": "Few of the opponent's rolls can land in your start quarter, because your checkers hold points there.",
+    "de": "Nur wenige Würfe des Gegners können in deinem Startviertel landen, weil deine Steine dort Felder halten.",
+    "nl": "Weinig worpen van de tegenstander kunnen landen in je startvak, omdat je stenen daar punten bezet houden.",
+    "el": "Λίγες ζαριές του αντιπάλου μπορούν να πατήσουν στην αφετηρία σου, γιατί τα πούλια σου κρατούν εκεί θέσεις.",
+    "fa": "تعداد کمی از تاس‌های حریف می‌تواند در ناحیهٔ شروع تو بنشیند، چون مهره‌هایت آنجا خانه نگه داشته‌اند."
+   },
+   "plain_names": {
+    "en": "opponent can't land on your start points",
+    "de": "der Gegner kann nicht auf deinen Startfeldern landen",
+    "nl": "de tegenstander kan niet op je startpunten landen",
+    "el": "ο αντίπαλος δεν πατάει στις θέσεις της αφετηρίας σου",
+    "fa": "حریف نمی‌تواند روی خانه‌های شروع تو بنشیند"
+   },
+   "examples": {
+    "en": "You hold points in your start quarter, and few of the opponent's rolls can land there, so your back checkers can wait safely.",
+    "de": "Du hältst Felder in deinem Startviertel, und nur wenige Würfe des Gegners können dort landen, sodass deine hinteren Steine sicher warten können.",
+    "nl": "Je bezet punten in je startvak en weinig worpen van de tegenstander kunnen daar landen, dus je achterste stenen kunnen veilig wachten.",
+    "el": "Κρατάς θέσεις στην αφετηρία σου και λίγες ζαριές του αντιπάλου μπορούν να πατήσουν εκεί, οπότε τα πίσω πούλια σου περιμένουν με ασφάλεια.",
+    "fa": "تو در ناحیهٔ شروعت خانه‌هایی نگه داشته‌ای و کمتر تاسی از حریف آنجا می‌نشیند، پس مهره‌های عقب تو با خیال راحت منتظر می‌مانند."
+   }
+  },
+  {
+   "id": "C55",
+   "unit": 55,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "min2",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "name": "your_start_table"
+           }
+          ]
+         }
+        ]
+       },
+       4
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "reach",
+            "side": "opp"
+           },
+           {
+            "op": "zone",
+            "name": "opp_home"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "add",
+        "args": [
+         1,
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "reach",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.516,
+   "contrast_sign": 0.875,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Capped start crowd times freedom ratio",
+    "de": "Begrenzter Startstau mal Freiheitsverhältnis",
+    "nl": "Beperkte startdrukte maal vrijheidsverhouding",
+    "el": "Μποτιλιάρισμα αφετηρίας επί λόγο ελευθερίας",
+    "fa": "ازدحام محدود شروع ضرب‌در نسبت آزادی"
+   },
+   "summaries": {
+    "en": "The number of your checkers still crowded in your start quarter (counted up to 4), multiplied by how much room the opponent has in its home compared with you.",
+    "de": "Die Zahl deiner noch im Startviertel gedrängten Steine (bis höchstens 4), multipliziert damit, wie viel Platz der Gegner in seinem Heim im Vergleich zu dir hat.",
+    "nl": "Het aantal stenen dat nog in je startvak staat (tot maximaal 4), vermenigvuldigd met hoeveel ruimte de tegenstander thuis heeft ten opzichte van jou.",
+    "el": "Ο αριθμός των πουλιών σου που είναι ακόμα στοιβαγμένα στην αφετηρία (μέχρι 4), πολλαπλασιασμένος με το πόσο χώρο έχει ο αντίπαλος στο σπίτι του σε σχέση με σένα.",
+    "fa": "تعداد مهره‌های تو که هنوز در ناحیهٔ شروع جمع‌اند (حداکثر تا ۴)، ضرب‌در این‌که حریف در ناحیهٔ پایانی‌اش نسبت به تو چقدر جا دارد."
+   },
+   "plain_names": {
+    "en": "too many checkers still at your start",
+    "de": "zu viele Steine stehen noch im Start",
+    "nl": "te veel stenen staan nog op je start",
+    "el": "πολλά πούλια σου μένουν ακόμα στην αφετηρία",
+    "fa": "مهره‌های زیادی هنوز در شروع مانده‌اند"
+   },
+   "examples": {
+    "en": "Several of your checkers are still crowded in your start quarter, while the opponent has room in its home and you have few places to land.",
+    "de": "Mehrere deiner Steine drängen sich noch in deinem Startviertel, während der Gegner in seinem Heim Platz hat und du kaum Felder zum Landen hast.",
+    "nl": "Meerdere stenen staan nog dicht op elkaar in je startvak, terwijl de tegenstander thuis ruimte heeft en jij weinig plekken om te landen.",
+    "el": "Αρκετά πούλια σου είναι ακόμα στοιβαγμένα στην αφετηρία, ενώ ο αντίπαλος έχει χώρο στο σπίτι του και εσύ λίγες θέσεις να παίξεις.",
+    "fa": "چند مهرهٔ تو هنوز در ناحیهٔ شروع شلوغ شده‌اند، در حالی که حریف در ناحیهٔ پایانی‌اش جا دارد و تو جای کمی برای نشستن داری."
+   }
+  },
+  {
+   "id": "C59",
+   "unit": 59,
+   "program": {
+    "op": "sum",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "reach",
+          "side": "you"
+         },
+         {
+          "op": "open",
+          "side": "you"
+         }
+        ]
+       },
+       {
+        "op": "zone",
+        "name": "opp_home"
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.803,
+   "contrast_sign": 0.952,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Landing reach into opp home",
+    "de": "Landereichweite ins Gegnerheim",
+    "nl": "Landingsbereik in het thuisvak van de tegenstander",
+    "el": "Δυνατότητα προσγείωσης στο σπίτι του αντιπάλου",
+    "fa": "دسترسی نشستن در ناحیهٔ پایانی حریف"
+   },
+   "summaries": {
+    "en": "How many of your rolls can land on open points in the opponent's home quarter (13-18).",
+    "de": "Wie viele deiner Würfe auf freien Feldern im Heimviertel des Gegners (13-18) landen können.",
+    "nl": "Hoeveel van je worpen kunnen landen op open punten in het thuisvak van de tegenstander (13-18).",
+    "el": "Πόσες από τις ζαριές σου μπορούν να πατήσουν σε ελεύθερες θέσεις στο σπίτι του αντιπάλου (13-18).",
+    "fa": "تعداد تاس‌هایی از تو که می‌توانند روی خانه‌های خالی ناحیهٔ پایانی حریف (۱۳ تا ۱۸) بنشینند."
+   },
+   "plain_names": {
+    "en": "you can land in the opponent's home",
+    "de": "du kannst im Heim des Gegners landen",
+    "nl": "je kunt landen in het thuisvak van de tegenstander",
+    "el": "μπορείς να πατήσεις στο σπίτι του αντιπάλου",
+    "fa": "می‌توانی در ناحیهٔ پایانی حریف بنشینی"
+   },
+   "examples": {
+    "en": "Many of your rolls can land on open points in the opponent's home quarter, so your checkers can get past and keep moving.",
+    "de": "Viele deiner Würfe können auf freien Feldern im Heimviertel des Gegners landen, sodass deine Steine vorbeikommen und weiterziehen können.",
+    "nl": "Veel van je worpen kunnen landen op open punten in het thuisvak van de tegenstander, dus je stenen komen erdoor en blijven bewegen.",
+    "el": "Πολλές ζαριές σου μπορούν να πατήσουν σε ελεύθερες θέσεις στο σπίτι του αντιπάλου, οπότε τα πούλια σου περνούν και συνεχίζουν.",
+    "fa": "بسیاری از تاس‌های تو می‌توانند روی خانه‌های خالی ناحیهٔ پایانی حریف بنشینند، پس مهره‌هایت رد می‌شوند و به راه ادامه می‌دهند."
+   }
+  },
+  {
+   "id": "C60",
+   "unit": 60,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "pips",
+          "side": "opp"
+         },
+         {
+          "op": "pips",
+          "side": "you"
+         }
+        ]
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "reach",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 1,
+            "to": 6
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "reach",
+          "side": "opp"
+         }
+        ]
+       },
+       2
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.67,
+   "contrast_sign": 0.905,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Pip lead with opponent shut out",
+    "de": "Vorsprung mit ausgesperrtem Gegner",
+    "nl": "Voorsprong met buitengesloten tegenstander",
+    "el": "Προβάδισμα με αποκλεισμένο αντίπαλο",
+    "fa": "پیشی در مسابقه با حریف محصور"
+   },
+   "summaries": {
+    "en": "Your lead in the race, plus your freedom to land on your low home points, minus the opponent's freedom to land.",
+    "de": "Dein Vorsprung im Rennen plus deine Freiheit, auf deinen unteren Heimfeldern zu landen, minus die Landefreiheit des Gegners.",
+    "nl": "Je voorsprong in de race, plus je vrijheid om op je lage thuispunten te landen, min de landingsvrijheid van de tegenstander.",
+    "el": "Το προβάδισμά σου στην κούρσα, συν την ελευθερία σου να πατάς στις χαμηλές θέσεις του σπιτιού σου, μείον την ελευθερία του αντιπάλου.",
+    "fa": "پیشی تو در مسابقه، به‌علاوهٔ آزادی تو برای نشستن روی خانه‌های پایین ناحیهٔ پایانی‌ات، منهای آزادی حریف برای نشستن."
+   },
+   "plain_names": {
+    "en": "ahead in the race, opponent hemmed in",
+    "de": "vorn im Rennen, Gegner eingeengt",
+    "nl": "voor in de race, tegenstander ingesloten",
+    "el": "μπροστά στην κούρσα, ο αντίπαλος στριμωγμένος",
+    "fa": "جلوتر در مسابقه، حریف در تنگنا"
+   },
+   "examples": {
+    "en": "You are well ahead in the race, your checkers can land freely in your home, and the opponent has very few places to go.",
+    "de": "Du liegst im Rennen deutlich vorn, deine Steine können in deinem Heim frei landen, und der Gegner hat kaum Felder zum Ziehen.",
+    "nl": "Je ligt ver voor in de race, je stenen kunnen vrij landen in je thuisvak en de tegenstander heeft heel weinig plekken om heen te gaan.",
+    "el": "Προηγείσαι καθαρά στην κούρσα, τα πούλια σου πατάνε ελεύθερα στο σπίτι σου και ο αντίπαλος έχει ελάχιστες θέσεις να παίξει.",
+    "fa": "تو در مسابقه خیلی جلوتری، مهره‌هایت آزادانه در ناحیهٔ پایانی می‌نشینند و حریف جای بسیار کمی برای رفتن دارد."
+   }
+  },
+  {
+   "id": "C74",
+   "unit": 74,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "max_prime",
+        "side": "you"
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "held",
+            "side": "opp"
+           },
+           {
+            "op": "zone",
+            "from": 13,
+            "to": 15
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "from": 13,
+          "to": 18
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.479,
+   "contrast_sign": 0.895,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Few contacts, prime kept",
+    "de": "Wenig Kontakt, Mauer gehalten",
+    "nl": "Weinig contact, muur behouden",
+    "el": "Λίγη επαφή, το τείχος κρατιέται",
+    "fa": "تماس کم، دیوار حفظ‌شده"
+   },
+   "summaries": {
+    "en": "Your longest run of points in a row, minus your checkers still in the opponent's home quarter (13-18).",
+    "de": "Deine längste Reihe zusammenhängender Felder, abzüglich deiner Steine, die noch im Heimviertel des Gegners (13-18) stehen.",
+    "nl": "Je langste rij punten achter elkaar, min je stenen die nog in het thuisvak van de tegenstander (13-18) staan.",
+    "el": "Η μακρύτερη σειρά θέσεών σου στη σειρά, μείον τα πούλια σου που είναι ακόμα στο σπίτι του αντιπάλου (13-18).",
+    "fa": "طولانی‌ترین ردیف خانه‌های پشت‌سرهم تو، منهای مهره‌هایت که هنوز در ناحیهٔ پایانی حریف (۱۳ تا ۱۸) هستند."
+   },
+   "plain_names": {
+    "en": "your wall holds, little contact left",
+    "de": "deine Mauer hält, kaum Kontakt übrig",
+    "nl": "je muur houdt stand, weinig contact over",
+    "el": "το τείχος σου κρατά, λίγη επαφή απέμεινε",
+    "fa": "دیوار تو پابرجاست، تماس کمی مانده"
+   },
+   "examples": {
+    "en": "You hold a long row of points and have few checkers left in the opponent's home quarter, so the opponent has to come round you.",
+    "de": "Du hältst eine lange Reihe von Feldern und hast kaum noch Steine im Heimviertel des Gegners, sodass der Gegner um dich herum muss.",
+    "nl": "Je bezet een lange rij punten en hebt nog maar weinig stenen in het thuisvak van de tegenstander, dus hij moet om je heen.",
+    "el": "Κρατάς μια μεγάλη σειρά θέσεων και έχεις λίγα πούλια στο σπίτι του αντιπάλου, οπότε εκείνος πρέπει να σε παρακάμψει.",
+    "fa": "تو ردیف بلندی از خانه‌ها را نگه داشته‌ای و مهرهٔ کمی در ناحیهٔ پایانی حریف داری، پس حریف باید دورت بگردد."
+   }
+  },
+  {
+   "id": "C88",
+   "unit": 88,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "opp"
+         },
+         {
+          "op": "zone",
+          "name": "opp_start_table"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mobile",
+          "side": "opp"
+         }
+        ]
+       },
+       4
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.601,
+   "contrast_sign": 0.86,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Cramping opponent mobility",
+    "de": "Einengung der Gegnerbeweglichkeit",
+    "nl": "Beperking van de beweeglijkheid van de tegenstander",
+    "el": "Περιορισμός της κινητικότητας του αντιπάλου",
+    "fa": "محدود کردن حرکت حریف"
+   },
+   "summaries": {
+    "en": "The opponent has many checkers stacked in its start quarter, and your move leaves it fewer dice it can play.",
+    "de": "Der Gegner hat viele Steine in seinem Startviertel gestapelt, und dein Zug lässt ihm weniger spielbare Würfel.",
+    "nl": "De tegenstander heeft veel stenen gestapeld in zijn startvak, en jouw zet laat hem minder dobbelstenen over die hij kan spelen.",
+    "el": "Ο αντίπαλος έχει πολλά πούλια στοιβαγμένα στην αφετηρία του και η κίνησή σου του αφήνει λιγότερα ζάρια που μπορεί να παίξει.",
+    "fa": "حریف مهره‌های زیادی در ناحیهٔ شروعش روی هم انباشته و حرکت تو تعداد تاس‌های قابل‌بازی او را کمتر می‌کند."
+   },
+   "plain_names": {
+    "en": "the opponent's moves are squeezed",
+    "de": "die Züge des Gegners werden knapp",
+    "nl": "de zetten van de tegenstander raken beperkt",
+    "el": "ο αντίπαλος στριμώχνεται και δεν έχει κινήσεις",
+    "fa": "حرکت‌های حریف تنگ می‌شود"
+   },
+   "examples": {
+    "en": "The opponent has many checkers stacked at its start and few dice it can play, so it may have to break up its stack awkwardly.",
+    "de": "Der Gegner hat viele Steine in seinem Start gestapelt und kaum spielbare Würfel, sodass er seinen Stapel vielleicht ungünstig auflösen muss.",
+    "nl": "De tegenstander heeft veel stenen gestapeld op zijn start en weinig speelbare dobbelstenen, dus hij moet zijn stapel misschien onhandig breken.",
+    "el": "Ο αντίπαλος έχει πολλά πούλια στοιβαγμένα στην αφετηρία και λίγα ζάρια να παίξει, οπότε ίσως αναγκαστεί να χαλάσει άτσαλα τη στοίβα του.",
+    "fa": "حریف مهره‌های زیادی در شروعش انباشته و تاس قابل‌بازی کمی دارد، پس شاید مجبور شود دسته‌اش را ناجور بشکند."
+   }
+  },
+  {
+   "id": "C92",
+   "unit": 92,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "pips",
+          "side": "you"
+         },
+         10
+        ]
+       },
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "reach",
+                "side": "opp"
+               },
+               {
+                "op": "open",
+                "side": "opp"
+               }
+              ]
+             },
+             {
+              "op": "zone",
+              "name": "opp_start_table"
+             }
+            ]
+           }
+          ]
+         },
+         25
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_start_table"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.8,
+   "contrast_sign": 0.805,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opp start-table reach, my checkers out",
+    "de": "Startviertel des Gegners offen, meine Steine fern",
+    "nl": "Bereik tegenstander in startvak, mijn stenen weg",
+    "el": "Ελευθερία αντιπάλου στην αφετηρία, χωρίς πούλια μου",
+    "fa": "دسترسی حریف در شروعش، مهره‌های من نیستند"
+   },
+   "summaries": {
+    "en": "How freely the opponent can land on open points in its own start quarter, minus your checkers already on 7-12.",
+    "de": "Wie frei der Gegner auf freien Feldern seines eigenen Startviertels landen kann, abzüglich deiner Steine, die schon auf 7-12 stehen.",
+    "nl": "Hoe vrij de tegenstander kan landen op open punten in zijn eigen startvak, min je stenen die al op 7-12 staan.",
+    "el": "Πόσο ελεύθερα μπορεί ο αντίπαλος να πατήσει σε ελεύθερες θέσεις της δικής του αφετηρίας, μείον τα πούλια σου που είναι ήδη στις 7-12.",
+    "fa": "این‌که حریف چقدر آزادانه می‌تواند روی خانه‌های خالی ناحیهٔ شروع خودش بنشیند، منهای مهره‌های تو که هم‌اکنون روی ۷ تا ۱۲ هستند."
+   },
+   "plain_names": {
+    "en": "the opponent can still leave its start freely",
+    "de": "der Gegner kommt noch frei aus seinem Start",
+    "nl": "de tegenstander komt nog vrij van zijn start",
+    "el": "ο αντίπαλος βγαίνει ακόμα ελεύθερα από την αφετηρία",
+    "fa": "حریف هنوز آزادانه از شروعش بیرون می‌آید"
+   },
+   "examples": {
+    "en": "The opponent can still move out of its start quarter easily, because you have not yet put checkers in front of it.",
+    "de": "Der Gegner kann sein Startviertel noch leicht verlassen, weil du noch keine Steine vor ihn gestellt hast.",
+    "nl": "De tegenstander kan zijn startvak nog gemakkelijk verlaten, omdat je nog geen stenen voor hem hebt gezet.",
+    "el": "Ο αντίπαλος μπορεί ακόμα να βγει εύκολα από την αφετηρία του, γιατί δεν έχεις βάλει ακόμα πούλια μπροστά του.",
+    "fa": "حریف هنوز به‌راحتی از ناحیهٔ شروعش خارج می‌شود، چون هنوز مهره‌ای جلوی او نگذاشته‌ای."
+   }
+  },
+  {
+   "id": "C97",
+   "unit": 97,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "pips",
+          "side": "opp"
+         },
+         {
+          "op": "pips",
+          "side": "you"
+         }
+        ]
+       },
+       10
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_start_table"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.83,
+   "contrast_sign": 0.865,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Race lead plus start-table presence",
+    "de": "Rennvorsprung plus Präsenz im Startviertel",
+    "nl": "Raceovertuig plus aanwezigheid op zijn startvak",
+    "el": "Προβάδισμα στην κούρσα και παρουσία στην αφετηρία",
+    "fa": "پیشی در مسابقه، حضور در شروع حریف"
+   },
+   "summaries": {
+    "en": "Your lead in the race, together with your checkers established on the opponent's start quarter (7-12).",
+    "de": "Dein Vorsprung im Rennen zusammen mit deinen Steinen, die sich im Startviertel des Gegners (7-12) festgesetzt haben.",
+    "nl": "Je voorsprong in de race, samen met je stenen die zich hebben gevestigd in het startvak van de tegenstander (7-12).",
+    "el": "Το προβάδισμά σου στην κούρσα, μαζί με τα πούλια σου που έχουν εδραιωθεί στην αφετηρία του αντιπάλου (7-12).",
+    "fa": "پیشی تو در مسابقه، همراه با مهره‌های تو که در ناحیهٔ شروع حریف (۷ تا ۱۲) جا افتاده‌اند."
+   },
+   "plain_names": {
+    "en": "ahead in the race, posts at its start",
+    "de": "vorn im Rennen, Posten in seinem Start",
+    "nl": "voor in de race, posten op zijn start",
+    "el": "μπροστά στην κούρσα, φυλάκια στην αφετηρία του",
+    "fa": "جلوتر در مسابقه، پایگاه در شروع حریف"
+   },
+   "examples": {
+    "en": "You lead the race and hold points in the opponent's start quarter, which makes it harder for it to get its checkers out.",
+    "de": "Du führst im Rennen und hältst Felder im Startviertel des Gegners, was es ihm schwerer macht, seine Steine herauszubringen.",
+    "nl": "Je loopt voor in de race en bezet punten in het startvak van de tegenstander, waardoor hij zijn stenen moeilijker naar buiten krijgt.",
+    "el": "Προηγείσαι στην κούρσα και κρατάς θέσεις στην αφετηρία του αντιπάλου, κάτι που δυσκολεύει να βγάλει τα πούλια του.",
+    "fa": "تو در مسابقه جلویی و در ناحیهٔ شروع حریف خانه نگه داشته‌ای، و همین بیرون آوردن مهره‌هایش را برای او سخت‌تر می‌کند."
+   }
+  },
+  {
+   "id": "C99",
+   "unit": 99,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "div",
+          "args": [
+           {
+            "op": "sub",
+            "args": [
+             {
+              "op": "pips",
+              "side": "you"
+             },
+             {
+              "op": "pips",
+              "side": "opp"
+             }
+            ]
+           },
+           10
+          ]
+         },
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "checkers",
+              "side": "opp"
+             },
+             {
+              "op": "zone",
+              "name": "opp_home"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           }
+          ]
+         },
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "held",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "reach",
+          "side": "you"
+         }
+        ]
+       },
+       40
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.691,
+   "contrast_sign": 0.83,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Deficit, spares, opp home, low reach",
+    "de": "Rückstand, Überzählige, Gegnerheim, wenig Reichweite",
+    "nl": "Achterstand, reserve, thuisvak tegenstander, weinig bereik",
+    "el": "Καθυστέρηση, περιττά πούλια, σπίτι αντιπάλου, λίγες κινήσεις",
+    "fa": "عقب‌ماندگی، مهره‌های اضافه، دسترسی کم"
+   },
+   "summaries": {
+    "en": "Your deficit in the race plus your spare checkers stacked on points, with the opponent's checkers in its home, minus how widely you can land.",
+    "de": "Dein Rückstand im Rennen plus deine auf Feldern gestapelten überzähligen Steine, dazu die Steine des Gegners im Heim, minus wie breit du landen kannst.",
+    "nl": "Je achterstand in de race plus je reservestenen die op punten gestapeld staan, met de stenen van de tegenstander thuis, min hoe breed je kunt landen.",
+    "el": "Η καθυστέρησή σου στην κούρσα συν τα περισσευούμενα πούλια σου στοιβαγμένα σε θέσεις, με τα πούλια του αντιπάλου στο σπίτι του, μείον το πόσο ευρύ είναι το εύρος των κινήσεών σου.",
+    "fa": "عقب‌ماندگی تو در مسابقه، به‌علاوهٔ مهره‌های اضافهٔ تو که روی خانه‌ها انباشته‌اند، با مهره‌های حریف در ناحیهٔ پایانی‌اش، منهای وسعت جاهایی که می‌توانی بنشینی."
+   },
+   "plain_names": {
+    "en": "behind in the race with stacked checkers",
+    "de": "im Rennen hinten, Steine gestapelt",
+    "nl": "achter in de race met gestapelde stenen",
+    "el": "πίσω στην κούρσα με στοιβαγμένα πούλια",
+    "fa": "در مسابقه عقبی و مهره‌ها انباشته‌اند"
+   },
+   "examples": {
+    "en": "You are behind in the race and several checkers are stacked on the same points, so some of your pips are wasted.",
+    "de": "Du liegst im Rennen zurück, und mehrere Steine stehen gestapelt auf denselben Feldern, sodass ein Teil deiner Augen verschenkt ist.",
+    "nl": "Je loopt achter in de race en meerdere stenen staan gestapeld op dezelfde punten, dus een deel van je ogen is verspild.",
+    "el": "Είσαι πίσω στην κούρσα και αρκετά πούλια σου είναι στοιβαγμένα στις ίδιες θέσεις, οπότε χάνονται μέρος των ζαριών σου.",
+    "fa": "تو در مسابقه عقب‌تری و چند مهره روی همان خانه‌ها انباشته‌اند، پس بخشی از تاس‌هایت هدر می‌رود."
+   }
+  },
+  {
+   "id": "C103",
+   "unit": 103,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "div",
+      "args": [
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "pips",
+          "side": "you"
+         },
+         {
+          "op": "pips",
+          "side": "opp"
+         }
+        ]
+       },
+       20
+      ]
+     },
+     {
+      "op": "sub",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "checkers",
+          "side": "you"
+         }
+        ]
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.651,
+   "contrast_sign": 0.965,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Trailing race, consolidated spares",
+    "de": "Rennrückstand, zusammengezogene Überzählige",
+    "nl": "Achterstand in de race, samengetrokken reserve",
+    "el": "Καθυστέρηση στην κούρσα, συγκεντρωμένα πούλια",
+    "fa": "عقب در مسابقه، مهره‌های اضافهٔ جمع‌شده"
+   },
+   "summaries": {
+    "en": "You are behind in the race, and your checkers are gathered on fewer points with spares stacked on them.",
+    "de": "Du liegst im Rennen zurück, und deine Steine sind auf wenigen Feldern mit gestapelten überzähligen Steinen zusammengezogen.",
+    "nl": "Je loopt achter in de race en je stenen staan samengetrokken op minder punten, met reservestenen erop gestapeld.",
+    "el": "Είσαι πίσω στην κούρσα και τα πούλια σου είναι μαζεμένα σε λίγες θέσεις με περισσευούμενα στοιβαγμένα πάνω τους.",
+    "fa": "تو در مسابقه عقبی و مهره‌هایت روی خانه‌های کمتری جمع شده‌اند و مهره‌های اضافه رویشان انباشته است."
+   },
+   "plain_names": {
+    "en": "behind in the race, checkers bunched up",
+    "de": "im Rennen hinten, Steine zusammengeballt",
+    "nl": "achter in de race, stenen op een hoop",
+    "el": "πίσω στην κούρσα, πούλια μαζεμένα",
+    "fa": "در مسابقه عقبی، مهره‌ها روی هم جمع شده‌اند"
+   },
+   "examples": {
+    "en": "You are behind in the race and your checkers sit on only a few points with extras stacked, so you need to block to catch up.",
+    "de": "Du liegst im Rennen zurück, und deine Steine stehen nur auf wenigen Feldern mit gestapelten Extras, sodass du blockieren musst, um aufzuholen.",
+    "nl": "Je loopt achter in de race en je stenen staan op maar een paar punten met extra stenen erop, dus je moet blokkeren om bij te komen.",
+    "el": "Είσαι πίσω στην κούρσα και τα πούλια σου κάθονται σε λίγες μόνο θέσεις με στοίβες, οπότε πρέπει να μπλοκάρεις για να φτάσεις τον αντίπαλο.",
+    "fa": "تو در مسابقه عقبی و مهره‌هایت فقط روی چند خانه‌اند و روی هم انباشته شده‌اند، پس برای رسیدن به حریف باید راهش را ببندی."
+   }
+  }
+ ]
+}

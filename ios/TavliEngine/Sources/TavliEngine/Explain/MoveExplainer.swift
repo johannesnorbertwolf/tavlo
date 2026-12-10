@@ -30,7 +30,8 @@ public struct ExplanationPacket: Codable, Equatable, Sendable {
 
     public struct RollFact: Codable, Equatable, Sendable {
         /// "pin" (opponent pins one of your checkers), "pinOn" (… on `point`), "pass",
-        /// "point" (opponent makes a new point), "win".
+        /// "point" (opponent makes a new point), "win"; Fevga: "block" (the opponent traps
+        /// more of your checkers behind a block of 4+ points).
         public let kind: String
         public let point: Int?
         /// Rolls out of 36 after the played / the best move.
@@ -81,7 +82,8 @@ public struct ExplanationPacket: Codable, Equatable, Sendable {
     public var displayGapPP: Double { gapPP ?? staticPP }
 }
 
-/// Builds `ExplanationPacket`s on device for house Plakoto (gold_v11 + its vocabulary).
+/// Builds `ExplanationPacket`s on device for house Plakoto (gold_v11 + its vocabulary) and
+/// Fevga (fevga_gold_v4 + its own vocabulary; the vocabulary's `variant` picks the rules).
 /// Mirrors `explain/narrate.py build_packets`; every channel is pinned to the Python
 /// research code by the parity tests. Synchronous and CPU-bound: run it off the main
 /// actor (the analysis service does).
@@ -102,18 +104,27 @@ public final class MoveExplainer: @unchecked Sendable {
     public let settings: Settings
     let config: GameConfig
     let encoder: any BoardEncoding
+    /// Fevga rules and coordinates (from the vocabulary's variant).
+    let fevga: Bool
 
     public init(net: ExplainerNet, vocabulary: ExplainerVocabulary, settings: Settings = Settings()) {
         self.net = net
         self.vocabulary = vocabulary
         self.settings = settings
-        self.config = GameConfig(variant: GameVariants.plakoto)
+        self.fevga = vocabulary.variant == GameVariants.fevga.id
+        self.config = GameConfig(variant: fevga ? GameVariants.fevga : GameVariants.plakoto)
         self.encoder = config.variant.makeEncoder(config: config)
     }
 
-    /// The bundled explainer, or `nil` if its resources are missing.
-    public static func bundled(settings: Settings = Settings()) -> MoveExplainer? {
-        guard let net = ExplainerNet.bundled(), let voc = ExplainerVocabulary.bundled() else { return nil }
+    /// The variants the explainer has resources for.
+    public static let variantIDs = [GameVariants.plakoto.id, GameVariants.fevga.id]
+
+    /// The bundled explainer for `variant` (house Plakoto by default), or `nil` if its
+    /// resources are missing.
+    public static func bundled(variant: String = GameVariants.plakoto.id,
+                               settings: Settings = Settings()) -> MoveExplainer? {
+        guard let net = ExplainerNet.bundled(variant: variant),
+              let voc = ExplainerVocabulary.bundled(variant: variant) else { return nil }
         return MoveExplainer(net: net, vocabulary: voc, settings: settings)
     }
 
@@ -131,9 +142,9 @@ public final class MoveExplainer: @unchecked Sendable {
         MoveExplainer(net: net.throttled(by: checkpoint), vocabulary: vocabulary, settings: settings)
     }
 
-    /// Whether games under `config` can be explained (house Plakoto, no handicap).
+    /// Whether games under `config` can be explained (house Plakoto or Fevga, no handicap rules).
     public static func supports(_ config: GameConfig) -> Bool {
-        config.variant.id == GameVariants.plakoto.id && config.handicapRules == nil
+        variantIDs.contains(config.variant.id) && config.handicapRules == nil
     }
 
     /// Explain why `best` beats `played` for `mover` from `before` with dice (`die1`,`die2`).
@@ -157,7 +168,7 @@ public final class MoveExplainer: @unchecked Sendable {
         // mechanism: L2 attribution
         let xA = encoder.encode(bA, isWhitesTurn: !you.isWhite), xB = encoder.encode(bB, isWhitesTurn: !you.isWhite)
         let l2 = try ExplainAttribution.l2(net, xA: xA, xB: xB)
-        let pA = ExplainPosition(board: bA, you: you), pB = ExplainPosition(board: bB, you: you)
+        let pA = ExplainPosition(board: bA, you: you, fevga: fevga), pB = ExplainPosition(board: bB, you: you, fevga: fevga)
         var reasons: [ExplanationPacket.Reason] = []
         var other = 0.0
         for u in l2.order.prefix(6) {
@@ -176,14 +187,14 @@ public final class MoveExplainer: @unchecked Sendable {
         // move segments
         let segs = try ExplainAttribution.segments(net, encoder, before: b0, you: you, played: played, best: best)
         let segFacts = segs.sorted { abs($0.pp) > abs($1.pp) }.prefix(3).map {
-            ExplanationPacket.Segment(played: $0.played, from: Self.youPoint($0.from, you),
-                                      to: Self.youPoint($0.to, you), pp: Double($0.pp))
+            ExplanationPacket.Segment(played: $0.played, from: Self.youPoint($0.from, you, fevga: fevga),
+                                      to: Self.youPoint($0.to, you, fevga: fevga), pp: Double($0.pp))
         }
 
         // opponent-roll channel
         let rb = try ExplainAttribution.rollBreakdown(net, encoder, played: bA, best: bB, you: you)
         var rolls: [ExplanationPacket.RollFact] = []
-        for (key, kind) in [("pins_your_checker_on", "pin"), ("opp_passes", "pass"),
+        for (key, kind) in [("pins_your_checker_on", "pin"), ("opp_blocks_you", "block"), ("opp_passes", "pass"),
                             ("opp_makes_point", "point"), ("opp_wins", "win")] {
             if let g = rb.groups[key], g.played != g.best {
                 rolls.append(.init(kind: kind, point: nil, played: g.played, best: g.best))
@@ -202,7 +213,7 @@ public final class MoveExplainer: @unchecked Sendable {
                                                             pairs: settings.rolloutPairs, depth: settings.rolloutDepth,
                                                             seed: seed)
             var seen = Set<String>()
-            for s in ExplainPlay.eventShifts(evp, evb).filter({ $0.significant && abs($0.shift) >= 0.05 })
+            for s in ExplainPlay.eventShifts(evp, evb, fevga: fevga).filter({ $0.significant && abs($0.shift) >= 0.05 })
                 .sorted(by: { abs($0.shift) > abs($1.shift) }) {
                 let base = String(s.event.split(separator: "@")[0])
                 guard !seen.contains(base) else { continue }
@@ -228,8 +239,8 @@ public final class MoveExplainer: @unchecked Sendable {
             rolloutPairs: settings.rolloutPairs)
     }
 
-    static func youPoint(_ i: Int, _ you: Color) -> Int {
-        (i <= 0 || i >= 25) ? 0 : ExplainPosition.toYou(i, you: you)
+    static func youPoint(_ i: Int, _ you: Color, fevga: Bool = false) -> Int {
+        (i <= 0 || i >= 25) ? 0 : ExplainPosition.toYou(i, you: you, fevga: fevga)
     }
 
     static func notation(_ pairs: [[Int]], die1: Int, die2: Int, mover: Color, before: GameBoard) -> String {

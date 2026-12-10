@@ -2,17 +2,74 @@ import Foundation
 
 /// Plies with bookkeeping, the mechanical event grammar and paired common-dice
 /// rollouts for the explainer (mirrors `explain/play.py`; parity in `ExplainParityTests`).
-/// House Plakoto only (`GameVariants.plakoto`).
+/// House Plakoto (`GameVariants.plakoto`) and Fevga (`GameVariants.fevga`, its own event
+/// grammar: no pins or blots; primes, passes, the start lock).
 enum ExplainPlay {
+    static func isFevga(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.fevga.id }
+
     // MARK: Snapshots
 
     struct Snap: Equatable {
         var held = 0, blots = 0, pinsHeld = 0, trapped = 0, start = 0, maxPrime = 0
         var borne = 0, homeHeld = 0, pips = 0, rear = 25
+        // Fevga
+        var singles = 0, locked = 0, behindPrime = 0
+    }
+
+    /// Fevga board slot of side `c`'s path index k (1…24).
+    @inline(__always) static func fevgaSlot(_ k: Int, _ c: Color) -> Int { c.isWhite ? k : FevgaGeometry.slot(ofPath: k) }
+
+    /// Fevga snapshot (mirrors `fevga_snapshot` in `explain/variant.py`).
+    static func fevgaSnapshot(_ b: GameBoard, _ c: Color) -> Snap {
+        var s = Snap()
+        var mine = [Int](repeating: 0, count: 24), theirs = [Bool](repeating: false, count: 24)
+        for k in 1...24 {
+            let pt = b.points[fevgaSlot(k, c)]
+            guard let top = pt.topColor, pt.count > 0 else { continue }
+            if top == c { mine[k - 1] = pt.count } else { theirs[k - 1] = true }
+        }
+        var run = 0
+        for k in 0..<24 {
+            if mine[k] >= 1 {
+                s.held += 1; run += 1; s.maxPrime = max(s.maxPrime, run)
+                if k >= 18 { s.homeHeld += 1 }
+                if mine[k] == 1 { s.singles += 1 }
+                s.pips += mine[k] * (24 - k)
+                if s.rear == 25 { s.rear = k + 1 }
+            } else { run = 0 }
+        }
+        s.start = mine[0]
+        s.borne = b.points[c.isWhite ? 25 : 0].count
+        let unlocked = s.borne > 0 || mine[13...].contains { $0 > 0 }
+        s.locked = unlocked ? 0 : 1
+        var k = 0
+        while k < 24 {
+            if theirs[k] {
+                var j = k
+                while j < 24 && theirs[j] { j += 1 }
+                if j - k >= 4 { s.behindPrime = max(s.behindPrime, mine[0..<k].reduce(0, +)) }
+                k = j
+            } else { k += 1 }
+        }
+        return s
+    }
+
+    /// Fevga: no checker of either side still has an enemy checker ahead on its path.
+    static func fevgaIsRace(_ b: GameBoard) -> Bool {
+        for c in [Color.white, Color.black] {
+            var seenMine = false
+            for k in 1...24 {
+                let pt = b.points[fevgaSlot(k, c)]
+                guard let top = pt.topColor, pt.count > 0 else { continue }
+                if top == c { seenMine = true } else if seenMine { return false }
+            }
+        }
+        return true
     }
 
     /// Mechanical state of side `c` (rules-level counts only).
     static func snapshot(_ b: GameBoard, _ c: Color) -> Snap {
+        if isFevga(b) { return fevgaSnapshot(b, c) }
         var s = Snap()
         var run = 0, rear: Int? = nil
         for k in 1...24 {
@@ -48,6 +105,7 @@ enum ExplainPlay {
 
     /// No contact: every White checker is past every Black checker.
     static func isRace(_ b: GameBoard) -> Bool {
+        if isFevga(b) { return fevgaIsRace(b) }
         var wRear = 25, bRear = 0
         for i in 1...24 {
             let pt = b.points[i]
@@ -65,6 +123,16 @@ enum ExplainPlay {
 
     /// (every legal move breaks one of c's held points, every legal move adds a blot).
     static func forcedFlags(_ b: GameBoard, _ c: Color, _ moves: [Move], blotsBefore: Int) -> (Bool, Bool) {
+        if isFevga(b) {   // one checker holds a point; there are no blots
+            let heldBefore = (1...24).filter { b.points[$0].topColor == c && b.points[$0].count >= 1 }
+            for m in moves {
+                b.variant.apply(m, on: b)
+                let br = heldBefore.contains { !(b.points[$0].topColor == c && b.points[$0].count >= 1) }
+                b.variant.undo(m, on: b)
+                if !br { return (false, false) }
+            }
+            return (!heldBefore.isEmpty, false)
+        }
         let heldBefore = (1...24).filter { holds(b.points[$0], c) }
         var breaksAll = true, blotAll = true
         let variant = b.variant
@@ -96,6 +164,8 @@ enum ExplainPlay {
         let pinsMade: Int
         let over: Bool
         let winByStartPin: Bool
+        /// Fevga: the game ends with the loser having borne off none.
+        var winDouble = false
         let race: Bool
 
         func snap(_ c: Color) -> Snap { c == mover ? snapMover : snapOther }
@@ -144,6 +214,10 @@ enum ExplainPlay {
         }
         let sm = snapshot(b, c), so = snapshot(b, c.opponent)
         let over = variant.hasWon(c, on: b)
+        if isFevga(b) {
+            return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
+                       pinsMade: 0, over: over, winByStartPin: false, winDouble: over && so.borne == 0, race: isRace(b))
+        }
         return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
                    pinsMade: max(0, sm.pinsHeld - before.pinsHeld), over: over,
                    winByStartPin: over && b.capturedStartingPosition(c), race: isRace(b))
@@ -161,10 +235,22 @@ enum ExplainPlay {
         "bears_off_first_checker", "wins_by_startpin", "wins", "holds_a_pin_at_horizon",
     ]
 
-    /// `you_<event>@h` / `opp_<event>@h` / `race_reached@h`, horizon-major as in Python.
-    static let eventNames: [String] = horizons.flatMap { h in
-        sideEventNames.flatMap { ["you_\($0)@\(h)", "opp_\($0)@\(h)"] } + ["race_reached@\(h)"]
+    /// Fevga side events (`_fevga_ev_defs` in `explain/play.py`).
+    static let fevgaSideEventNames = [
+        "passes", "forced_to_break_a_point", "builds_4prime", "builds_5prime", "builds_6prime",
+        "is_stuck_behind_a_prime", "escapes_a_prime", "unlocks_the_start", "has_all_start_checkers_moved",
+        "has_5plus_points", "makes_a_home_point", "bears_off_first_checker", "wins_double", "wins",
+        "holds_a_4prime_at_horizon",
+    ]
+
+    private static func names(_ side: [String]) -> [String] {
+        horizons.flatMap { h in side.flatMap { ["you_\($0)@\(h)", "opp_\($0)@\(h)"] } + ["race_reached@\(h)"] }
     }
+
+    /// `you_<event>@h` / `opp_<event>@h` / `race_reached@h`, horizon-major as in Python (house Plakoto).
+    static let eventNames: [String] = names(sideEventNames)
+    static let fevgaEventNames: [String] = names(fevgaSideEventNames)
+    static func eventNames(fevga: Bool) -> [String] { fevga ? fevgaEventNames : eventNames }
 
     private static func sideEvent(_ name: String, _ tr: ArraySlice<Ply>, _ s: Color, _ s0: [Color: Snap]) -> Bool {
         let base = s0[s]!
@@ -186,17 +272,25 @@ enum ExplainPlay {
         case "wins_by_startpin": return tr.contains { $0.over && $0.mover == s && $0.winByStartPin }
         case "wins": return tr.contains { $0.over && $0.mover == s }
         case "holds_a_pin_at_horizon": return (tr.last?.snap(s).pinsHeld ?? 0) > 0
+        // Fevga
+        case "builds_6prime": return base.maxPrime < 6 && tr.contains { $0.snap(s).maxPrime >= 6 }
+        case "is_stuck_behind_a_prime": return tr.contains { $0.snap(s).behindPrime >= 2 }
+        case "escapes_a_prime": return base.behindPrime > 0 && tr.contains { $0.snap(s).behindPrime == 0 }
+        case "unlocks_the_start": return base.locked == 1 && tr.contains { $0.snap(s).locked == 0 }
+        case "has_5plus_points": return base.held < 5 && tr.contains { $0.snap(s).held >= 5 }
+        case "wins_double": return tr.contains { $0.over && $0.mover == s && $0.winDouble }
+        case "holds_a_4prime_at_horizon": return (tr.last?.snap(s).maxPrime ?? 0) >= 4
         default: return false
         }
     }
 
     /// Binary event vector (order `eventNames`) of a trajectory after YOUR decision.
-    static func eventVector(_ traj: [Ply], you: Color, s0: [Color: Snap]) -> [Bool] {
+    static func eventVector(_ traj: [Ply], you: Color, s0: [Color: Snap], fevga: Bool = false) -> [Bool] {
         var out: [Bool] = []
-        out.reserveCapacity(eventNames.count)
+        out.reserveCapacity(eventNames(fevga: fevga).count)
         for h in horizons {
             let tr = traj.prefix(h)
-            for n in sideEventNames {
+            for n in (fevga ? fevgaSideEventNames : sideEventNames) {
                 out.append(sideEvent(n, tr, you, s0))
                 out.append(sideEvent(n, tr, you.opponent, s0))
             }
@@ -236,11 +330,12 @@ enum ExplainPlay {
                                you: Color, pairs: Int, depth: Int = 16, seed: UInt64) throws -> ([[Bool]], [[Bool]]) {
         var rng = SplitMix64(seed: seed)
         let s0p = startSnaps(played, you: you), s0b = startSnaps(best, you: you)
+        let fev = isFevga(played)
         var evp: [[Bool]] = [], evb: [[Bool]] = []
         for _ in 0..<pairs {
             let dice = (0..<depth).map { _ in (Int.random(in: 1...6, using: &rng), Int.random(in: 1...6, using: &rng)) }
-            evp.append(eventVector(try rollout(net, enc, from: played, you: you, dice: dice, depth: depth), you: you, s0: s0p))
-            evb.append(eventVector(try rollout(net, enc, from: best, you: you, dice: dice, depth: depth), you: you, s0: s0b))
+            evp.append(eventVector(try rollout(net, enc, from: played, you: you, dice: dice, depth: depth), you: you, s0: s0p, fevga: fev))
+            evb.append(eventVector(try rollout(net, enc, from: best, you: you, dice: dice, depth: depth), you: you, s0: s0b, fevga: fev))
         }
         return (evp, evb)
     }
@@ -257,7 +352,8 @@ enum ExplainPlay {
     }
 
     /// Paired shift best − played per event; two-sided z-test, Benjamini–Hochberg at `q`.
-    static func eventShifts(_ evp: [[Bool]], _ evb: [[Bool]], q: Double = 0.05) -> [Shift] {
+    static func eventShifts(_ evp: [[Bool]], _ evb: [[Bool]], q: Double = 0.05, fevga: Bool = false) -> [Shift] {
+        let eventNames = eventNames(fevga: fevga)
         let n = evp.count, m = eventNames.count
         guard n > 1 else { return [] }
         var rows: [Shift] = []

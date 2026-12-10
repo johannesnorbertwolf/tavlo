@@ -39,6 +39,7 @@ def rankdata(a):
 
 from domain.constants import WHITE
 from explain.core import Engine, Pos, out_path, board_from_state
+from explain import variant as V
 from explain.boardlang import Ctx, run_scalar, bank_matrix, ProgramError, to_text
 
 N_UNITS = 20
@@ -55,7 +56,7 @@ def layer_data(eng: Engine, rows: np.ndarray, movers: np.ndarray, chunk: int = 5
         l2s.append(eng.layer_acts(X, 2).astype(np.float32))
         l3s.append((eng.layer_acts(X, 3) > 0).astype(np.uint8))
         vals.append(eng.values(X).astype(np.float32))
-        smart.append(X[:, -18:].astype(np.float32))
+        smart.append(X[:, -V.SMART_N:].astype(np.float32))
     return np.concatenate(l2s), np.concatenate(l3s), np.concatenate(vals), np.concatenate(smart)
 
 
@@ -353,7 +354,7 @@ def evidence_text(ev: dict, compact: bool = False) -> str:
          f"Value role: {json.dumps(ev['value_role'])}",
          "Regimes where it is active (share of its total activation): " +
          "; ".join(f"R{r['regime']} {r['share_of_activation']:.0%} (fires in {r['fires_in_regime']:.0%} of R{r['regime']}: {r['regime_desc']})" for r in ev["regimes"]),
-         f"Linear R^2 from the 18 standard features (pips, blots, held points, pins, prime...): {ev['smart_feature_r2']:.2f}",
+         f"Linear R^2 from the {V.SMART_N} standard features of the encoder (pips, held points, prime, ...): {ev['smart_feature_r2']:.2f}",
          "Strongest correlates in the feature bank: " + ", ".join(ev["bank_correlates"][:8 if not compact else 5]),
          "Correlates AFTER removing the standard features: " + ", ".join(ev["bank_correlates_beyond_smart"][:6 if not compact else 4]),
          "Per-point profile (rank correlation with checker counts on each point, |r|>=0.15):"] + ["  " + p for p in ev["point_profile"]]

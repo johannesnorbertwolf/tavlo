@@ -31,23 +31,27 @@ final class ExplainDecisionParityTests: XCTestCase {
     }
     struct Fx: Decodable { let decisions: [Dec] }
 
-    let config = GameConfig(variant: GameVariants.plakoto)
-
-    func after(_ stacks: [[String]], _ move: [[Int]], _ c: Color) -> GameBoard {
-        let b = ExplainParityTests.board(stacks)
+    func after(_ stacks: [[String]], _ move: [[Int]], _ c: Color, _ variant: String) -> GameBoard {
+        let b = ExplainParityTests.board(stacks, variant)
         for h in move { b.applyHalfMove(HalfMove(from: b.points[h[0]], to: b.points[h[1]], color: c)) }
         return b
     }
 
-    func testDecisions() throws {
-        let fx = try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData())
-        let net = try XCTUnwrap(ExplainerNet.bundled())
-        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
+    func testDecisions() throws { try decisions("plakoto") }
+    func testFevgaDecisions() throws { try decisions("fevga") }
+
+    func decisions(_ variant: String) throws {
+        let fevga = variant == "fevga"
+        let config = GameConfig(variant: ExplainParityTests.gameVariant(variant))
+        let fx = try JSONDecoder().decode(Fx.self, from: ExplainParityTests.loadData(variant))
+        let net = try XCTUnwrap(ExplainerNet.bundled(variant: variant))
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: variant))
         let enc = config.variant.makeEncoder(config: config)
+        XCTAssertFalse(fx.decisions.isEmpty)
         var eventMismatch = 0, eventTotal = 0
         for d in fx.decisions {
             let you: Color = d.mover == "W" ? .white : .black
-            let bA = after(d.stacks_before, d.played, you), bB = after(d.stacks_before, d.best, you)
+            let bA = after(d.stacks_before, d.played, you, variant), bB = after(d.stacks_before, d.best, you, variant)
             let r = try ExplainAttribution.l2(net, xA: enc.encode(bA, isWhitesTurn: !you.isWhite),
                                               xB: enc.encode(bB, isWhitesTurn: !you.isWhite))
             XCTAssertEqual(r.vA, d.vA, accuracy: 1e-4, d.id)
@@ -77,14 +81,14 @@ final class ExplainDecisionParityTests: XCTestCase {
                 XCTAssertNil(ed.best, d.id)
             }
             // segments (sorted by pp to compare as multisets)
-            let before = ExplainParityTests.board(d.stacks_before)
+            let before = ExplainParityTests.board(d.stacks_before, variant)
             let segs = try ExplainAttribution.segments(net, enc, before: before, you: you, played: d.played, best: d.best)
             XCTAssertEqual(segs.count, d.segments.count, d.id)
             for (a, b) in zip(segs.map(\.pp).sorted(), d.segments.map(\.pp).sorted()) {
                 XCTAssertEqual(a, b, accuracy: 0.02, d.id)
             }
             // concept programs on A′ / B′
-            let pA = ExplainPosition(board: bA, you: you), pB = ExplainPosition(board: bB, you: you)
+            let pA = ExplainPosition(board: bA, you: you, fevga: fevga), pB = ExplainPosition(board: bB, you: you, fevga: fevga)
             for c in voc.concepts {
                 let exp = try XCTUnwrap(d.concepts[c.id])
                 XCTAssertEqual(try c.program.scalar(on: pA), exp[0], accuracy: 1e-3, "\(d.id) \(c.id)")
@@ -93,13 +97,13 @@ final class ExplainDecisionParityTests: XCTestCase {
             // rollouts under fixed dice: the event vectors
             for ro in d.rollouts {
                 let traj = try ExplainPlay.rollout(net, enc, from: bA, you: you, dice: ro.dice.map { ($0[0], $0[1]) })
-                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you))
+                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you), fevga: fevga)
                 XCTAssertEqual(ev.count, ro.events.count)
                 eventTotal += 1
                 if ev.map({ $0 ? 1 : 0 }) != ro.events { eventMismatch += 1 }
             }
         }
-        XCTAssertEqual(ExplainPlay.eventNames.count, 140)
+        XCTAssertEqual(ExplainPlay.eventNames(fevga: fevga).count, fevga ? 124 : 140)
         // float32 ties between near-equal moves may rarely pick another move; allow ≤ 1 in 36
         XCTAssertLessThanOrEqual(eventMismatch, 1, "rollout event mismatches \(eventMismatch)/\(eventTotal)")
     }

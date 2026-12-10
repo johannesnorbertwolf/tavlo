@@ -19,6 +19,8 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
+from explain import variant as V
+
 GRAMMAR = r"""
 BOARD LANGUAGE (JSON). A program is a number or {"op": NAME, "args": [...], params}.
 Coordinates: points 1..24 on YOUR path. YOU (the side that just moved) move 24 -> 1,
@@ -72,7 +74,70 @@ Example: rolls on which the opponent pins any blot of yours:
  {"op":"rolls_hitting","side":"you","args":[{"op":"blot","side":"you"}]}
 """.strip()
 
+GRAMMAR_FEVGA = r"""
+BOARD LANGUAGE (JSON). A program is a number or {"op": NAME, "args": [...], params}.
+Game: FEVGA. Both sides run the same way round. Nothing is ever hit or pinned: ONE checker
+holds a point, and nobody may land on a point the other side holds.
+Coordinates: points 1..24 on YOUR path. YOU (the side that just moved) move 24 -> 1,
+start point 24, home 1-6. OPP (to roll next) starts on your 12 and moves 12 -> 1, then
+24 -> 13; its home is your 13-18 (its path wraps from your 1 to your 24).
+Values are SCALAR (one number per position) or FIELD (one number per point 1..24).
+The whole program must return a SCALAR.
+
+FIELDS (params: "side": "you"|"opp"):
+  checkers{side}  checkers of side on each point
+  held{side}      1 if side holds the point (1 or more checkers)
+  single{side}    1 if side has exactly one checker there
+  open{side}      1 if side may land there (the other side has no checker there)
+  reach{side}     on each point: rolls out of 36 on which side can land there directly
+                  (one die, both dice via an open stop, doubles up to 4 steps)
+  mobile{side}    on each point: how many die values (0-6) let a checker of side there move
+                  (to an open point, or bear off once all of side's checkers are home: the
+                  exact number, or a larger one from the rearmost checker); 0 on side's
+                  start while the start lock holds it
+  point           the point number p (1..24, your coordinates)
+  zone{name}      1 inside the zone: "your_home"(1-6) "opp_start_table"(7-12: the opponent's
+                  first quarter, its start is 12) "opp_home"(13-18) "your_start_table"(19-24:
+                  your first quarter, your start is 24) "all"; or zone{from:a,to:b}
+FIELD TRANSFORMS:
+  shift{k}[F]           value of F at point p+k (0 off board)
+  window{lo,hi}[F]      at p: sum of F over points p+lo .. p+hi
+  ahead{side}[F]        at p: sum of F over the points side still has to travel to from p
+                        (strictly in front of p on side's own path)
+  behind{side}[F]       at p: sum of F over the points side has already passed (the rest)
+REDUCTIONS (FIELD -> SCALAR):
+  sum[F]  max[F]  min[F]  count[F] (#points with F>0)
+  first[F] (lowest point with F>0, else 0)   last[F] (highest point with F>0, else 0)
+SCALARS (params side):
+  pips{side} borne_off{side} on_start{side} (checkers still on side's start point)
+  max_prime{side} (longest run of consecutive held points along side's path; optional
+                  "from","to" = points to consider)
+  locked{side}    1 while no checker of side has passed the opponent's start yet (then only
+                  one checker may leave side's start)
+  contact (1 if any checker still has an enemy checker in front of it on its path, else 0)
+  rear{side} (side's rearmost checker, counted in pips from its own start: 1 = on start)
+  blocked_rolls{side} rolls out of 36 on which side cannot move at all (neither die can be
+                  played by any checker, as in mobile) -- a pass if side were on roll
+ARITHMETIC (scalars and fields broadcast): add sub mul div neg abs min2 max2 clip{lo,hi}
+LOGIC (0/1): gt ge lt le eq and or not ; if[cond, a, b]
+Example: your points that opponent checkers still have to pass:
+ {"op":"sum","args":[{"op":"mul","args":[{"op":"held","side":"you"},
+   {"op":"gt","args":[{"op":"behind","side":"opp","args":[{"op":"checkers","side":"opp"}]},0]}]}]}
+Example: rolls on which the opponent cannot move at all:
+ {"op":"blocked_rolls","side":"opp"}
+""".strip()
+
 ZONES = {"your_home": (1, 6), "your_outer": (7, 12), "opp_outer": (13, 18), "opp_home": (19, 24), "all": (1, 24)}
+ZONES_FEVGA = {"your_home": (1, 6), "opp_start_table": (7, 12), "opp_home": (13, 18),
+               "your_start_table": (19, 24), "all": (1, 24)}
+
+
+def grammar() -> str:
+    return GRAMMAR_FEVGA if V.FEVGA else GRAMMAR
+
+
+def zones() -> dict:
+    return ZONES_FEVGA if V.FEVGA else ZONES
 
 _ROLLS = [(a, b) for a in range(1, 7) for b in range(1, 7)]  # 36 ordered rolls
 
@@ -94,6 +159,22 @@ class Ctx:
         self.me_off = r[:, 96].astype(np.float32)
         self.op_off = r[:, 97].astype(np.float32)
         self._cache: Dict[str, np.ndarray] = {}
+        self.fevga = V.FEVGA
+        # point index (0-based) at each path position, from the side's start
+        self.path = {"you": np.array([p - 1 for p in V.you_path_points()]),
+                     "opp": np.array([p - 1 for p in V.opp_path_points()])}
+
+    def _sk(self, s):
+        return "you" if s in ("you", "me") else "opp"
+
+    def to_path(self, f, s):
+        """[N, 24] field in points -> in side s's path order (index 0 = its start)."""
+        return f[:, self.path[self._sk(s)]]
+
+    def from_path(self, g, s):
+        out = np.zeros_like(g)
+        out[:, self.path[self._sk(s)]] = g
+        return out
 
     def side(self, s: str):
         if s in ("you", "me"):
@@ -105,16 +186,22 @@ class Ctx:
     # direction of travel in your coordinates: you -1, opp +1
     def held(self, s):
         n, _tr, pinning, _ = self.side(s)
+        if self.fevga:
+            return (n >= 1).astype(np.float32)
         return ((n >= 2) | ((n >= 1) & (pinning > 0))).astype(np.float32)
 
     def blot(self, s):
         n, _tr, pinning, _ = self.side(s)
+        if self.fevga:
+            return (n == 1).astype(np.float32)
         return ((n == 1) & (pinning == 0)).astype(np.float32)
 
     def open_for(self, s):
         """Points where side s may land."""
         other = "opp" if s in ("you", "me") else "you"
         on, _otr, opinning, _ = self.side(other)
+        if self.fevga:
+            return (on == 0).astype(np.float32)
         _n, trapped, _p, _ = self.side(s)
         blocked = (on >= 2) | ((on == 1) & (opinning > 0))
         return (~blocked).astype(np.float32)
@@ -122,6 +209,8 @@ class Ctx:
     def all_home(self, s):
         """[N] bool: every checker of side s is in its home board (none trapped)."""
         n, tr, _p, d = self.side(s)
+        if self.fevga:
+            return self.to_path(n + tr, s)[:, :18].sum(1) == 0
         outside = (n + tr)[:, 6:] if d < 0 else (n + tr)[:, :18]
         return (outside.sum(1) == 0)
 
@@ -133,6 +222,10 @@ class Ctx:
         n, _tr, _p, d = self.side(s)
         op = self.open_for(s) > 0
         home = self.all_home(s)[:, None]
+        if self.fevga:
+            out = self.from_path(self._path_moves(s, op, home).sum(0).astype(np.float32), s) * (n > 0)
+            self._cache[key] = out
+            return out
         out = np.zeros((self.N, 24), np.float32)
         idx = np.arange(24)
         for die in range(1, 7):
@@ -156,6 +249,9 @@ class Ctx:
         n, _tr, _pin, direction = self.side(attacker)
         src = n > 0
         op = self.open_for(attacker) > 0
+        if self.fevga:     # work in the attacker's path order, map back to points at the end
+            src, op = self.to_path(src, attacker), self.to_path(op, attacker)
+            direction = +1
 
         def step(mask, d):
             out = np.zeros_like(mask)
@@ -177,8 +273,40 @@ class Ctx:
                 res[k] = acc
             else:
                 res[k] = single[a] | single[b] | step(single[a], b) | step(single[b], a)
+        if self.fevga:
+            res = res[:, :, np.argsort(self.path[self._sk(attacker)])]
         self._cache[key] = res
         return res
+
+    def _path_moves(self, s, op, home):
+        """Fevga: [6, N, 24] bool in side s's PATH order: the checker at path k can play die d
+        (to an open point, or bear off with the exact number once all of s's checkers are home)."""
+        n = self.side(s)[0]
+        npath = self.to_path(n, s)
+        src = npath > 0
+        # start lock: while no checker of s has passed the opponent's start, checkers on the
+        # start may move only if all 15 are still there
+        locked = ~self.unlocked(s)
+        start_blocked = locked & (npath[:, 1:].sum(1) > 0)
+        src = src.copy()
+        src[:, 0] &= ~start_blocked
+        opp_ = self.to_path(op, s)
+        out = np.zeros((6, self.N, 24), bool)
+        # rearmost checker (lowest path position): may bear off with a larger die
+        rear = np.where(src.any(1), src.argmax(1), 99)
+        k = np.arange(24)
+        for die in range(1, 7):
+            tgt = np.zeros_like(opp_)
+            tgt[:, :24 - die] = opp_[:, die:]
+            off = (k[None, :] == 24 - die) | ((k[None, :] > 24 - die) & (k[None, :] == rear[:, None]))
+            out[die - 1] = (tgt | (off & home)) & src
+        return out
+
+    def unlocked(self, s):
+        """Fevga first-checker rule: side has a checker past the opponent's start (path >= 14) or off."""
+        n = self.to_path(self.side(s)[0], s)
+        off = self.me_off if self._sk(s) == "you" else self.op_off
+        return (n[:, 13:].sum(1) > 0) | (off > 0)
 
 
 def _other(s):
@@ -238,8 +366,12 @@ def evaluate(prog, ctx: Ctx):
         return ctx.side(side)[0].copy()
     if op == "held":
         return ctx.held(side)
-    if op == "blot":
+    if op == "blot" or (op == "single" and ctx.fevga):
         return ctx.blot(side)
+    if op == "reach" and ctx.fevga:
+        return ctx.reach(side).sum(0).astype(np.float32)
+    if op == "locked" and ctx.fevga:
+        return (~ctx.unlocked(side)).astype(np.float32)
     if op == "pinning":
         return (ctx.side(side)[2] > 0).astype(np.float32)
     if op == "trapped":
@@ -255,9 +387,10 @@ def evaluate(prog, ctx: Ctx):
         return np.tile(np.arange(1, 25, dtype=np.float32), (ctx.N, 1))
     if op == "zone":
         if "name" in prog:
-            if prog["name"] not in ZONES:
+            Z = ZONES_FEVGA if ctx.fevga else ZONES
+            if prog["name"] not in Z:
                 raise ProgramError(f"unknown zone {prog['name']}")
-            lo, hi = ZONES[prog["name"]]
+            lo, hi = Z[prog["name"]]
         else:
             lo, hi = int(prog.get("from", 1)), int(prog.get("to", 24))
         lo, hi = min(lo, hi), max(lo, hi)
@@ -282,6 +415,11 @@ def evaluate(prog, ctx: Ctx):
         for k in range(min(lo, hi), max(lo, hi) + 1):
             out += evaluate({"op": "shift", "k": k, "args": [args[0]]}, ctx)
         return out
+    if op in ("ahead", "behind") and ctx.fevga:
+        g = ctx.to_path(F(0), side)
+        before = np.cumsum(g, 1) - g                       # path positions < k (passed)
+        after_ = g.sum(1, keepdims=True) - np.cumsum(g, 1)  # path positions > k (still to come)
+        return ctx.from_path(after_ if op == "ahead" else before, side).astype(np.float32)
     if op in ("ahead", "behind"):
         f = F(0)
         d = ctx.side(side)[3]
@@ -308,6 +446,44 @@ def evaluate(prog, ctx: Ctx):
             return np.where(v == 99, 0, v).astype(np.float32)
         return np.where(pos, pts, 0).max(1).astype(np.float32)
     # ---- scalars
+    if op == "pips" and ctx.fevga:
+        n = ctx.to_path(ctx.side(side)[0], side)
+        return (n * (24 - np.arange(24, dtype=np.float32))).sum(1)
+    if op == "on_start" and ctx.fevga:
+        return ctx.to_path(ctx.side(side)[0], side)[:, 0].copy()
+    if op == "start_trapped" and ctx.fevga:
+        return np.zeros(ctx.N, np.float32)
+    if op == "max_prime" and ctx.fevga:
+        lo, hi = int(prog.get("from", 1)), int(prog.get("to", 24))
+        lo, hi = min(lo, hi), max(lo, hi)
+        mask = np.zeros(24, np.float32)
+        mask[max(lo, 1) - 1:min(hi, 24)] = 1
+        h = ctx.to_path(ctx.held(side) * mask[None, :], side)
+        run = np.zeros(ctx.N, np.float32)
+        best = np.zeros(ctx.N, np.float32)
+        for j in range(24):
+            run = (run + 1) * h[:, j]
+            best = np.maximum(best, run)
+        return best
+    if op == "blocked_rolls" and ctx.fevga:
+        can = ctx._path_moves(side, ctx.open_for(side) > 0, ctx.all_home(side)[:, None]).any(2)   # [6, N]
+        blocked = np.zeros(ctx.N, np.float32)
+        for a, b in _ROLLS:
+            blocked += (~can[a - 1] & ~can[b - 1]).astype(np.float32)
+        return blocked
+    if op == "contact" and ctx.fevga:
+        res = np.zeros(ctx.N, bool)
+        for s_ in ("you", "opp"):
+            mine = ctx.to_path(ctx.side(s_)[0], s_) > 0
+            theirs = ctx.to_path(ctx.side(_other(s_))[0], s_) > 0
+            first_mine = np.where(mine.any(1), mine.argmax(1), 99)
+            last_theirs = np.where(theirs.any(1), 23 - theirs[:, ::-1].argmax(1), -1)
+            res |= last_theirs > first_mine
+        return res.astype(np.float32)
+    if op == "rear" and ctx.fevga:
+        occ = ctx.to_path(ctx.side(side)[0], side) > 0
+        v = np.where(occ.any(1), occ.argmax(1) + 1, 25)
+        return v.astype(np.float32)
     if op == "pips":
         n, tr, _p, d = ctx.side(side)
         dist = np.arange(1, 25, dtype=np.float32) if d < 0 else (25 - np.arange(1, 25, dtype=np.float32))
@@ -488,14 +664,52 @@ def feature_bank() -> List[Tuple[str, dict]]:
     return bank
 
 
+def feature_bank_fevga() -> List[Tuple[str, dict]]:
+    """Fevga: no blots/pins/shots. Fields x side x zone + blocking/timing scalars."""
+    bank = []
+    zones_ = [(z, {"name": z}) for z in ("your_home", "opp_start_table", "opp_home", "your_start_table")]
+    blocks = [(f"pts{a}-{a + 2}", {"from": a, "to": a + 2}) for a in range(1, 25, 3)]
+    for s in ("you", "opp"):
+        o = _other(s)
+        fields = [("checkers", _P("checkers", side=s)), ("held", _P("held", side=s)),
+                  ("singles", _P("single", side=s)),
+                  ("spares", _P("max2", args=[_P("sub", args=[_P("checkers", side=s), 1]), 0])),
+                  ("reach_open", _P("mul", args=[_P("reach", side=s), _P("open", side=s)]))]
+        for fn, f in fields:
+            bank.append((f"{s}.{fn}", _P("sum", args=[f])))
+            for zn, z in zones_ + blocks:
+                bank.append((f"{s}.{fn}@{zn}", _P("sum", args=[_P("mul", args=[f, _P("zone", **z)])])))
+        bank += [
+            (f"{s}.pips", _P("pips", side=s)), (f"{s}.borne_off", _P("borne_off", side=s)),
+            (f"{s}.on_start", _P("on_start", side=s)), (f"{s}.max_prime", _P("max_prime", side=s)),
+            (f"{s}.rear", _P("rear", side=s)), (f"{s}.locked", _P("locked", side=s)),
+            (f"{s}.stacks3plus", _P("count", args=[_P("ge", args=[_P("checkers", side=s), 3])])),
+            (f"{s}.blocked_rolls", _P("blocked_rolls", side=s)),
+            (f"{s}.mobility", _P("sum", args=[_P("mul", args=[_P("mobile", side=s), _P("checkers", side=s)])])),
+            (f"{s}.immobile_checkers", _P("sum", args=[_P("mul", args=[_P("checkers", side=s),
+                                                                        _P("eq", args=[_P("mobile", side=s), 0])])])),
+            # blocking: points of s that the other side's checkers still have to pass, and
+            # the other side's checkers that still have to pass s's points
+            (f"{s}.points_in_front_of_enemy", _P("sum", args=[_P("mul", args=[_P("held", side=s), _P("gt", args=[
+                _P("behind", side=o, args=[_P("checkers", side=o)]), 0])])])),
+            (f"{s}.enemy_checkers_behind_points", _P("sum", args=[_P("mul", args=[_P("checkers", side=o), _P("ahead", side=o, args=[
+                _P("held", side=s)])])])),
+            (f"{s}.points_in_enemy_path6", _P("sum", args=[_P("mul", args=[_P("held", side=s), _P("gt", args=[
+                _P("window", lo=-6, hi=6, args=[_P("checkers", side=o)]), 0])])])),
+        ]
+    bank += [("contact", _P("contact")),
+             ("pip_diff", _P("sub", args=[_P("pips", side="opp"), _P("pips", side="you")]))]
+    return bank
+
+
 @lru_cache(maxsize=1)
 def _bank_dict():
-    return dict(feature_bank())
+    return dict(bank_programs())
 
 
 @lru_cache(maxsize=1)
 def bank_programs():
-    return feature_bank()
+    return feature_bank_fevga() if V.FEVGA else feature_bank()
 
 
 def bank_matrix(ctx: Ctx) -> Tuple[List[str], np.ndarray]:

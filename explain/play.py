@@ -17,6 +17,7 @@ import torch
 from domain.board import Board
 from domain.constants import WHITE
 from explain.core import Engine
+from explain import variant as V
 
 # ---------------------------------------------------------------------------- snapshots
 
@@ -30,6 +31,8 @@ def _start_index(color: int) -> int:
 
 def snapshot(b: Board, c: int) -> Dict[str, int]:
     """Mechanical state of side c (rules-level counts only)."""
+    if V.FEVGA:
+        return V.fevga_snapshot(b, c)
     held = blots = pins_held = trapped = home_held = 0
     run = best = 0
     pips = 0
@@ -70,6 +73,8 @@ def snapshot(b: Board, c: int) -> Dict[str, int]:
 
 def is_race(b: Board) -> bool:
     """No contact: every White checker is past every Black checker."""
+    if V.FEVGA:
+        return V.fevga_is_race(b)
     w_rear = min((i for i in range(1, 25) if b.n[i] and (b.color[i] == WHITE or b.pinned[i])), default=25)
     b_rear = max((i for i in range(1, 25) if b.n[i] and (b.color[i] != WHITE or b.pinned[i])), default=0)
     return w_rear > b_rear
@@ -79,6 +84,15 @@ def is_race(b: Board) -> bool:
 
 def forced_flags(b: Board, c: int, moves, blots_before: int):
     """(every legal move breaks one of c's held points, every legal move adds a blot)."""
+    if V.FEVGA:   # one checker holds a point; there are no blots
+        held_before = {i for i in range(1, 25) if b.color[i] == c and b.n[i] >= 1}
+        for m in moves:
+            tok = b.apply(m, c)
+            br = any(b.color[i] != c for i in held_before)
+            b.undo(tok)
+            if not br:
+                return False, False
+        return bool(held_before), False
     breaks_all = blot_all = True
     held_before = {i for i in range(1, 25) if b.color[i] == c and (b.n[i] >= 2 or (b.n[i] == 1 and b.pinned[i]))}
     for m in moves:
@@ -104,7 +118,7 @@ def play_ply(eng: Engine, b: Board, c: int, d1: int, d2: int, rng: Optional[rand
            "n_moves": len(moves)}
     extras = {}
     if moves:
-        rec["forced_break"], rec["forced_blot"] = forced_flags(b, c, moves, before["blots"])
+        rec["forced_break"], rec["forced_blot"] = forced_flags(b, c, moves, before.get("blots", 0))
         vals = agent.evaluate_moves(b, moves, c, lookahead_plies=1)
         j = int(np.argmax(vals))
         if return_all:
@@ -113,12 +127,17 @@ def play_ply(eng: Engine, b: Board, c: int, d1: int, d2: int, rng: Optional[rand
             extras["chosen"] = j
         b.apply(moves[j], c)
     rec["snap"] = {c: snapshot(b, c), -c: snapshot(b, -c)}
-    rec["pins_made"] = max(0, rec["snap"][c]["pins_held"] - before["pins_held"])
     over = b.has_won(c)
     rec["over"] = over
     rec["win_type"] = None
-    if over:
-        rec["win_type"] = "startpin" if b.captured_starting(c) else "bearoff"
+    if V.FEVGA:
+        rec["pins_made"] = 0
+        if over:
+            rec["win_type"] = "double" if b.borne_off[-c] == 0 else "single"
+    else:
+        rec["pins_made"] = max(0, rec["snap"][c]["pins_held"] - before["pins_held"])
+        if over:
+            rec["win_type"] = "startpin" if b.captured_starting(c) else "bearoff"
     rec["race"] = is_race(b)
     return rec, extras
 
@@ -164,7 +183,34 @@ def _ev_defs():
     return E
 
 
-EVENT_DEFS = _ev_defs()
+def _fevga_ev_defs():
+    """Fevga: no hitting or pinning. Blocking (primes), passes, timing, the start lock."""
+    E = []
+    side_events = {
+        "passes": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["pass"]),
+        "forced_to_break_a_point": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["forced_break"]),
+        "builds_4prime": lambda tr, s, s0: s0[s]["max_prime"] < 4 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 4),
+        "builds_5prime": lambda tr, s, s0: s0[s]["max_prime"] < 5 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 5),
+        "builds_6prime": lambda tr, s, s0: s0[s]["max_prime"] < 6 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 6),
+        "is_stuck_behind_a_prime": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["behind_prime"] >= 2),
+        "escapes_a_prime": lambda tr, s, s0: s0[s]["behind_prime"] > 0 and _any(tr, lambda r: r["snap"][s]["behind_prime"] == 0),
+        "unlocks_the_start": lambda tr, s, s0: s0[s]["locked"] == 1 and _any(tr, lambda r: r["snap"][s]["locked"] == 0),
+        "has_all_start_checkers_moved": lambda tr, s, s0: s0[s]["start"] > 0 and _any(tr, lambda r: r["snap"][s]["start"] == 0),
+        "has_5plus_points": lambda tr, s, s0: s0[s]["held"] < 5 and _any(tr, lambda r: r["snap"][s]["held"] >= 5),
+        "makes_a_home_point": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["home_held"] > s0[s]["home_held"]),
+        "bears_off_first_checker": lambda tr, s, s0: s0[s]["borne"] == 0 and _any(tr, lambda r: r["snap"][s]["borne"] > 0),
+        "wins_double": lambda tr, s, s0: _any(tr, lambda r: r["over"] and r["mover"] == s and r["win_type"] == "double"),
+        "wins": lambda tr, s, s0: _any(tr, lambda r: r["over"] and r["mover"] == s),
+        "holds_a_4prime_at_horizon": lambda tr, s, s0: bool(tr) and tr[-1]["snap"][s]["max_prime"] >= 4,
+    }
+    for name, f in side_events.items():
+        E.append(("you_" + name, +1, f))
+        E.append(("opp_" + name, -1, f))
+    E.append(("race_reached", 0, lambda tr, s, s0: _any(tr, lambda r: r["race"])))
+    return E
+
+
+EVENT_DEFS = _fevga_ev_defs() if V.FEVGA else _ev_defs()
 EVENT_NAMES = [f"{n}@{h}" for h in HORIZONS for (n, _s, _f) in EVENT_DEFS]
 
 

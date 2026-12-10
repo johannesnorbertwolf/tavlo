@@ -22,7 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 from explain.core import Engine, out_path, ROOT
-from explain.boardlang import GRAMMAR, Ctx, bank_matrix, to_text, size
+from explain import variant as V
+from explain.boardlang import grammar, Ctx, bank_matrix, to_text, size
 from explain.llm import get_backend, Pending, extract_json
 from explain import units as U
 
@@ -30,7 +31,25 @@ MAX_ROUNDS = 3
 EVID_DIR = lambda: os.path.dirname(out_path("naming", "evidence", "x"))
 
 
+FEVGA_RULES = ("Fevga (Greek long backgammon): 24 points, 15 checkers each, all start on one point; both sides "
+               "move the same way round. Nothing is hit or pinned: ONE checker holds a point and the other side "
+               "may not land there. Start lock: until a side's first checker has passed the opponent's start "
+               "point, only that one checker may leave the start. A side may not hold all six points of its own "
+               "start quarter, and may not build a six-point prime with no enemy checker in front of it. Bear off "
+               "only with all checkers home (exact number, or a larger die from the rearmost checker). Bearing off "
+               "all 15 wins; a double win if the opponent has borne off none.")
+
+
+GAME_WORDS = ({"game": "Fevga", "game_long": "Fevga (Greek long backgammon)",
+               "concepts": "blocking, primes, timing, the start lock, getting past the opponent's points, the race"}
+              if V.FEVGA else
+              {"game": "Plakoto", "game_long": "house-rules Plakoto",
+               "concepts": "structure, timing, pins, primes, escape, the race to pin the start checker"})
+
+
 def _rules_text(compact=False):
+    if V.FEVGA:
+        return FEVGA_RULES
     with open(os.path.join(ROOT, "rules.md")) as f:
         t = f.read()
     if compact:
@@ -41,8 +60,8 @@ def _rules_text(compact=False):
     return t
 
 
-SYSTEM_TMPL = """You are a backgammon/Plakoto expert and an interpretability scientist. You name an
-internal feature (a hidden unit) of a neural network that evaluates house-rules Plakoto positions.
+SYSTEM_TMPL = """You are a backgammon/{game} expert and an interpretability scientist. You name an
+internal feature (a hidden unit) of a neural network that evaluates {game_long} positions.
 
 {rules}
 
@@ -52,8 +71,7 @@ TASK: read the evidence about one unit and propose {n} hypotheses for what it de
 Each hypothesis needs a PROGRAM in the board language above that should rank positions
 like the unit's activation does (the engine scores it by rank correlation on unseen
 positions and by whether it moves the same way as the unit between sibling moves).
-Prefer expert-level, specific concepts (structure, timing, pins, primes, escape, the race
-to pin the start checker) over generic ones, but fidelity decides.
+Prefer expert-level, specific concepts ({concepts}) over generic ones, but fidelity decides.
 
 Answer with JSON only:
 {{"hypotheses": [{{"name": "short expert name (<= 6 words)", "summary": "one line",
@@ -63,11 +81,11 @@ Answer with JSON only:
 
 
 def system_prompt(compact: bool) -> str:
-    g = GRAMMAR
+    g = grammar()
     if compact:
         # drop the long examples to fit the on-device model's ~4k context
         g = g.split("Example:")[0].strip()
-    return SYSTEM_TMPL.format(rules=_rules_text(compact), grammar=g, n=2 if compact else 3)
+    return SYSTEM_TMPL.format(rules=_rules_text(compact), grammar=g, n=2 if compact else 3, **GAME_WORDS)
 
 
 # --------------------------------------------------------------------------- prepare
@@ -82,9 +100,12 @@ def regime_descriptions(data, reg_ids, k=8):
         "opp_off": U.run_scalar({"op": "borne_off", "side": "opp"}, C),
         "you_pips": U.run_scalar({"op": "pips", "side": "you"}, C),
         "opp_pips": U.run_scalar({"op": "pips", "side": "opp"}, C),
-        "pins_held_you": U.run_scalar({"op": "sum", "args": [{"op": "pinning", "side": "you"}]}, C),
-        "pins_held_opp": U.run_scalar({"op": "sum", "args": [{"op": "pinning", "side": "opp"}]}, C),
+        "pins_held_you": U.run_scalar({"op": "max_prime" if V.FEVGA else "sum", "side": "you",
+                                       "args": [] if V.FEVGA else [{"op": "pinning", "side": "you"}]}, C),
+        "pins_held_opp": U.run_scalar({"op": "max_prime" if V.FEVGA else "sum", "side": "opp",
+                                       "args": [] if V.FEVGA else [{"op": "pinning", "side": "opp"}]}, C),
     }
+    pin_word = "longest prime" if V.FEVGA else "pins held"
     out = {}
     for r in range(k + 1):
         m = reg_ids == r
@@ -93,7 +114,7 @@ def regime_descriptions(data, reg_ids, k=8):
         d = {n: float(v[m].mean()) for n, v in feats.items()}
         out[r] = (f"{m.mean():.0%} of positions; contact {d['contact']:.0%}; on start you {d['you_on_start']:.1f} / opp "
                   f"{d['opp_on_start']:.1f}; borne off you {d['you_off']:.1f} / opp {d['opp_off']:.1f}; pips you "
-                  f"{d['you_pips']:.0f} / opp {d['opp_pips']:.0f}; pins held you {d['pins_held_you']:.2f} / opp {d['pins_held_opp']:.2f}; "
+                  f"{d['you_pips']:.0f} / opp {d['opp_pips']:.0f}; {pin_word} you {d['pins_held_you']:.2f} / opp {d['pins_held_opp']:.2f}; "
                   f"mean value {float(data['value'][m].mean()):.2f}")
     return out
 

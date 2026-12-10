@@ -284,7 +284,7 @@ final class DrillModel: ObservableObject {
     /// The pending auto-advance after a correct attempt.
     private var advanceTask: Task<Void, Never>?
 
-    // ── Move explainer (#327, house Plakoto only) ─────────────────────────────
+    // ── Move explainer (#327 house Plakoto, #333 Fevga) ───────────────────────
     /// Why the compared move (your latest attempt, else the game move) falls short of the
     /// best: the facts behind the "What's wrong?" hint, the nudge and the "Why?" text.
     @Published private(set) var explanation: ExplanationPacket?
@@ -298,10 +298,13 @@ final class DrillModel: ObservableObject {
     private final class ExplainHold {}
     private let explainHold = ExplainHold()
 
-    /// Whether this drill's games can be explained (house Plakoto, explainer bundled).
-    var canExplain: Bool {
-        guard let config, MoveExplainer.supports(config) else { return false }
-        return AnalysisService.app.explainer != nil
+    /// Whether this drill's games can be explained (house Plakoto or Fevga, explainer bundled).
+    var canExplain: Bool { explainer != nil }
+
+    /// The explainer for this drill's variant, if any.
+    var explainer: MoveExplainer? {
+        guard let config, MoveExplainer.supports(config) else { return nil }
+        return AnalysisService.app.explainer(for: config)
     }
 
     // `play/loop.py` drill tolerances (drill_correct_floor / drill_correct_relative).
@@ -425,7 +428,7 @@ final class DrillModel: ObservableObject {
     /// Explain why `move` falls short of the card's best move (#327), off the main actor,
     /// with the background analysis paused meanwhile (the player is waiting).
     private func explain(_ move: [[Int]], gapPP: Double) {
-        guard canExplain, let b = current, let base = AnalysisService.app.explainer,
+        guard canExplain, let b = current, let base = explainer,
               move != b.bestMove else { return }
         explainTask?.cancel()
         explaining = true
@@ -891,7 +894,7 @@ private struct DrillCard: View {
                     showWhy.toggle()
                 }
             }
-            if !compact || showWhy, let voc = AnalysisService.app.explainer?.vocabulary {
+            if !compact || showWhy, let voc = model.explainer?.vocabulary {
                 let why = ExplanationText.render(x, vocabulary: voc, language: explainLanguage)
                 let plain = ExplanationSimple.why(x, vocabulary: voc, language: explainLanguage)
                 explainCard {
