@@ -143,11 +143,11 @@ public enum Glossary {
             id: "pin",
             titles: ["en": "Pin", "de": "Festsetzen", "nl": "Vastzetten", "el": "Πλάκωμα", "fa": "حبس"],
             definitions: [
-                "en": "In Plakoto you pin a single enemy checker by landing on it: it stays stuck under your checker and cannot move until you leave. Pinning the opponent's start (mother) checker is especially strong.",
-                "de": "Im Plakoto setzt du einen einzelnen Stein des Gegners fest, indem du auf ihn ziehst: Er bleibt unter deinem Stein gefangen und kann sich erst bewegen, wenn du weggehst. Den Startstein (die Mutter) festzusetzen ist besonders stark.",
-                "nl": "In Plakoto zet je een losse steen van de tegenstander vast door erop te landen: hij blijft onder jouw steen vastzitten en kan pas weer bewegen als jij weggaat. Vooral de startsteen (de moeder) vastzetten is sterk.",
-                "el": "Στο Πλακωτό, όταν πέσεις πάνω σε ένα μοναχό πούλι του αντιπάλου, το πλακώνεις: μένει κολλημένο κάτω από το δικό σου και δεν κουνιέται ώσπου να φύγεις. Το πλάκωμα της μάνας είναι ιδιαίτερα δυνατό.",
-                "fa": "در پلاکوتو اگر روی مهرهٔ تنهای حریف بنشینی، آن را حبس می‌کنی: زیر مهرهٔ تو گیر می‌افتد و تا وقتی نروی نمی‌تواند حرکت کند. حبس مهرهٔ مادر حریف بسیار قوی است.",
+                "en": "In Plakoto you pin a single enemy checker by landing on it: it stays stuck under your checker and cannot move until you leave. In standard Plakoto, pinning the opponent's last checker on its start point (the mother) can win you the game.",
+                "de": "Im Plakoto setzt du einen einzelnen Stein des Gegners fest, indem du auf ihn ziehst: Er bleibt unter deinem Stein gefangen und kann sich erst bewegen, wenn du weggehst. Im Standard-Plakoto kann das Festsetzen des letzten gegnerischen Steins auf seinem Startfeld (der Mutter) die Partie entscheiden.",
+                "nl": "In Plakoto zet je een losse steen van de tegenstander vast door erop te landen: hij blijft onder jouw steen vastzitten en kan pas weer bewegen als jij weggaat. In standaard Plakoto kan het vastzetten van de laatste steen van de tegenstander op zijn startpunt (de moeder) de partij beslissen.",
+                "el": "Στο Πλακωτό, όταν πέσεις πάνω σε ένα μοναχό πούλι του αντιπάλου, το πλακώνεις: μένει κολλημένο κάτω από το δικό σου και δεν κουνιέται ώσπου να φύγεις. Στο κανονικό Πλακωτό, αν πλακώσεις το τελευταίο πούλι του αντιπάλου στην αρχική του θέση (τη μάνα), μπορεί να κερδίσεις την παρτίδα.",
+                "fa": "در پلاکوتو اگر روی مهرهٔ تنهای حریف بنشینی، آن را حبس می‌کنی: زیر مهرهٔ تو گیر می‌افتد و تا وقتی نروی نمی‌تواند حرکت کند. در پلاکوتوی استاندارد، حبس آخرین مهرهٔ حریف در خانهٔ شروعش (مادر) می‌تواند بازی را برایت ببرد.",
             ],
             patterns: [
                 "en": ["pin(?:s|ned|ning)?"],
@@ -211,11 +211,11 @@ public enum Glossary {
             id: "start",
             titles: ["en": "Start point", "de": "Startfeld", "nl": "Startpunt", "el": "Μάνα (αρχική θέση)", "fa": "خانهٔ شروع"],
             definitions: [
-                "en": "The point where all your checkers begin. In Plakoto the last checker there is the mother checker: pinning it is especially strong (with house rules it wins the game at once).",
-                "de": "Das Feld, auf dem alle deine Steine beginnen. Im Plakoto ist der letzte Stein dort die Mutter: Sie festzusetzen ist besonders stark (mit Hausregeln gewinnt das sofort).",
-                "nl": "Het punt waar al je stenen beginnen. In Plakoto is de laatste steen daar de moeder: die vastzetten is extra sterk (met huisregels win je dan meteen).",
-                "el": "Η θέση όπου ξεκινούν όλα σου τα πούλια. Στο Πλακωτό το τελευταίο πούλι εκεί είναι η μάνα: το πλάκωμά της είναι ιδιαίτερα δυνατό (με τους κανόνες του σπιτιού κερδίζει αμέσως την παρτίδα).",
-                "fa": "خانه‌ای که همهٔ مهره‌هایت از آنجا شروع می‌کنند. در پلاکوتو آخرین مهره در آن خانه «مادر» است؛ حبس آن بسیار قوی است (با قوانین خانگی بازی را همان لحظه می‌برد).",
+                "en": "The point where all your checkers begin. In standard Plakoto, the last checker there is the mother: if your opponent pins it, you usually lose the game, worth 2 points.",
+                "de": "Das Feld, auf dem alle deine Steine beginnen. Im Standard-Plakoto ist der letzte Stein dort die Mutter: Setzt der Gegner sie fest, verlierst du meist die Partie, und sie zählt 2 Punkte.",
+                "nl": "Het punt waar al je stenen beginnen. In standaard Plakoto is de laatste steen daar de moeder: zet de tegenstander die vast, dan verlies je meestal de partij, die 2 punten waard is.",
+                "el": "Η θέση όπου ξεκινούν όλα σου τα πούλια. Στο κανονικό Πλακωτό το τελευταίο πούλι εκεί είναι η μάνα: αν την πλακώσει ο αντίπαλος, συνήθως χάνεις την παρτίδα, που μετράει 2 πόντους.",
+                "fa": "خانه‌ای که همهٔ مهره‌هایت از آنجا شروع می‌کنند. در پلاکوتوی استاندارد آخرین مهره در آن خانه «مادر» است: اگر حریف آن را حبس کند، معمولاً بازی را می‌بازی و آن بازی ۲ امتیاز دارد.",
             ],
             patterns: [
                 "en": ["start(?:ing)? points?", "start checkers?", "mother checker"],

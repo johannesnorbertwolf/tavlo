@@ -226,7 +226,9 @@
         }
       }
     },
-    "—" : {},
+    "—" : {
+
+    },
     "· %@ of %@" : {
       "localizations" : {
         "en" : {
@@ -272,7 +274,9 @@
         }
       }
     },
-    "(%@)" : {},
+    "(%@)" : {
+
+    },
     "(pass)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -302,7 +306,9 @@
         }
       }
     },
-    "%@" : {},
+    "%@" : {
+
+    },
     "%@ · %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -448,7 +454,9 @@
         }
       }
     },
-    "%@ blunders" : {},
+    "%@ blunders" : {
+
+    },
     "%@ gives up this game?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -507,7 +515,9 @@
         }
       }
     },
-    "%@ mistakes" : {},
+    "%@ mistakes" : {
+
+    },
     "%@ moving…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1343,7 +1353,9 @@
         }
       }
     },
-    "%@." : {},
+    "%@." : {
+
+    },
     "%@'s turn" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1407,7 +1419,9 @@
         }
       }
     },
-    "%lld" : {},
+    "%lld" : {
+
+    },
     "%lld adjusted during the game" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3505,7 +3519,9 @@
         }
       }
     },
-    "Computer used a reroll (%@ left)" : {},
+    "Computer used a reroll (%@ left)" : {
+
+    },
     "Computer used a reroll (%lld left)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3829,7 +3845,9 @@
         }
       }
     },
-    "DEBUG" : {},
+    "DEBUG" : {
+
+    },
     "Decline" : {
       "localizations" : {
         "de" : {
@@ -5388,7 +5406,9 @@
         }
       }
     },
-    "G" : {},
+    "G" : {
+
+    },
     "Game" : {
       "localizations" : {
         "de" : {
@@ -5974,7 +5994,9 @@
         }
       }
     },
-    "Hint (%@ left)" : {},
+    "Hint (%@ left)" : {
+
+    },
     "Hint (%lld left)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7753,7 +7775,9 @@
         }
       }
     },
-    "Next: game %@ of 3" : {},
+    "Next: game %@ of 3" : {
+
+    },
     "Next: game %lld of 3" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9691,7 +9715,9 @@
         }
       }
     },
-    "Reroll (%@ left)" : {},
+    "Reroll (%@ left)" : {
+
+    },
     "Reroll (%lld left)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12106,7 +12132,9 @@
         }
       }
     },
-    "Turn %@" : {},
+    "Turn %@" : {
+
+    },
     "Turn %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12427,7 +12455,9 @@
         }
       }
     },
-    "W" : {},
+    "W" : {
+
+    },
     "Waiting for %@…" : {
       "localizations" : {
         "de" : {
