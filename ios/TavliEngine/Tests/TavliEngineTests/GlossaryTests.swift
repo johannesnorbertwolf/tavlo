@@ -80,13 +80,16 @@ final class GlossaryTests: XCTestCase {
     }
 
     /// Real explanation texts: every language, both layers; the rule words are linked.
-    func testLinksInRealExplanations() throws {
-        let explainer = try XCTUnwrap(MoveExplainer.bundled(settings: .init(rolloutPairs: 100)))
+    func testLinksInRealExplanations() throws { try linksInRealExplanations("plakoto") }
+    func testStdLinksInRealExplanations() throws { try linksInRealExplanations("plakoto_standard") }
+
+    func linksInRealExplanations(_ variant: String) throws {
+        let explainer = try XCTUnwrap(MoveExplainer.bundled(variant: variant, settings: .init(rolloutPairs: 100)))
         let voc = explainer.vocabulary
-        let ds = try JSONDecoder().decode(ExplanationHintsTests.Fx.self, from: ExplainParityTests.loadData()).decisions.prefix(12)
+        let ds = try JSONDecoder().decode(ExplanationHintsTests.Fx.self, from: ExplainParityTests.loadData(variant)).decisions.prefix(12)
         var linked = 0, texts = 0
         for d in ds {
-            let p = try explainer.explain(before: ExplainParityTests.board(d.stacks_before), mover: d.mover == "W" ? .white : .black,
+            let p = try explainer.explain(before: ExplainParityTests.board(d.stacks_before, variant), mover: d.mover == "W" ? .white : .black,
                                           die1: d.roll[0], die2: d.roll[1], played: d.played, best: d.best, seed: 3)
             for lang in Glossary.languages {
                 let terms = Glossary.terms(vocabulary: voc, language: lang)
@@ -102,12 +105,12 @@ final class GlossaryTests: XCTestCase {
                 }
             }
         }
-        print("glossary links: \(linked) of \(texts) texts contain a term")
+        print("glossary links (\(variant)): \(linked) of \(texts) texts contain a term")
         XCTAssertGreaterThan(linked, texts / 3)
     }
 
     func testConceptTermsCarrySummaryAndExampleInAllLanguages() throws {
-        for variant in ["plakoto", "fevga"] {
+        for variant in ["plakoto", "plakoto_standard", "fevga"] {
             let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: variant))
             for lang in Glossary.languages {
                 let terms = Glossary.conceptTerms(voc, language: lang)
@@ -118,6 +121,6 @@ final class GlossaryTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(Glossary.conceptTermsOfAllVariants(language: "en").count, 22 + 17)
+        XCTAssertEqual(Glossary.conceptTermsOfAllVariants(language: "en").count, 22 + 14 + 17)
     }
 }

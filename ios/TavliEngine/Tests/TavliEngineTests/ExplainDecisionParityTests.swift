@@ -59,7 +59,8 @@ final class ExplainDecisionParityTests: XCTestCase {
             XCTAssertEqual(r.vB, d.vB, accuracy: 1e-4, d.id)
             for (a, b) in zip(r.attr, d.attr) { XCTAssertEqual(a, b, accuracy: 2e-5, d.id) }
             XCTAssertEqual(r.k70, d.k70, d.id)
-            XCTAssertEqual(r.recovered[2], d.recovered["3"]!, accuracy: 1e-3, d.id)
+            // a ratio over the gap: relative tolerance (a near-zero static gap amplifies float32 noise)
+            XCTAssertEqual(r.recovered[2], d.recovered["3"]!, accuracy: 1e-3 * max(1, abs(d.recovered["3"]!)), d.id)
             // opponent-roll channel
             let rb = try ExplainAttribution.rollBreakdown(net, enc, played: bA, best: bB, you: you)
             for (k, g) in d.roll_groups {
@@ -77,7 +78,7 @@ final class ExplainDecisionParityTests: XCTestCase {
             if let e = d.edit_best {
                 XCTAssertEqual(ed.best?.from, e.from, d.id)
                 XCTAssertEqual(ed.best?.to, e.to, d.id)
-                XCTAssertEqual(ed.best?.recovers ?? 0, e.recovers, accuracy: 1e-3, d.id)
+                XCTAssertEqual(ed.best?.recovers ?? 0, e.recovers, accuracy: 1e-3 * max(1, abs(e.recovers)), d.id)
             } else {
                 XCTAssertNil(ed.best, d.id)
             }

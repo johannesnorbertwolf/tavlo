@@ -73,7 +73,7 @@ final class MoveExplainerTests: XCTestCase {
     }
 
     func testEveryEventHasAPhraseInEveryLanguage() {
-        for name in ExplainPlay.eventNames + ExplainPlay.fevgaEventNames {
+        for name in ExplainPlay.eventNames + ExplainPlay.fevgaEventNames + ExplainPlay.stdEventNames {
             for lang in ExplanationText.languages {
                 XCTAssertNotNil(ExplanationText.eventPhrase(name, lang), "\(lang) \(name)")
                 let base = String(name.split(separator: "@")[0])
@@ -92,7 +92,7 @@ final class MoveExplainerTests: XCTestCase {
     func testUnsupportedConfigs() {
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.plakoto)))
         XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.fevga)))
-        XCTAssertFalse(MoveExplainer.supports(GameConfig(variant: GameVariants.plakotoStandard)))
+        XCTAssertTrue(MoveExplainer.supports(GameConfig(variant: GameVariants.plakotoStandard)))
         XCTAssertFalse(MoveExplainer.supports(GameConfig(variant: GameVariants.portes)))
     }
 

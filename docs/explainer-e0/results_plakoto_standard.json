@@ -1,0 +1,468 @@
+{
+ "n_analysed": 2889,
+ "n_analysed_e0_sample": 0,
+ "vocab": {
+  "e0_rescored": [],
+  "round2": [
+   0,
+   20,
+   23,
+   47,
+   53,
+   63,
+   75,
+   78,
+   98,
+   104,
+   105,
+   111,
+   112,
+   126
+  ],
+  "winning_backend": {
+   "0": "claude_r2",
+   "20": "claude_r2",
+   "23": "claude_r2",
+   "47": "claude_r2",
+   "53": "claude_r2",
+   "63": "claude_r2",
+   "75": "claude_r2",
+   "78": "claude_r2",
+   "98": "claude_r2",
+   "104": "claude_r2",
+   "105": "claude_r2",
+   "111": "claude_r2",
+   "112": "claude_r2",
+   "126": "claude_r2"
+  }
+ },
+ "naming": {
+  "retry_accepted": [],
+  "new_accepted": [
+   63,
+   111,
+   78,
+   47,
+   104,
+   126,
+   105,
+   53,
+   75,
+   20,
+   0,
+   98,
+   23,
+   112
+  ],
+  "accepted_by_backend": {
+   "claude_r2": [
+    63,
+    111,
+    78,
+    47,
+    104,
+    126,
+    105,
+    53,
+    75,
+    20,
+    0,
+    98,
+    23,
+    112
+   ],
+   "deepseek_r2": [],
+   "claude_opus_r2": []
+  },
+  "accepted_only_by": {
+   "claude_r2": [
+    63,
+    111,
+    78,
+    47,
+    104,
+    126,
+    105,
+    53,
+    75,
+    20,
+    0,
+    98,
+    23,
+    112
+   ],
+   "deepseek_r2": [],
+   "claude_opus_r2": []
+  },
+  "e0_accepted_still_accepted_on_r2_data": [],
+  "per_unit": {
+   "claude_r2": {
+    "63": {
+     "rho_all": 0.7535314986382998,
+     "rho_regime": 0.7680645174724419,
+     "auroc_all": 0.8965753902929452,
+     "contrast_sign": 0.9946091644204852,
+     "accepted": true,
+     "name": "Opp mobility, exposed blots",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "111": {
+     "rho_all": 0.7648508387565354,
+     "rho_regime": 0.7694195109423492,
+     "auroc_all": 0.7825620624165593,
+     "contrast_sign": 1.0,
+     "accepted": true,
+     "name": "My pins on enemy checkers",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "78": {
+     "rho_all": 0.7208809815744714,
+     "rho_regime": 0.6878936605119412,
+     "auroc_all": 0.8923773392830187,
+     "contrast_sign": 0.9872340425531915,
+     "accepted": true,
+     "name": "Early pinning game, safe",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "47": {
+     "rho_all": 0.7656559862835516,
+     "rho_regime": 0.7509452570046685,
+     "auroc_all": 0.9406862161733837,
+     "contrast_sign": 0.9875518672199171,
+     "accepted": true,
+     "name": "Outfield blot shots plus length",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "104": {
+     "rho_all": 0.6825649440227669,
+     "rho_regime": 0.689985287828512,
+     "auroc_all": 0.9046646954707706,
+     "contrast_sign": 0.8,
+     "accepted": true,
+     "name": "Low home pins, no outer pins",
+     "rounds": 5,
+     "accepted_in_round": 5,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "126": {
+     "rho_all": 0.6991606119685105,
+     "rho_regime": 0.7326587222734368,
+     "auroc_all": 0.865296056222692,
+     "contrast_sign": 0.9503105590062112,
+     "accepted": true,
+     "name": "Pins plus loose back checkers",
+     "rounds": 1,
+     "accepted_in_round": 1,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "28": {
+     "rho_all": 0.6279958492369043,
+     "rho_regime": 0.6096985853310769,
+     "auroc_all": 0.7438023631184122,
+     "contrast_sign": 0.8924485125858124,
+     "accepted": false,
+     "name": "Low mobility, outer blots, back pins",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "105": {
+     "rho_all": 0.6390337538503372,
+     "rho_regime": 0.5991249365410647,
+     "auroc_all": 0.9228635059375152,
+     "contrast_sign": 0.8914027149321267,
+     "accepted": true,
+     "name": "Pin-free safety gate",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "66": {
+     "rho_all": 0.8630960005563851,
+     "rho_regime": 0.8639185307393678,
+     "auroc_all": 0.8965897826730184,
+     "contrast_sign": 0.23,
+     "accepted": false,
+     "name": "Trapped in opp home, gated",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "53": {
+     "rho_all": 0.796789700956943,
+     "rho_regime": 0.7786955521547855,
+     "auroc_all": 0.8490734929736325,
+     "contrast_sign": 0.9905362776025236,
+     "accepted": true,
+     "name": "Loose mother blots, free checkers",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "1": {
+     "rho_all": 0.32245637731904,
+     "rho_regime": 0.3227496173052085,
+     "auroc_all": 0.7360139869790487,
+     "contrast_sign": 0.935,
+     "accepted": false,
+     "name": "Opp outer prime, opp not home",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "75": {
+     "rho_all": 0.7181872944815669,
+     "rho_regime": 0.7191677534403998,
+     "auroc_all": 0.8098038924401785,
+     "contrast_sign": 0.8743315508021391,
+     "accepted": true,
+     "name": "Immobile stack, opponent past me",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "67": {
+     "rho_all": 0.6247573186787752,
+     "rho_regime": 0.6219930740593002,
+     "auroc_all": 0.8760992572167458,
+     "contrast_sign": 0.4264264264264264,
+     "accepted": false,
+     "name": "Mutual pins, opponent ahead in race",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "20": {
+     "rho_all": 0.49657423809265816,
+     "rho_regime": 0.39828130804153833,
+     "auroc_all": 0.9383590112623026,
+     "contrast_sign": 0.885,
+     "accepted": true,
+     "name": "Free mobility with low exposure",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    },
+    "42": {
+     "rho_all": 0.6751627153954514,
+     "rho_regime": 0.6804459870670418,
+     "auroc_all": 0.7818553204723185,
+     "contrast_sign": 0.734006734006734,
+     "accepted": false,
+     "name": "All pins on me, race behind",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "12": {
+     "rho_all": 0.6285407790865257,
+     "rho_regime": 0.6463073408299805,
+     "auroc_all": 0.7597409797011079,
+     "contrast_sign": 0.9779874213836478,
+     "accepted": false,
+     "name": "Opponent frozen, my rear advanced",
+     "rounds": 6,
+     "accepted_in_round": null,
+     "accepted_framings": []
+    },
+    "0": {
+     "rho_all": 0.6131109024521577,
+     "rho_regime": 0.6171981102523997,
+     "auroc_all": 0.8746531294860845,
+     "contrast_sign": 0.959731543624161,
+     "accepted": true,
+     "name": "Unpinned rear, fewer total blots",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "98": {
+     "rho_all": 0.707653039457208,
+     "rho_regime": 0.7052745180719808,
+     "auroc_all": 0.8892317798499344,
+     "contrast_sign": 0.9757785467128027,
+     "accepted": true,
+     "name": "Back stack intact, builders out",
+     "rounds": 2,
+     "accepted_in_round": 2,
+     "accepted_framings": [
+      "C"
+     ]
+    },
+    "23": {
+     "rho_all": 0.7381879761489045,
+     "rho_regime": 0.7618484557132501,
+     "auroc_all": 0.9478220974769824,
+     "contrast_sign": 0.8723404255319149,
+     "accepted": true,
+     "name": "Unpinned opponent, safe structure",
+     "rounds": 3,
+     "accepted_in_round": 3,
+     "accepted_framings": [
+      "A"
+     ]
+    },
+    "112": {
+     "rho_all": 0.802186322506736,
+     "rho_regime": 0.808383222520199,
+     "auroc_all": 0.9103029114071659,
+     "contrast_sign": 0.9221789883268483,
+     "accepted": true,
+     "name": "Trap gated blot shots",
+     "rounds": 4,
+     "accepted_in_round": 4,
+     "accepted_framings": [
+      "B"
+     ]
+    }
+   },
+   "deepseek_r2": {},
+   "claude_opus_r2": {}
+  },
+  "calls": {
+   "claude_r2": 74,
+   "deepseek_r2": 0,
+   "claude_opus_r2": 0
+  },
+  "deepseek_cost_usd_upper_bound": 0
+ },
+ "A2": {
+  "top20_units_rho_ge_0.7": 0,
+  "units21_40_rho_ge_0.7": 11,
+  "top20_accepted": 0,
+  "units21_40_accepted": 14
+ },
+ "A1": {
+  "all": 0.5687088958116996,
+  "e0_sample": NaN,
+  "target": 0.65
+ },
+ "A5_mechanical": {
+  "trivial_linear_within_70_130": 0.1124956732433368,
+  "ours_top3_units_within_70_130": 0.42229145032883353
+ },
+ "packets_all_mistakes": {
+  "e0_vocab": {
+   "n": 2889,
+   "mean_unnamed_share": 1.0,
+   "median_unnamed_share": 1.0,
+   "with_named_reason": 0.0,
+   "named_reasons_mean": 0.0,
+   "named_sufficiency_median": 0.0,
+   "named_within_70_130": 0.0,
+   "named_share_of_attr_median": 0.0
+  },
+  "r2_vocab": {
+   "n": 2889,
+   "mean_unnamed_share": 0.5281136879419809,
+   "median_unnamed_share": 0.5015875540818163,
+   "with_named_reason": 0.8992731048805815,
+   "named_reasons_mean": 2.0702665282104533,
+   "named_sufficiency_median": 0.4706222116947174,
+   "named_within_70_130": 0.22152994115610938,
+   "named_share_of_attr_median": 0.49973374605178833
+  }
+ },
+ "A3": {
+  "e0_decisions": {
+   "n": 0,
+   "value": null,
+   "top_event_stable": null
+  },
+  "new_decisions": {
+   "n": 60,
+   "value": 1.0,
+   "top_event_stable": 0.8833333333333333
+  }
+ },
+ "narration": {
+  "template_claims_ok": 1.0,
+  "claude_r2": {
+   "claim_pass_first": 1.0,
+   "claim_pass_after_regen": 1.0,
+   "packets_ok_final": 30,
+   "n": 30,
+   "fell_back": 0
+  }
+ },
+ "packets_30": {
+  "with_named_reason": 29,
+  "named_reasons_mean": 2.4,
+  "named_sufficiency_median": 0.3532911241054535,
+  "unnamed_pp_median_abs": 2.1500000000000004
+ },
+ "judge_hard": {
+  "template": {
+   "rate": 0.8666666666666667,
+   "n": 30
+  },
+  "trivial": {
+   "rate": 0.9333333333333333,
+   "n": 30
+  },
+  "claude_r2": {
+   "rate": 0.9333333333333333,
+   "n": 30
+  }
+ },
+ "naming_summary_r2": {
+  "claude_r2": {
+   "units": 20,
+   "calls": 74,
+   "hypotheses": 222,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 400171,
+   "tokens_out_est": 39383
+  },
+  "deepseek_r2": {
+   "units": 0,
+   "calls": 0,
+   "hypotheses": 0,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 0,
+   "tokens_out_est": 0
+  },
+  "claude_opus_r2": {
+   "units": 0,
+   "calls": 0,
+   "hypotheses": 0,
+   "program_errors": 0,
+   "parse_failures": 0,
+   "tokens_in_est": 0,
+   "tokens_out_est": 0
+  }
+ },
+ "variant": "plakoto_standard"
+}
