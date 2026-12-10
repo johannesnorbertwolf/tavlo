@@ -81,6 +81,63 @@ Greek needs a native-speaker check, like the in-app texts.
   request logs (no IPs, tokens or payloads; kept 3 days).
 - Account deletion in the app: Settings → Online account → Delete account (App Review 5.1.1(v)).
 
+### What's new in 1.1
+
+Paste into "What's New in This Version" (≤ 4000 characters). Handicaps stay out of the listing
+(experimental). App Store Connect has no Persian localization; the fa text is for the website.
+
+**en**
+```
+Learn from your mistakes:
+• The drill now explains why the best move is better: a plain first line, more detail if you want it (Fevga and house-rules Plakoto)
+• "What's wrong?" and a hint before the solution, and undo while you try
+• Your game history keeps every finished game with its analysis
+• Review and drill your online games too, including your opponent's mistakes
+Also: four clear computer levels, resign in online games, and easier bearing off (glowing tray, bigger tap area, optional bear-off button).
+```
+
+**de**
+```
+Lerne aus deinen Fehlern:
+• Der Drill erklärt jetzt, warum der beste Zug besser ist: erst ein einfacher Satz, auf Wunsch mehr Details (Fevga und Plakoto mit Hausregeln)
+• „Was ist falsch?“ und ein Tipp vor der Lösung, und Rückgängig, während du probierst
+• Dein Spielverlauf behält jede beendete Partie mit ihrer Analyse
+• Analyse und Drill auch für deine Online-Partien, samt den Fehlern deines Gegners
+Außerdem: vier klare Computer-Stufen, Aufgeben in Online-Partien und leichteres Herausspielen (leuchtende Ablage, größere Tippfläche, optionaler „Vom Brett“-Knopf).
+```
+
+**nl**
+```
+Leer van je fouten:
+• De drill legt nu uit waarom de beste zet beter is: eerst één eenvoudige zin, meer details als je wilt (Fevga en Plakoto met huisregels)
+• "Wat is er mis?" en een tip vóór de oplossing, en ongedaan maken terwijl je probeert
+• Je spelgeschiedenis bewaart elk afgelopen potje met de analyse
+• Analyse en drill ook voor je online potjes, inclusief de fouten van je tegenstander
+Verder: vier duidelijke computerniveaus, opgeven in online potjes en makkelijker uitspelen (oplichtende bak, groter tikvlak, optionele knop „Uitspelen“).
+```
+
+**el** (needs a native-speaker check)
+```
+Μάθε από τα λάθη σου:
+• Η εξάσκηση εξηγεί πλέον γιατί η καλύτερη κίνηση είναι καλύτερη: πρώτα μια απλή φράση, περισσότερες λεπτομέρειες αν θέλεις (Φεύγα και Πλακωτό με τους κανόνες του σπιτιού)
+• «Τι φταίει;» και μια βοήθεια πριν από τη λύση, και αναίρεση όσο δοκιμάζεις
+• Το ιστορικό σου κρατά κάθε τελειωμένη παρτίδα με την ανάλυσή της
+• Ανάλυση και εξάσκηση και στις online παρτίδες σου, μαζί με τα λάθη του αντιπάλου
+Επίσης: τέσσερα καθαρά επίπεδα υπολογιστή, παραίτηση σε online παρτίδες και πιο εύκολο μάζεμα (φωτεινή θήκη, μεγαλύτερη περιοχή αγγίγματος, προαιρετικό κουμπί «Μάζεμα»).
+```
+
+**fa** (needs a native-speaker check)
+```
+از اشتباه‌هایت یاد بگیر:
+• تمرین حالا توضیح می‌دهد چرا بهترین حرکت بهتر است: اول یک جملهٔ ساده، و اگر بخواهی جزئیات بیشتر (فِوگا و پلاکوتو با قوانین خانگی)
+• «چه چیزی اشتباه است؟» و یک راهنمایی پیش از راه‌حل، و برگرداندن حرکت هنگام تلاش
+• تاریخچهٔ بازی‌ها هر بازی تمام‌شده را با تحلیلش نگه می‌دارد
+• بازی‌های آنلاینت را هم مرور و تمرین کن، همراه با اشتباه‌های حریف
+همچنین: چهار سطح روشن برای کامپیوتر، انصراف در بازی‌های آنلاین و جمع کردن آسان‌تر مهره‌ها (سینی درخشان، ناحیهٔ لمس بزرگ‌تر، دکمهٔ اختیاری جمع کردن).
+```
+
+---
+
 ### What's new in 1.0.2
 
 Paste into "What's New in This Version" (≤ 4000 characters). App Store Connect has no Persian
