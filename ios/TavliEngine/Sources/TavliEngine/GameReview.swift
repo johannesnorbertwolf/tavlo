@@ -90,11 +90,15 @@ public struct PlyEvaluation: Sendable {
     /// The variant's `maxPoints` (1 = Plakoto's win probability, 2 = a 2-point
     /// variant's normalized equity). Scales gaps to `decisionLoss` (#231).
     public let pointScale: Int
+    /// Played by the computer for the human via "Finish for me" (#350): shown labelled in the
+    /// review, never graded (`severity` is `.none`), excluded from accuracy and the drill.
+    public let autoplayed: Bool
 
     public init(plyNumber: Int, die1: Int, die2: Int, boardStacks: [[Color]],
                 mover: Color, playedMove: [[Int]], playedScore: Float,
                 bestMove: [[Int]], bestScore: Float, hadChoice: Bool = true,
-                depth: Int = 2, pointScale: Int = 1) {
+                depth: Int = 2, pointScale: Int = 1, autoplayed: Bool = false) {
+        self.autoplayed = autoplayed
         self.plyNumber = plyNumber
         self.die1 = die1
         self.die2 = die2
@@ -127,7 +131,7 @@ public struct PlyEvaluation: Sendable {
     /// none / inaccuracy / mistake / blunder by `decisionLoss` (#231). Forced plies
     /// are always `none`.
     public var severity: MoveSeverity {
-        hadChoice ? MoveSeverity.classify(lossPoints: decisionLoss) : .none
+        hadChoice && !autoplayed ? MoveSeverity.classify(lossPoints: decisionLoss) : .none
     }
 
     /// `severity == .blunder` (≥ 10 pp) — the rule the review badge and the drill use.
@@ -287,7 +291,7 @@ public enum GameReview {
                         bestMove: pairs(of: legal[bestIdx]),
                         bestScore: scores[bestIdx],
                         hadChoice: legal.count > 1,
-                        pointScale: variant.maxPoints
+                        pointScale: variant.maxPoints, autoplayed: ply.isAutoplayed
                     )
                     evaluations.append(evaluation)
                     onEvaluation?(evaluation)
@@ -326,6 +330,7 @@ public enum GameReview {
         let boardStacks: [[Color]]
         let mover: Color
         let playedPairs: [[Int]]
+        var autoplayed = false
     }
 
     /// Progressive, deepening analysis (#103). Scores every human ply at **1-ply
@@ -395,7 +400,7 @@ public enum GameReview {
                 playedMove: entry.playedMove, playedScore: Float(entry.playedScore),
                 bestMove: entry.bestMove, bestScore: Float(entry.bestScore),
                 hadChoice: legalMoveCount(ctx, config: config) > 1, depth: entry.depth,
-                pointScale: config.variant.maxPoints)
+                pointScale: config.variant.maxPoints, autoplayed: ctx.autoplayed)
         }
 
         passes: for (pass, depth) in depths.enumerated() {
@@ -448,7 +453,7 @@ public enum GameReview {
                 contexts.append(PlyContext(
                     plyNumber: index + 1, die1: ply.die1, die2: ply.die2,
                     boardStacks: board.captureStacks(), mover: mover,
-                    playedPairs: ply.halfMoves))
+                    playedPairs: ply.halfMoves, autoplayed: ply.isAutoplayed))
             }
             for pair in ply.halfMoves where pair.count == 2 {
                 let from = pair[0], to = pair[1]
@@ -488,7 +493,8 @@ public enum GameReview {
             boardStacks: ctx.boardStacks, mover: ctx.mover,
             playedMove: ctx.playedPairs, playedScore: scores[playedIdx],
             bestMove: pairs(of: legal[bestIdx]), bestScore: scores[bestIdx],
-            hadChoice: legal.count > 1, depth: depth, pointScale: config.variant.maxPoints)
+            hadChoice: legal.count > 1, depth: depth, pointScale: config.variant.maxPoints,
+            autoplayed: ctx.autoplayed)
     }
 
     // Deepening cutoffs (#103). Pass 1 (→2-ply) re-scores *every* real-choice ply, so
@@ -552,7 +558,7 @@ public enum GameReview {
                 playedMove: entry.playedMove, playedScore: Float(entry.playedScore),
                 bestMove: entry.bestMove, bestScore: Float(entry.bestScore),
                 hadChoice: legalMoveCount(ctx, config: config) > 1, depth: entry.depth,
-                pointScale: config.variant.maxPoints)
+                pointScale: config.variant.maxPoints, autoplayed: ctx.autoplayed)
         }
         return GameReviewResult(evaluations: evaluations.sorted { $0.plyNumber < $1.plyNumber })
     }

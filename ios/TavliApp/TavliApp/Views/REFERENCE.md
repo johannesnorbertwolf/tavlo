@@ -535,6 +535,14 @@ for 2-point variants; #256: their equity is expected points, so the UI says poin
   injected `onBack`.
 - **`SaveButton`** (#61) — download glyph + "Save", `ChromeButton(role: .secondary)`,
   calling the injected open-dialog action.
+- **`FinishButton`** (#350) — forward-end icon + "Finish for me" (secondary role), beside Resign
+  on the iPad (landscape side panel and portrait bar) and as a "Finish for me" entry in the
+  iPhone "⋯" menu, offline only. It opens a confirmation alert (`showFinishConfirm`,
+  "Finish this game for you?" / "Keep playing" / "Finish for me"), then `session.finishForMe()`.
+  While `session.isFinishing`, `controlsArea` replaces Undo/Done with a calm line ("The computer
+  is playing the game out…" + spinner) and a "Skip to result" button (`session.skipFinish()`);
+  Save / Resign / Finish and the menu's game entries are hidden. The normal result overlay
+  follows.
 - **`SurrenderButton`** (#74) — flag + "Resign", `ChromeButton(role: .destructive)`.
 - **`TurnIndicatorView`** — maps `session.phase` to a headline: `.awaitingRoll` →
   "`<Name>`'s turn" + "Tap dice to roll" caption; `.picking` → "Pick a checker";

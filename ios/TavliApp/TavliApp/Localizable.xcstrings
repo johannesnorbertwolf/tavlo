@@ -16587,6 +16587,146 @@
           }
         }
       }
+    },
+    "Finish for me" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Ende spielen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Τέλειωσέ το για μένα"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمامش کن"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak het af voor mij"
+          }
+        }
+      }
+    },
+    "Finish this game for you?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Partie für dich zu Ende spielen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Να τελειώσει το παιχνίδι για σένα;"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این بازی را برایت تمام کنیم؟"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze partij voor je afmaken?"
+          }
+        }
+      }
+    },
+    "The computer plays both sides to the end while you watch. The result counts as usual." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Computer spielt beide Seiten zu Ende, während du zusiehst. Das Ergebnis zählt wie gewohnt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής παίζει και τις δύο πλευρές ως το τέλος, ενώ εσύ παρακολουθείς. Το αποτέλεσμα μετράει κανονικά."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رایانه هر دو طرف را تا پایان بازی می‌کند و تو تماشا می‌کنی. نتیجه مثل همیشه حساب می‌شود."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De computer speelt beide kanten uit terwijl jij kijkt. De uitslag telt gewoon mee."
+          }
+        }
+      }
+    },
+    "The computer is playing the game out…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Computer spielt die Partie zu Ende …"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής παίζει το παιχνίδι ως το τέλος …"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رایانه بازی را تا پایان می‌برد …"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De computer speelt de partij uit …"
+          }
+        }
+      }
+    },
+    "Skip to result" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Ergebnis"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετάβαση στο αποτέλεσμα"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفتن به نتیجه"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar de uitslag"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

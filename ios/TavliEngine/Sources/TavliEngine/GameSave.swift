@@ -80,13 +80,20 @@ public struct PlyRecord: Codable, Equatable, Sendable {
     /// offline), so every other save and payload encodes exactly as before; older
     /// readers ignore it.
     public let weighted: Int?
+    /// "Finish for me" (#350): the computer played this ply for the human side. The review
+    /// labels it, never grades it as the player's move, and it feeds no drill, accuracy or
+    /// mistake count. Absent (nil) for every normally played ply, so other saves encode as before.
+    public let autoplayed: Bool?
 
-    public init(die1: Int, die2: Int, halfMoves: [[Int]], weighted: Int? = nil) {
+    public init(die1: Int, die2: Int, halfMoves: [[Int]], weighted: Int? = nil, autoplayed: Bool = false) {
         self.die1 = die1
         self.die2 = die2
         self.halfMoves = halfMoves
         self.weighted = weighted == 0 ? nil : weighted
+        self.autoplayed = autoplayed ? true : nil
     }
+
+    public var isAutoplayed: Bool { autoplayed == true }
 }
 
 /// The dice of the turn in progress (#171): rolled for the side on move but not yet

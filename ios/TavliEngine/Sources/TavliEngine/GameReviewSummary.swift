@@ -50,7 +50,7 @@ public struct GameReviewSummary: Equatable, Sendable {
     /// below are over what is in.
     public init(color: Color, evaluations: [PlyEvaluation], luck: [PlyLuck]? = nil) {
         let mine = evaluations.filter { $0.mover == color }
-        let choices = mine.filter(\.hadChoice)
+        let choices = mine.filter { $0.hadChoice && !$0.autoplayed }
         let accuracy = choices.isEmpty ? nil
             : choices.reduce(0.0) { $0 + $1.accuracy } / Double(choices.count)
         self.init(

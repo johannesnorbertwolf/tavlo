@@ -318,7 +318,7 @@ struct GameReviewView: View {
 
     private func inFilter(_ e: PlyEvaluation) -> Bool {
         switch activeFilter {
-        case .mine: return e.mover == humanColor && e.hadChoice
+        case .mine: return e.mover == humanColor && e.hadChoice && !e.autoplayed
         case .mistakes: return e.mover == humanColor && e.severity >= .mistake
         case .all: return true
         }
@@ -417,7 +417,7 @@ struct GameReviewView: View {
     /// The best move the board draws: on your own plies with a choice, always (#233,
     /// no Compare toggle); never on the opponent's, where amber is just the move played.
     private func boardBestMove(_ eval: PlyEvaluation) -> [[Int]]? {
-        eval.mover == humanColor && eval.hadChoice ? eval.bestMove : nil
+        eval.mover == humanColor && eval.hadChoice && !eval.autoplayed ? eval.bestMove : nil
     }
 
     /// The full board at the move's position with the move (and best) drawn on it.
@@ -921,9 +921,11 @@ struct GameReviewView: View {
             // text agrees with the board: "best move played" shows only when the moves
             // are actually identical, never just close in score (#103).
             VStack(alignment: .leading, spacing: 10) {
-                moveLine(label: playedLabel(eval.mover), move: notation(eval, eval.playedMove),
+                moveLine(label: eval.autoplayed ? Text("Finish for me") : playedLabel(eval.mover), move: notation(eval, eval.playedMove),
                          pct: Double(eval.playedScore), swatch: drawn.played ? .played : nil)
-                if eval.hadChoice {
+                if eval.autoplayed {
+                    EmptyView()   // played by "Finish for me" (#350): not graded
+                } else if eval.hadChoice {
                     moveLine(label: Text("Best move"), move: notation(eval, eval.bestMove),
                              pct: Double(eval.bestScore), swatch: drawn.best ? .best : nil)
                     Group {
