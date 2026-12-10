@@ -169,6 +169,9 @@ struct GameView: View {
     /// Online: confirm before giving up the current game.
     @State private var showResignGameConfirm = false
     @State private var surrenderChanceLine: String? = nil
+    /// What the open confirmation says resigning costs (#349); passed to `surrender`
+    /// so the price shown is the price recorded.
+    @State private var surrenderPoints = 1
 
     /// Drives the settings sheet (#77).
     @State private var showSettings = false
@@ -487,7 +490,7 @@ struct GameView: View {
                     if let onGiveUp {
                         onGiveUp()
                     } else {
-                        session.surrender(as: surrenderingColor)
+                        session.surrender(as: surrenderingColor, points: surrenderPoints)
                         onAutosave()
                     }
                 }
@@ -612,17 +615,28 @@ struct GameView: View {
         guard online == nil, let resigning = session.surrenderingColor else { return }
         surrenderingColor = resigning
         surrenderChanceLine = nil
+        surrenderPoints = 1
         if session.aiColor == nil {
             // Two players: say who wins; no win chance (that is the computer's view).
             surrenderChanceLine = String(localized: "\(ChromeTheme.displayName(resigning.opponent)) wins this game.")
-        } else if let p = session.humanWinProbability, p > surrenderWarningThreshold {
+        } else {
+            // 2-point variants (#349): say the price up front; a likely mars costs 2.
+            var lines: [String] = []
             if session.game.variant.reportsEquity {
-                let equity = EvalScale(variant: session.game.variant).value(p)
-                surrenderChanceLine = String(localized: "The computer still rates your position at \(equity) points.")
-            } else {
-                let pct = Int((p * 100).rounded())
-                surrenderChanceLine = String(localized: "You still have a \(pct)% chance of winning.")
+                surrenderPoints = session.resignPoints
+                lines.append(surrenderPoints >= 2 ? String(localized: "You lose 2 points (mars).")
+                                                  : String(localized: "You lose 1 point."))
             }
+            if let p = session.humanWinProbability, p > surrenderWarningThreshold {
+                if session.game.variant.reportsEquity {
+                    let equity = EvalScale(variant: session.game.variant).value(p)
+                    lines.append(String(localized: "The computer still rates your position at \(equity) points."))
+                } else {
+                    let pct = Int((p * 100).rounded())
+                    lines.append(String(localized: "You still have a \(pct)% chance of winning."))
+                }
+            }
+            surrenderChanceLine = lines.isEmpty ? nil : lines.joined(separator: "\n")
         }
         showSurrenderConfirm = true
     }

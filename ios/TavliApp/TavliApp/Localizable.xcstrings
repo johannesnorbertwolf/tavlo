@@ -16531,6 +16531,62 @@
           }
         }
       }
+    },
+    "You lose 2 points (mars)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du verlierst 2 Punkte (Mars)."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χάνεις 2 πόντους (μαρς)."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "۲ امتیاز می‌بازی (مارس)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je verliest 2 punten (gammon)."
+          }
+        }
+      }
+    },
+    "You lose 1 point." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du verlierst 1 Punkt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χάνεις 1 πόντο."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "۱ امتیاز می‌بازی."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je verliest 1 punt."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
