@@ -15,7 +15,7 @@ final class ExplainParityTests: XCTestCase {
         let programs: [String: Prog]
     }
 
-    /// Fixtures per variant: `explain_fixtures.json` (house Plakoto), `explain_fixtures_fevga.json`.
+    /// Fixtures per variant: `explain_fixtures.json` (house Plakoto), `explain_fixtures_<variant>.json`.
     static func loadData(_ variant: String = "plakoto") throws -> Data {
         let name = variant == "plakoto" ? "explain_fixtures" : "explain_fixtures_\(variant)"
         let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "ExplainFixtures")
@@ -24,7 +24,7 @@ final class ExplainParityTests: XCTestCase {
     }
 
     static func gameVariant(_ variant: String) -> any GameVariant {
-        variant == "fevga" ? GameVariants.fevga : GameVariants.plakoto
+        GameVariants.variant(forID: variant) ?? GameVariants.plakoto
     }
 
     static func board(_ stacks: [[String]], _ variant: String = "plakoto") -> GameBoard {
@@ -39,6 +39,9 @@ final class ExplainParityTests: XCTestCase {
     func testFevgaBoardProgramsMatchPython() throws { try programParity("fevga") }
     func testVocabularyLoads() throws { try vocabularyLoads("plakoto") }
     func testFevgaVocabularyLoads() throws { try vocabularyLoads("fevga") }
+    func testStdNetActivationsValuesAndGradients() throws { try netParity("plakoto_standard") }
+    func testStdBoardProgramsMatchPython() throws { try programParity("plakoto_standard") }
+    func testStdVocabularyLoads() throws { try vocabularyLoads("plakoto_standard") }
 
     func netParity(_ variant: String) throws {
         let fx = try JSONDecoder().decode(Fx.self, from: Self.loadData(variant))

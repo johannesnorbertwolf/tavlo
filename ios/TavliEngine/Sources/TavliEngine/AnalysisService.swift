@@ -400,7 +400,7 @@ public final class GameAnalysisJob: ObservableObject {
     /// The next unit of work, lowest tier first: 1-ply for every unscored ply, the dice
     /// luck of every ply, 2-ply for every ply with a choice, then 3-ply for the close
     /// calls of `refineColors` (`GameReview.shouldRefine`, as the review's last pass),
-    /// then (house Plakoto or Fevga, `explainMistakes`) an explanation of every ply that loses at
+    /// then (house or standard Plakoto, or Fevga; `explainMistakes`) an explanation of every ply that loses at
     /// least `explainMinGapPP` at its deepest evaluation (≥ 2-ply).
     func nextUnit() -> AnalysisUnit? {
         guard agent != nil else { return nil }
@@ -593,7 +593,7 @@ public final class AnalysisService {
             kick()
         }
     }
-    /// Explain mistakes (house Plakoto or Fevga, ≥ the explainer's `minGapPP`) after the 1/2/3-ply
+    /// Explain mistakes (house or standard Plakoto, or Fevga; ≥ the explainer's `minGapPP`) after the 1/2/3-ply
     /// passes, as the lowest-priority work (`MoveExplainer`). Off unless the owner turns
     /// it on (the app does; tests opt in).
     public var explainMistakes: Bool {
@@ -618,7 +618,7 @@ public final class AnalysisService {
         return e
     }
 
-    /// The explainer for games under `config` (house Plakoto or Fevga, made once per
+    /// The explainer for games under `config` (house or standard Plakoto, or Fevga; made once per
     /// variant), or `nil` when the variant is not covered or its resources are missing.
     public func explainer(for config: GameConfig) -> MoveExplainer? {
         guard MoveExplainer.supports(config) else { return nil }

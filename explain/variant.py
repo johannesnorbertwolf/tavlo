@@ -1,5 +1,11 @@
-"""Which game the explainer studies (house Plakoto or Fevga), chosen once per process
-with `$EXPLAIN_VARIANT` ("plakoto", the default, or "fevga").
+"""Which game the explainer studies (house Plakoto, standard Plakoto or Fevga), chosen once
+per process with `$EXPLAIN_VARIANT` ("plakoto", the default, "plakoto_standard" or "fevga").
+
+Standard Plakoto (#335) shares house Plakoto's board, coordinates and pins; it differs in
+the end of the game (mother pin: a 2-point win once the pinner's own start is empty; both
+mothers pinned = draw; 2 points when the loser has borne off none), the move rules (max dice,
+larger die, larger-die bear-off from the highest point) and its net (`plakoto_std_v1` =
+`unary_v3` + 8 mother/bear-off features). Shared Plakoto code runs for it unless `STD`.
 
 Everything rules-specific that the shared pipeline needs goes through `V`:
 model/config, board class, the side-relative coordinates, the per-side path order of
@@ -7,7 +13,7 @@ slots, and the mechanical snapshot used by the event grammar (`explain/play.py`)
 
 Coordinates (both games): points 1..24 on YOUR path, i.e. your point p is 25 minus your
 path index. You start on 24 and bear off from 1..6. The opponent's path in these points:
-- Plakoto: 1 -> 24 (starts on your 1, home 19..24).
+- Plakoto (both rule sets): 1 -> 24 (starts on your 1, home 19..24).
 - Fevga: 12 -> 1, then 24 -> 13 (starts on your 12, home 13..18; both sides run the same
   way round, so the opponent's path wraps in your coordinates).
 """
@@ -19,9 +25,14 @@ from typing import Dict, List
 from domain.constants import WHITE
 
 NAME = os.environ.get("EXPLAIN_VARIANT", "plakoto").lower()
-if NAME not in ("plakoto", "fevga"):
-    raise SystemExit(f"EXPLAIN_VARIANT must be plakoto or fevga, not {NAME!r}")
+if NAME not in ("plakoto", "plakoto_standard", "fevga"):
+    raise SystemExit(f"EXPLAIN_VARIANT must be plakoto, plakoto_standard or fevga, not {NAME!r}")
 FEVGA = NAME == "fevga"
+STD = NAME == "plakoto_standard"
+#: games scored 1 or 2 points (the net's value is 0.5 + points / 4)
+TWO_POINT = FEVGA or STD
+#: file suffix of the variant's outputs (vocabulary, resources, fixtures, results)
+SUFFIX = "" if NAME == "plakoto" else "_" + NAME     # = the app's ExplainResources.name rule
 
 
 def opp_path_points(variant: str = NAME) -> List[int]:
@@ -57,14 +68,25 @@ if FEVGA:
     def set_point(b, i, color, n, pinned=False):
         b.set_point(i, color, n)
 else:
-    from domain.board import Board as BoardClass
+    if STD:
+        from domain.plakoto_standard_board import StandardPlakotoBoard as BoardClass
 
-    CONFIG = "config/config.yml"
-    MODEL = "models/gold_v11.pth"
-    MODEL_TAG = "gold_v11"
-    OLDER = ["models/gold_v5.pth", "models/gold_v7.pth", "models/gold_v9.pth", "models/gold_v10.pth"]
-    SMART_N = 18
-    OUT_DEFAULT = "training_runs/explain_e0"
+        CONFIG = "config/config-plakoto-standard.yml"
+        MODEL = "models/plakoto_standard_gold_v7.pth"
+        MODEL_TAG = "plakoto_standard_gold_v7"
+        OLDER = ["models/plakoto_standard_gold_v3.pth", "models/plakoto_standard_gold_v4.pth",
+                 "models/plakoto_standard_gold_v5.pth", "models/plakoto_standard_gold_v6.pth"]
+        SMART_N = 26          # the 18 unary_v3 smart features + the 8 mother/bear-off features
+        OUT_DEFAULT = "training_runs/explain_std"
+    else:
+        from domain.board import Board as BoardClass
+
+        CONFIG = "config/config.yml"
+        MODEL = "models/gold_v11.pth"
+        MODEL_TAG = "gold_v11"
+        OLDER = ["models/gold_v5.pth", "models/gold_v7.pth", "models/gold_v9.pth", "models/gold_v10.pth"]
+        SMART_N = 18
+        OUT_DEFAULT = "training_runs/explain_e0"
 
     def to_you(i: int, you: int) -> int:
         return 25 - i if you == WHITE else i

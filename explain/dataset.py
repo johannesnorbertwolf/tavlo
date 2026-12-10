@@ -25,7 +25,7 @@ import numpy as np
 
 from explain.core import (Engine, Pos, board_state, move_notation, out_path, DEFAULT_CONFIG, ROOT)
 from explain import variant as V
-from explain.play import play_ply, event_vector, snapshot, forced_flags, is_race
+from explain.play import play_ply, event_vector, snapshot, forced_flags, is_race, end_of_ply
 from domain.constants import WHITE, BLACK
 
 OLDER = V.OLDER
@@ -123,14 +123,13 @@ def run_part(args):
             fb, fl = forced_flags(b, c, moves, snapshot(b, c).get("blots", 0))
             b.apply(moves[played], c)
             rec = {"mover": c, "pass": False, "forced_break": fb, "forced_blot": fl, "n_moves": len(moves),
-                   "snap": {c: snapshot(b, c), -c: snapshot(b, -c)}, "over": b.has_won(c), "race": is_race(b)}
+                   "snap": {c: snapshot(b, c), -c: snapshot(b, -c)}, "race": is_race(b)}
+            rec["over"], rec["win_type"] = end_of_ply(b, c)
             if V.FEVGA:
                 rec["pins_made"] = 0
-                rec["win_type"] = ("double" if b.borne_off[-c] == 0 else "single") if rec["over"] else None
             else:
                 prev = game_recs[-1][4]["snap"][c]["pins_held"] if game_recs else 0
                 rec["pins_made"] = max(0, rec["snap"][c]["pins_held"] - prev)
-                rec["win_type"] = ("startpin" if b.captured_starting(c) else "bearoff") if rec["over"] else None
             game_recs.append((did, c, Pos.from_board(b, c).to_row(), rec["snap"], rec))
             if rec["over"]:
                 break

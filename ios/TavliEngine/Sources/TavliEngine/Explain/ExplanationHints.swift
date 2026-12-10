@@ -76,7 +76,7 @@ public enum ExplanationHints {
                                  "makes_a_home_point", "bears_off_first_checker", "wins_by_startpin", "wins",
                                  "holds_a_pin_at_horizon", "builds_6prime", "escapes_a_prime",
                                  "unlocks_the_start", "has_5plus_points", "wins_double",
-                                 "holds_a_4prime_at_horizon"]
+                                 "holds_a_4prime_at_horizon", "pins_the_mother", "wins_by_mother_pin", "wins_2_points"]
         let bad: Set<String> = ["passes", "forced_to_break_a_point", "forced_to_leave_a_blot",
                                 "gets_a_checker_pinned", "has_3plus_blots", "down_to_last_start_checker",
                                 "is_stuck_behind_a_prime"]
@@ -136,6 +136,8 @@ public enum ExplanationHints {
                 "opp_builds_6prime": (-1, "nudge_block"),
                 "opp_holds_a_4prime_at_horizon": (-1, "nudge_block"),
                 "opp_is_stuck_behind_a_prime": (1, "nudge_trap"),
+                "you_pins_the_mother": (1, "nudge_pin"),
+                "opp_pins_the_mother": (-1, "nudge_safer"),
             ]
             if let (sign, key) = map[name], sign * better >= 0.05 { signals.append((sign * better, key)) }
         }

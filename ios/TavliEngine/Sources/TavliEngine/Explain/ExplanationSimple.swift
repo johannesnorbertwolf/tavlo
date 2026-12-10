@@ -135,6 +135,8 @@ public enum ExplanationSimple {
         "opp_builds_6prime": "prob_oppBuilds", "opp_holds_a_4prime_at_horizon": "prob_oppBuilds",
         "opp_has_5plus_points": "prob_oppBuilds",
         "opp_escapes_a_prime": "prob_oppEscapes", "opp_unlocks_the_start": "prob_oppUnlocks",
+        // standard Plakoto (#335)
+        "opp_pins_the_mother": "prob_motherPinned", "opp_wins_by_mother_pin": "prob_motherPinned",
     ]
     /// Events that are good for you when the explained move makes them less likely.
     static let eventMissed: [String: String] = [
@@ -148,6 +150,7 @@ public enum ExplanationSimple {
         "you_holds_a_4prime_at_horizon": "prob_missBuild",
         "you_escapes_a_prime": "prob_missEscape", "you_unlocks_the_start": "prob_missUnlock",
         "opp_is_stuck_behind_a_prime": "prob_missTrap",
+        "you_pins_the_mother": "prob_missMother", "you_wins_by_mother_pin": "prob_missMother",
     ]
 
     // MARK: Texts
@@ -169,6 +172,8 @@ public enum ExplanationSimple {
             "prob_oppBuilds": "This move makes it easier for your opponent to block your way.",
             "prob_oppFrees": "This move makes it easier for your opponent to free their pinned checker.",
             "prob_lastStart": "With this move you soon have only one checker left on your starting point — an easy target.",
+            "prob_motherPinned": "With this move your opponent pins your mother (your last checker on the start point) more often — that can cost 2 points.",
+            "prob_missMother": "This move gives up chances to pin your opponent's mother — that is worth 2 points.",
             "prob_missPin": "This move gives up chances to pin your opponent's checkers.",
             "prob_missKeep": "This move makes it easier for your opponent to escape your pin.",
             "prob_missBuild": "This move gives up chances to build your own points.",
@@ -225,6 +230,8 @@ public enum ExplanationSimple {
             "prob_oppBuilds": "Dieser Zug macht es dem Gegner leichter, dir den Weg zu versperren.",
             "prob_oppFrees": "Dieser Zug macht es dem Gegner leichter, seinen festgesetzten Stein zu befreien.",
             "prob_lastStart": "Mit diesem Zug steht bald nur noch ein Stein auf deinem Startfeld – ein leichtes Ziel.",
+            "prob_motherPinned": "Mit diesem Zug setzt der Gegner deine Mutter (deinen letzten Stein auf dem Startfeld) öfter fest – das kann 2 Punkte kosten.",
+            "prob_missMother": "Mit diesem Zug verschenkst du Chancen, die Mutter des Gegners festzusetzen – das bringt 2 Punkte.",
             "prob_missPin": "Mit diesem Zug verschenkst du Chancen, Steine des Gegners festzusetzen.",
             "prob_missKeep": "Dieser Zug macht es dem Gegner leichter, sich aus deiner Festsetzung zu befreien.",
             "prob_missBuild": "Mit diesem Zug verschenkst du Chancen, eigene Felder zu bauen.",
@@ -281,6 +288,8 @@ public enum ExplanationSimple {
             "prob_oppBuilds": "Deze zet maakt het de tegenstander makkelijker om je de weg te versperren.",
             "prob_oppFrees": "Deze zet maakt het de tegenstander makkelijker om zijn vastgezette steen te bevrijden.",
             "prob_lastStart": "Met deze zet staat er binnenkort nog maar één steen op je startpunt — een makkelijk doelwit.",
+            "prob_motherPinned": "Met deze zet zet de tegenstander je moeder (je laatste steen op je startpunt) vaker vast — dat kan 2 punten kosten.",
+            "prob_missMother": "Met deze zet laat je kansen liggen om de moeder van de tegenstander vast te zetten — dat levert 2 punten op.",
             "prob_missPin": "Met deze zet laat je kansen liggen om stenen van de tegenstander vast te zetten.",
             "prob_missKeep": "Deze zet maakt het de tegenstander makkelijker om los te komen.",
             "prob_missBuild": "Met deze zet laat je kansen liggen om eigen punten te bouwen.",
@@ -337,6 +346,8 @@ public enum ExplanationSimple {
             "prob_oppBuilds": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να σου κλείσει τον δρόμο.",
             "prob_oppFrees": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να ελευθερώσει το πλακωμένο πούλι του.",
             "prob_lastStart": "Με αυτή την κίνηση σύντομα μένει μόνο ένα πούλι στη μάνα σου — εύκολος στόχος.",
+            "prob_motherPinned": "Με αυτή την κίνηση ο αντίπαλος πλακώνει πιο συχνά τη μάνα σου (το τελευταίο πούλι στην αρχική σου θέση) — αυτό μπορεί να κοστίσει 2 πόντους.",
+            "prob_missMother": "Με αυτή την κίνηση χάνεις ευκαιρίες να πλακώσεις τη μάνα του αντιπάλου — αυτό αξίζει 2 πόντους.",
             "prob_missPin": "Με αυτή την κίνηση χάνεις ευκαιρίες να πλακώσεις πούλια του αντιπάλου.",
             "prob_missKeep": "Αυτή η κίνηση διευκολύνει τον αντίπαλο να ξεφύγει από το πλάκωμά σου.",
             "prob_missBuild": "Με αυτή την κίνηση χάνεις ευκαιρίες να πιάσεις δικές σου πόρτες.",
@@ -393,6 +404,8 @@ public enum ExplanationSimple {
             "prob_oppBuilds": "این حرکت بستن راهت را برای حریف آسان‌تر می‌کند.",
             "prob_oppFrees": "این حرکت آزاد کردن مهرهٔ حبس‌شدهٔ حریف را آسان‌تر می‌کند.",
             "prob_lastStart": "با این حرکت به‌زودی فقط یک مهره در خانهٔ شروعت می‌ماند — هدفی آسان.",
+            "prob_motherPinned": "با این حرکت حریف بیشتر مهرهٔ مادرت (آخرین مهره‌ات در خانهٔ شروع) را حبس می‌کند — این می‌تواند ۲ امتیاز خرج داشته باشد.",
+            "prob_missMother": "با این حرکت فرصت حبس کردن مهرهٔ مادر حریف را از دست می‌دهی — این ۲ امتیاز ارزش دارد.",
             "prob_missPin": "با این حرکت فرصت حبس کردن مهره‌های حریف را از دست می‌دهی.",
             "prob_missKeep": "این حرکت فرار از حبس تو را برای حریف آسان‌تر می‌کند.",
             "prob_missBuild": "با این حرکت فرصت بستن خانه‌های خودت را از دست می‌دهی.",

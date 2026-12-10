@@ -39,6 +39,7 @@ final class ExplainDecisionParityTests: XCTestCase {
 
     func testDecisions() throws { try decisions("plakoto") }
     func testFevgaDecisions() throws { try decisions("fevga") }
+    func testStdDecisions() throws { try decisions("plakoto_standard") }
 
     func decisions(_ variant: String) throws {
         let fevga = variant == "fevga"
@@ -97,13 +98,14 @@ final class ExplainDecisionParityTests: XCTestCase {
             // rollouts under fixed dice: the event vectors
             for ro in d.rollouts {
                 let traj = try ExplainPlay.rollout(net, enc, from: bA, you: you, dice: ro.dice.map { ($0[0], $0[1]) })
-                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you), fevga: fevga)
+                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you), grammar: ExplainPlay.grammar(bA))
                 XCTAssertEqual(ev.count, ro.events.count)
                 eventTotal += 1
                 if ev.map({ $0 ? 1 : 0 }) != ro.events { eventMismatch += 1 }
             }
         }
-        XCTAssertEqual(ExplainPlay.eventNames(fevga: fevga).count, fevga ? 124 : 140)
+        XCTAssertEqual(ExplainPlay.eventNames(ExplainPlay.grammar(ExplainParityTests.board([], variant))).count,
+                       ["fevga": 124, "plakoto_standard": 160][variant] ?? 140)
         // float32 ties between near-equal moves may rarely pick another move; allow ≤ 1 in 36
         XCTAssertLessThanOrEqual(eventMismatch, 1, "rollout event mismatches \(eventMismatch)/\(eventTotal)")
     }
