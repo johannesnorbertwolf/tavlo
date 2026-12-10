@@ -73,6 +73,11 @@ struct SettingsView: View {
                                   caption: "A big round button beside Undo bears a checker off, so you don't have to hit the narrow tray.")
                     }
 
+                    // #348: Help → Glossary (what the words in the explanations mean).
+                    section("Help") {
+                        GlossarySettingsRow()
+                    }
+
                     // #148: the one handicap entry, a card of its own at the end
                     // (builder in HandicapSettingsView).
                     HandicapSettingsRow()

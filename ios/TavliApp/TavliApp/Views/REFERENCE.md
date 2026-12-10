@@ -849,6 +849,29 @@ The **drill** board (`DrillCard.board`) shows, over the live
   The review has no explanation text, so no highlight there. One flag removes it:
   `PointNumbersView.highlightsMentioned = false`.
 
+## GlossaryViews.swift + Explain/Glossary.swift (#348 tappable terms, Glossary)
+
+- **Terms.** `Glossary.ruleTerms(language:)` = nine hand-written rule words (pin, point, lone
+  checker, wall/prime, start point + mother checker, start lock, mars/double game, home board,
+  bearing off), each with a title and a 1–2 sentence definition in en/de/nl/el/fa, plus the surface
+  forms the explanation texts really use per language (German separable "setzt … fest",
+  Dutch "vast te zetten", Greek πλάκωμα / πόρτα / μάνα / τείχος, Persian حبس / خانه / دیوار).
+  `Glossary.conceptTerms(_:language:)` = the explainer vocabulary's concepts (plain name, else
+  name; summary; example), matched by either name. Scores are not points: a point preceded by a
+  number ("4.1 points") or "percentage" never links.
+- **Matching.** `Glossary.matches(in:terms:)`: whole-word, case-insensitive `NSRegularExpression`s
+  (compiled once, cached), longest match first, never overlapping ("starting point" is the start
+  point, "pinned and exposed" the concept — not a pin). `GlossaryTests` pins sample sentences in
+  all five languages, that every rule has its own text per language, and runs it over real
+  explanations (about half of all explanation lines contain a term).
+- **Drill.** `DrillCard.explainCard` shows one `GlossaryPopover` via `.popover(item:)` on the card
+  (anchored to the card, arrow on top). Hit areas: a link's box is its line (`lineSpacing(5)`),
+  so ~25 pt tall — comfortable for a fingertip but not 44 pt; use the Glossary page for lookups
+  at leisure.
+- **Glossary page.** Settings → Help → Glossary (`GlossarySettingsRow` → `GlossaryView`, a sheet):
+  rules first, then every concept of both variants sorted by title. There was no Help area
+  before; this card is it.
+
 ## GameReviewView.swift (#62 post-game review; reworked around your moves in #233)
 
 Full-screen, board-centric review reached from the game-over card ("Review game"). Layouts

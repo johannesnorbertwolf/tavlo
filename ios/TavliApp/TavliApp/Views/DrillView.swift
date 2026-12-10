@@ -658,6 +658,8 @@ private struct DrillCard: View {
     @State private var showWhy = false
     /// "More detail" is open: the facts with numbers under the plain line.
     @State private var showDetail = false
+    /// #348: the glossary term whose popover is open.
+    @State private var openTerm: GlossaryTerm?
 
     var body: some View {
         GeometryReader { proxy in
@@ -900,18 +902,18 @@ private struct DrillCard: View {
                     let plain = hints.simpleProblem ?? hints.problems.first
                     let detail = hints.problems.filter { $0 != plain }
                     explainCard {
-                        if let plain { Text(plain) }
+                        if let plain { linked(plain) }
                         if !detail.isEmpty {
                             detailToggle
                             if showDetail {
                                 ForEach(Array(detail.enumerated()), id: \.offset) { _, line in
-                                    Text(line).foregroundStyle(ChromeKit.inkDim(0.75))
+                                    linked(line).foregroundStyle(ChromeKit.inkDim(0.75))
                                 }
                             }
                         }
                         if hintLevel >= 2 {
                             ForEach(Array(hints.nudges.enumerated()), id: \.offset) { _, line in
-                                Label { Text(line).bold() } icon: { Image(systemName: "lightbulb") }
+                                Label { linked(line).bold() } icon: { Image(systemName: "lightbulb") }
                             }
                         }
                     }
@@ -947,13 +949,13 @@ private struct DrillCard: View {
                 let plain = ExplanationSimple.why(x, vocabulary: voc, language: explainLanguage)
                 explainCard {
                     if let plain {
-                        Text(plain)
+                        linked(plain)
                         detailToggle
                     }
                     if plain == nil || showDetail {
-                        Text(why.headline).bold()
+                        linked(why.headline).bold()
                         ForEach(Array(why.sentences.dropFirst().enumerated()), id: \.offset) { _, line in
-                            Text(line).foregroundStyle(plain == nil ? ChromeTheme.ink : ChromeKit.inkDim(0.75))
+                            linked(line).foregroundStyle(plain == nil ? ChromeTheme.ink : ChromeKit.inkDim(0.75))
                         }
                     }
                 }
@@ -997,6 +999,17 @@ private struct DrillCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .chromeCard(padding: 12)
+            // #348: a tapped term opens its definition here (a popover on the phone too).
+            .popover(item: $openTerm, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { term in
+                GlossaryPopover(term: term)
+            }
+    }
+
+    /// One explanation sentence with its glossary terms as subtle links (#348).
+    private func linked(_ text: String) -> LinkedExplanationText {
+        LinkedExplanationText(text: text,
+                              terms: Glossary.terms(vocabulary: explainVocabulary, language: explainLanguage),
+                              onTerm: { openTerm = $0 })
     }
 
     /// The scores behind the drill (#114): the move you originally played and its win
