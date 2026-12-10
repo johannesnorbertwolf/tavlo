@@ -5,6 +5,9 @@ house Plakoto, `models/gold_v11.pth`. Code: `explain/` (see `explain/CLAUDE.md`,
 `explain/REFERENCE.md`). Data: `docs/explainer-e0/results.json`. The 30 example explanations
 from every narrator: `docs/explainer-e0/explanations.md`.
 
+**Round 2 (#336, 2026-12-09/10):** retried the rejected units with richer evidence, named units
+21–40, added beginner names, and re-measured. Results are in §9 (data: `docs/explainer-e0/results_r2.json`).
+
 ## 1. Verdict
 
 | Gate | Target | Result | |
@@ -13,7 +16,7 @@ from every narrator: `docs/explainer-e0/explanations.md`.
 | **A2** nameability | ≥ 8 of 20 units get a program with rank corr ≥ 0.7 | **9** pooled (Claude 7, DeepSeek 6, Apple 0); 8 accepted pooled, which also requires contrast sign ≥ 0.8 | pass |
 | **A3** consequences | ≥ 60% of mistakes show an event shift ≥ 10pp at q = 0.05 | **98%** (59 of 60) | clear pass |
 | **A4** integrity | ≥ 95% of claims pass the checker | Claude **100%**, DeepSeek **100%**, Apple 89% (after one regeneration); templates 100% | pass (Claude, DeepSeek) |
-| **A5** beats trivial explainer | — | faithfulness: **51% vs 14%** (3 reasons reproduce 70–130% of the gap); specificity judge: 100% vs 100%, a ceiling, so inconclusive | pass on faithfulness only |
+| **A5** beats trivial explainer | — | faithfulness: **51% vs 14%** (3 reasons reproduce 70–130% of the gap); specificity judge: 100% vs 100%, a ceiling, so inconclusive (round 2 hard judge: 97% vs 77%, §9) | pass on faithfulness only |
 
 **Reading under §8.1:** this is the "all pass" branch with one caveat: A1 misses by 2 points.
 Recommendation:
@@ -242,4 +245,132 @@ recorded as inconclusive, not as a pass.
 .venv/bin/python -m explain.narrate narrate --backend deepseek --workers 6   # and apple, claude
 .venv/bin/python -m explain.narrate judge --backend claude
 .venv/bin/python -m explain.report rescore && .venv/bin/python -m explain.report
+```
+
+## 9. Round 2 (#336): richer evidence, units 21–40, beginner names
+
+**Summary.** The vocabulary grew from **8 to 22 accepted concepts** (E0's 8 all still pass on 12×
+more held-out data; 9 of E0's 12 rejected units are now named; 5 of the 20 new units). On the
+same 4,588 analysed mistakes, the **unnamed share of a decision's top-6 attribution fell from
+79% to 53%** (mean; median 85% → 53%), and a mistake now has at least one named reason in 92% of
+cases instead of 66%.
+
+### What changed
+
+| | E0 | Round 2 |
+|---|---|---|
+| Decisions / analysed mistakes | 13,738 / 1,515 | 41,186 / 4,588 (+320 games, seed 2) |
+| Naming data (held-out positions) | 60k (29k) | 720k (356k) |
+| Evidence per unit | 1 prompt: 8 strongest examples, ≤ 8 contrast pairs | 3 framings: **A** strongest + look-alikes, **B** up to 30 contrast pairs + correlates of sibling *differences*, **C** single-checker interventions + correlates of their deltas; shared header with each bank program's contrast sign |
+| Rounds | ≤ 3, own attempts as feedback | ≤ 6, attempts of **both** backends (and E0's, re-scored) as feedback |
+| Board language | rules-level counts, pins, shots | + `mobile` (playable die values per point), `ahead`/`behind` (checkers before/after a point along a side's path), `blocked_rolls` (rolls of 36 with no legal play; matches the move generator exactly); ported to Swift, parity green |
+| Acceptance rule | (ρ ≥ 0.7 or AUROC ≥ 0.85) and contrast ≥ 0.8 | unchanged |
+
+### Naming results
+
+| | Retried (E0's 12 rejected) | New units 21–40 | Total named of 40 |
+|---|---|---|---|
+| Accepted | **9 / 12**: 106, 95, 84, 53, 116, 19, 85, 86, 20 | **5 / 20**: 28, 75, 37, 55, 120 | **22** (E0: 8 of 20) |
+| Still open | 118, 124, 112 | 15 | 18 |
+
+Units 21–40 were chosen by their share of the unnamed remainder in real mistakes: 8, 28, 48,
+75, 10, 37, 17, 76, 115, 45, 54, 13, 44, 9, 14, 55, 71, 111, 89, 120.
+
+New concepts (best accepted name; beginner name in brackets):
+- Pinned, exposed and stripped (pinned and exposed); Opponent smothered, your bear-off running;
+  Trapped deep vs free attackers; Last stragglers held prisoner; Gated home-pin mass with tempo;
+  Deep pin with loose outfield; Stacks jammed under your wall; High pins keep timing; Deep pin
+  stack times pin count — from Claude.
+- Early slot exposure with back checkers; Opponent pin/point advantage; Loss of your pin-held
+  blockade; Cut-off pins behind opponent block; Last start checker direct pin — from DeepSeek.
+
+**What the richer evidence did.** A hypothesis written from the single-checker interventions
+(framing C) was accepted for 6 of Claude's 10 units, among them E0's contrast failure 84
+("trapped deep": contrast 0.00 in E0, 0.92 now) and 116; one from the contrast pairs (B) for 4. E0's diagnosis holds:
+the missing ingredient was what *your move* changes, and showing interventions fixes it.
+Unit 19, a "residual" unit in E0 (best ρ 0.64), passed in round 1 with all three framings.
+
+**Still unnamed.** 118, 124, 112 (retries) and most new units reach AUROC 0.85–0.96 or ρ up to
+0.81 (unit 71: ρ 0.81, AUROC 0.96) but fail the contrast test (0.6–0.77). They describe the
+context well and the move's effect poorly; they remain M2 dictionary candidates.
+
+### Backends
+
+| | Claude (main namer) | DeepSeek (second proposer) |
+|---|---|---|
+| Accepted (of 32 units) | **10** | 9 |
+| Accepted only by this backend | 95, 84, 116, 85, 37 | **53, 28, 75, 55** (4 of the 22 shipped names) |
+| Winning name in the shipped vocabulary | 9 | 5 |
+| Calls that produced an answer | 90 (rounds 1–4; one rotating framing per round after round 1) | 106 (rounds 1–2) |
+| Program errors | 0 | 0 |
+| Cost | subscription: ≈ 2.3M subagent tokens for naming (≈ 25k per prompt), ≈ 0.2M for narration, ≈ 0.5M for the hard judge | **$9.80** at peak list price (upper bound); the balance ran out during round 2 (−$0.28): its rounds 3–6 never ran (260 calls failed with an HTTP error and were removed from the state; `state_deepseek_r2.with_failed_rounds.json.bak` keeps them) |
+
+The two backends stay complementary, as in E0: pooled they name 14 of 32 units; either alone, 9–10.
+
+### Re-measured gates and faithfulness
+
+| | E0 | Round 2 |
+|---|---|---|
+| **A1** sparsity (k70 ≤ 3) | 62.9% | 64.2% on 4,588 mistakes (62.9% on E0's sample: unchanged by design) |
+| **A2** top-20 units with ρ ≥ 0.7 | 9 | 10 (units 21–40: 2) |
+| Accepted, top-20 units | 8 | **17** (units 21–40: 5) |
+| **A3** event shift ≥ 10pp at q 0.05 | 98% (60 decisions) | 98% on E0's 60, **100%** on 60 new decisions; top-event stability 73% on both |
+| **A4** Claude narration claims passing | 99.2% first / 100% final | **98.4%** first / 100% final (30 / 30, no fallback) |
+| Packets with a named reason (30 decisions) | 26 | **28** |
+| Named reasons per packet | 1.9 | **2.3** |
+| Named sufficiency (median, 30 packets) | 0.35 | **0.50** |
+| All 4,588 mistakes, same method, E0 vocab → round-2 vocab: mistakes with a named reason | 66% | **92%** |
+| ″ mean unnamed share of the top-6 attribution | 79% | **53%** |
+| ″ named share of attribution (median) | 0.3% | **38%** |
+| ″ named reasons reproduce 70–130% of the static gap | 7.5% | **17%** |
+| **A5** hard judge: find the decision among 5 similar ones (same roll, nearest features) | — (E0 judge was at ceiling with random distractors) | round-2 Claude **97%**, templates 90%, E0 Claude 87%, trivial explainer 77% (chance 20%; 30 each) |
+
+(The E0 column for the 30 packets is E0's own run; the "all mistakes" rows re-run E0's vocabulary
+with the same code, so they are like for like.)
+
+### Beginner names in the app
+
+Every accepted concept now has a beginner name and a one-line example in en/de/nl/el/fa
+(`explain/vocab_i18n.json` → `ExplainerVocabulary.json`, version `plakoto-house-v2`). The drill's
+plain layer (`ExplanationSimple.why`) adds "The computer's key idea here: {beginner name}." when a
+named reason carries at least 1pp and a quarter of the net's gap. Beginner names avoid jargon
+(no "wall", "prime", "timing", "blot"); expert names stay behind "More detail".
+
+### Caveats
+
+- **Acceptance mostly via AUROC.** Most new acceptances reach AUROC ≥ 0.85 with ρ < 0.7: they are
+  good "does it fire" detectors, weaker as graded measures. A2 (ρ only) rose from 9 to 10.
+- **DeepSeek ran dry.** Its rounds 3–6 did not happen, so DeepSeek's share is a lower bound. A
+  top-up and `explain.round2 step --backend deepseek --only <open units> --max-rounds 6` would
+  resume it.
+- **Claude's later rounds were limited** to near-miss units (8 units in rounds 3–4) to keep the
+  subscription use near 2× E0.
+- **Single-shot condition.** Subagents were told to use only the prompt file. A few read prompts
+  with `cat` or skipped the shared rules header of a prompt they had already seen; no other files
+  were read.
+- **Judge is Claude** (blinded matching; self-preference cannot be excluded). The judge's
+  prompts were spread so that no subagent saw the same decision twice.
+- **Hard distractors are sometimes too hard.** In a few decisions (e.g. D18, an opening
+  position) the nearest analysed mistakes are the same position and roll, so candidates are
+  identical and the judge can only guess; this lowers every source equally.
+- **Narration packets** reuse E0's 30 decisions with the new vocabulary; E0's narrations used
+  E0's (pre-correction) vocabulary.
+
+### Reproduce (round 2)
+
+```bash
+export EXPLAIN_OUT=training_runs/explain_r2       # copy of E0's run dir, then:
+.venv/bin/python -m explain.dataset --games 320 --games-per-part 10 --workers 6 --seed 2 --first-part 16
+.venv/bin/python -m explain.analyze --n 4000 --workers 6 --min-gidx 13488 --first-part 2
+.venv/bin/python -m explain.consequence --n 60 --pairs 300 --workers 4 --min-gidx 13488 --first-part 2
+EXPLAIN_MAX_POS=720000 .venv/bin/python -m explain.round2 prepare
+.venv/bin/python -m explain.round2 step --framings ABC --max-rounds 1            # claude via files
+.venv/bin/python -m explain.round2 step --backend deepseek --max-rounds 6 --workers 8
+.venv/bin/python -m explain.round2 step --framings rotate --max-rounds 6          # claude, later rounds
+.venv/bin/python -m explain.report rescore
+.venv/bin/python -m explain.narrate packets
+.venv/bin/python -m explain.narrate narrate --backend claude --tag claude_r2
+.venv/bin/python -m explain.narrate judge --hard
+.venv/bin/python -m explain.round2 measure
+.venv/bin/python -m explain.export_device
 ```

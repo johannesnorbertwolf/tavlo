@@ -1845,7 +1845,7 @@ With a vocabulary it appends the key idea (`why_concept`, #336) by its **beginne
 levels or settings: one ladder for everyone. Tested by `testSimpleTextsArePlainAndHideTheSolution`
 / `testSimpleTableComplete` / `testPlainConceptNames`.
 
-**Parity** (`swift test --filter Explain`): net activations/values/gradients, 37 programs on
+**Parity** (`swift test --filter Explain`): net activations/values/gradients, 62 programs on
 160 positions, and 12 decisions end to end (values, IG, k70, roll groups and per-roll values,
 edits, segments, concept values, rollout event vectors under fixed dice).
 

@@ -802,27 +802,38 @@ def measure():
     A_e0 = [a for a in A if a["gidx"] < 13488]
     res = {"n_analysed": len(A), "n_analysed_e0_sample": len(A_e0)}
     v_e0 = vocab_from(["e0_claude", "e0_deepseek"])
-    v_r2 = vocab_from(["e0_claude", "e0_deepseek", "claude_r2"])
-    res["vocab"] = {"e0_rescored": sorted(v_e0), "round2": sorted(v_r2)}
-    st_r2 = NM.load_state("claude_r2")
+    v_r2 = vocab_from(["e0_claude", "e0_deepseek", *R2_BACKENDS])
+    res["vocab"] = {"e0_rescored": sorted(v_e0), "round2": sorted(v_r2),
+                    "winning_backend": {u: h["backend"] for u, h in sorted(v_r2.items())}}
+    sts = {b: NM.load_state(b) for b in R2_BACKENDS}
     with open(out_path("naming", "meta_r2.json")) as f:
         meta = json.load(f)
-    def acc(units):
-        return [u for u in units if st_r2.get(str(u), {}).get("best") and st_r2[str(u)]["best"]["score"].get("accepted")]
+    def accepted_by(b, u):
+        h = sts[b].get(str(u), {}).get("best")
+        return bool(h and h["score"].get("accepted"))
+    def acc(units, bs=R2_BACKENDS):
+        return [u for u in units if any(accepted_by(b, u) for b in bs)]
+    def unit_info(b, u):
+        v = sts[b][u]
+        h = v.get("best")
+        return ({k: (h["score"].get(k) if h else None) for k in ("rho_all", "rho_regime", "auroc_all", "contrast_sign", "accepted")}
+                | {"name": h["name"] if h else None, "rounds": len(v["rounds"]),
+                   "accepted_in_round": next((i + 1 for i, rd in enumerate(v["rounds"])
+                                              if any(x.get("score", {}).get("accepted") for x in rd["hypotheses"])), None),
+                   "accepted_framings": sorted({x["framing"] for rd in v["rounds"] for x in rd["hypotheses"]
+                                                if x.get("score", {}).get("accepted")})})
+    units = meta["retry"] + meta["new"]
     res["naming"] = {"retry_accepted": acc(meta["retry"]), "new_accepted": acc(meta["new"]),
+                     "accepted_by_backend": {b: acc(units, (b,)) for b in R2_BACKENDS},
+                     "accepted_only_by": {b: [u for u in acc(units, (b,)) if not any(accepted_by(o, u) for o in R2_BACKENDS if o != b)]
+                                          for b in R2_BACKENDS},
                      "e0_accepted_still_accepted_on_r2_data": sorted(u for u in E0_ACCEPTED if u in v_e0),
-                     "per_unit": {u: {k: (st_r2[u]["best"]["score"].get(k) if st_r2[u].get("best") else None)
-                                      for k in ("rho_all", "rho_regime", "auroc_all", "contrast_sign", "accepted")}
-                                  | {"name": st_r2[u]["best"]["name"] if st_r2[u].get("best") else None,
-                                     "rounds": len(st_r2[u]["rounds"]),
-                                     "accepted_in_round": next((i + 1 for i, rd in enumerate(st_r2[u]["rounds"])
-                                                                if any(h.get("score", {}).get("accepted") for h in rd["hypotheses"])), None),
-                                     "accepted_framings": sorted({h["framing"] for rd in st_r2[u]["rounds"] for h in rd["hypotheses"]
-                                                                  if h.get("score", {}).get("accepted")})}
-                                  for u in st_r2},
-                     "calls": sum(len(v.get("calls", [])) for v in st_r2.values())}
+                     "per_unit": {b: {u: unit_info(b, u) for u in sts[b]} for b in R2_BACKENDS},
+                     "calls": {b: sum(len(v.get("calls", [])) for v in sts[b].values()) for b in R2_BACKENDS},
+                     "deepseek_cost_usd_upper_bound": sum(c.get("cost_usd", 0) or 0 for v in sts["deepseek_r2"].values()
+                                                          for c in v.get("calls", []))}
     best_any = {}
-    for b in ("e0_claude", "e0_deepseek", "claude_r2"):
+    for b in ("e0_claude", "e0_deepseek", *R2_BACKENDS):
         for u, v in NM.load_state(b).items():
             if v.get("best") and "error" not in v["best"]["score"]:
                 best_any[int(u)] = max(best_any.get(int(u), 0), v["best"]["score"]["a2_score"])
@@ -874,7 +885,7 @@ def measure():
                 for k, v in J.items():
                     rates[k.split(":")[0]].append(v["hit"])
                 res[jn[:-5]] = {s: {"rate": float(np.mean(v)), "n": len(v)} for s, v in rates.items()}
-    res["naming_summary_r2"] = {k: v for k, v in naming_summary_states(["claude_r2"]).items()}
+    res["naming_summary_r2"] = {k: v for k, v in naming_summary_states(list(R2_BACKENDS)).items()}
     os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0"), exist_ok=True)
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0", "results_r2.json")
     with open(path, "w") as f:

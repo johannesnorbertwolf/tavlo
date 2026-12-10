@@ -1,5 +1,5 @@
 {
- "version": "plakoto-house-v1",
+ "version": "plakoto-house-v2",
  "variant": "plakoto",
  "model": "gold_v11",
  "model_sha256": "aa67d09d8e65e0d732e65b7d786d35ec2649da3c3819402f8b62600d2e209ae6",
@@ -52,9 +52,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.815,
-   "contrast_sign": 0.85,
-   "proposed_by": "deepseek",
+   "fidelity": 0.82,
+   "contrast_sign": 0.83,
+   "proposed_by": "e0_deepseek",
    "names": {
     "en": "Opponent pin mass edge",
     "de": "Gegnerisches Übergewicht beim Festsetzen",
@@ -68,6 +68,283 @@
     "nl": "Hoeveel stenen de tegenstander stapelt op de punten waar hij jou vastzet, min jouw stenen op je eigen vastgezette punten.",
     "el": "Πόσα πούλια έχει στοιβάξει ο αντίπαλος πάνω στα πλακώματά του, μείον τα δικά σου πάνω στα δικά σου πλακώματα.",
     "fa": "تعداد مهره‌هایی که حریف روی خانه‌هایی که مهرهٔ تو را حبس کرده جمع کرده، منهای مهره‌های تو روی حبس‌های خودت."
+   },
+   "plain_names": {
+    "en": "the opponent's pins weigh more than yours",
+    "de": "die Festsetzungen des Gegners wiegen schwerer als deine",
+    "nl": "de vastzettingen van de tegenstander wegen zwaarder dan de jouwe",
+    "el": "τα πλακώματα του αντιπάλου μετράνε περισσότερο από τα δικά σου",
+    "fa": "حبس‌های حریف از حبس‌های تو سنگین‌ترند"
+   },
+   "examples": {
+    "en": "The opponent pins two of your checkers with big stacks on top; you pin one with a single checker.",
+    "de": "Der Gegner setzt zwei deiner Steine mit hohen Stapeln fest, du nur einen mit einem einzigen Stein.",
+    "nl": "De tegenstander zet twee van je stenen vast met hoge stapels erop; jij zet er één vast met één steen.",
+    "el": "Ο αντίπαλος πλακώνει δύο πούλια σου με μεγάλες στοίβες από πάνω· εσύ πλακώνεις ένα με ένα μόνο πούλι.",
+    "fa": "حریف دو مهرهٔ تو را با دسته‌های بلند حبس کرده؛ تو فقط یکی را با یک مهره."
+   }
+  },
+  {
+   "id": "C19",
+   "unit": 19,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "gt",
+      "args": [
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "name": "your_home"
+           }
+          ]
+         }
+        ]
+       },
+       0
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       2,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           },
+           {
+            "op": "pinning",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.1,
+         {
+          "op": "blocked_rolls",
+          "side": "opp"
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         -0.03,
+         {
+          "op": "rolls_hitting",
+          "side": "you",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.659,
+   "contrast_sign": 0.898,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Gated home-pin mass with tempo",
+    "de": "Heimfeld-Festsetzungen mit Zugzwang",
+    "nl": "Vastzettingen thuis met tempo",
+    "el": "Πλακώματα στο σπίτι με τέμπο",
+    "fa": "حبس‌های خانه با فشار نوبت"
+   },
+   "summaries": {
+    "en": "When you hold a pin in your home, the checkers on your pins plus how often the opponent cannot move.",
+    "de": "Wenn du in deinem Heimfeld festsetzt: die Steine auf deinen Festsetzungen plus wie oft der Gegner nicht ziehen kann.",
+    "nl": "Als je in je thuisbord vastzet: je stenen op je vastzettingen plus hoe vaak de tegenstander niet kan zetten.",
+    "el": "Όταν πλακώνεις στο σπίτι σου: τα πούλια πάνω στα πλακώματά σου συν το πόσο συχνά ο αντίπαλος δεν μπορεί να παίξει.",
+    "fa": "وقتی در خانه‌ات حبس داری: مهره‌های روی حبس‌هایت به‌علاوهٔ اینکه حریف چقدر نمی‌تواند حرکت کند."
+   },
+   "plain_names": {
+    "en": "pins at home while the opponent is stuck",
+    "de": "Festsetzungen im Heimfeld, während der Gegner feststeckt",
+    "nl": "vastzettingen thuis terwijl de tegenstander vastzit",
+    "el": "πλακώματα στο σπίτι ενώ ο αντίπαλος έχει κολλήσει",
+    "fa": "حبس در خانه وقتی حریف گیر کرده"
+   },
+   "examples": {
+    "en": "You pin a checker on your 3-point with three of yours on it, and the opponent often cannot move at all.",
+    "de": "Du setzt einen Stein auf deinem Feld 3 mit drei Steinen darauf fest, und der Gegner kann oft gar nicht ziehen.",
+    "nl": "Je zet een steen vast op je punt 3 met drie stenen erop, en de tegenstander kan vaak helemaal niet zetten.",
+    "el": "Πλακώνεις ένα πούλι στη θέση 3 με τρία δικά σου από πάνω, και ο αντίπαλος συχνά δεν μπορεί καθόλου να παίξει.",
+    "fa": "یک مهره را روی خانهٔ ۳ با سه مهره رویش حبس کرده‌ای و حریف اغلب اصلاً نمی‌تواند حرکت کند."
+   }
+  },
+  {
+   "id": "C20",
+   "unit": 20,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "pinning",
+              "side": "you"
+             },
+             {
+              "op": "point"
+             }
+            ]
+           }
+          ]
+         },
+         4
+        ]
+       },
+       {
+        "op": "blocked_rolls",
+        "side": "opp"
+       },
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "opp"
+           },
+           {
+            "op": "zone",
+            "from": 22,
+            "to": 24
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.2,
+         {
+          "op": "rear",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         6,
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "opp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.2,
+         {
+          "op": "rolls_hitting",
+          "side": "you",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         3,
+         {
+          "op": "borne_off",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.513,
+   "contrast_sign": 0.858,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "High pins keep timing",
+    "de": "Hohe Festsetzungen halten das Timing",
+    "nl": "Hoge vastzettingen houden de timing",
+    "el": "Ψηλά πλακώματα κρατούν τον χρόνο",
+    "fa": "حبس‌های دور زمان را نگه می‌دارند"
+   },
+   "summaries": {
+    "en": "Pins held far up the board, plus the opponent's passes, minus pins against you and exposed checkers.",
+    "de": "Festsetzungen weit vorne auf dem Brett plus die Aussetzer des Gegners, minus Festsetzungen gegen dich und ungeschützte Steine.",
+    "nl": "Vastzettingen ver op het bord plus de beurten die de tegenstander overslaat, min vastzettingen tegen jou en losse stenen.",
+    "el": "Πλακώματα μακριά στο ταμπλό, συν τις φορές που ο αντίπαλος δεν παίζει, μείον πλακώματα εναντίον σου και ανοιχτά πούλια.",
+    "fa": "حبس‌های دور در زمین، به‌علاوهٔ نوبت‌هایی که حریف نمی‌تواند بازی کند، منهای حبس‌ها علیه تو و مهره‌های بی‌دفاع."
+   },
+   "plain_names": {
+    "en": "pins far from home, nothing left alone",
+    "de": "Festsetzungen weit von zu Hause, kein Stein allein",
+    "nl": "vastzettingen ver van huis, niets alleen",
+    "el": "πλακώματα μακριά από το σπίτι, τίποτα μόνο του",
+    "fa": "حبس‌های دور از خانه، بی‌هیچ مهرهٔ تنها"
+   },
+   "examples": {
+    "en": "You pin checkers on your 15- and 17-point, the opponent keeps missing turns, and none of your checkers stands alone.",
+    "de": "Du setzt Steine auf deinen Feldern 15 und 17 fest, der Gegner muss immer wieder aussetzen, und keiner deiner Steine steht allein.",
+    "nl": "Je zet stenen vast op je punten 15 en 17, de tegenstander moet steeds passen en geen van je stenen staat alleen.",
+    "el": "Πλακώνεις πούλια στις θέσεις 15 και 17, ο αντίπαλος χάνει συνέχεια τη σειρά του και κανένα πούλι σου δεν είναι μόνο του.",
+    "fa": "مهره‌هایی را روی خانه‌های ۱۵ و ۱۷ حبس کرده‌ای، حریف مدام نوبتش را از دست می‌دهد و هیچ مهره‌ات تنها نیست."
    }
   },
   {
@@ -121,9 +398,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.806,
-   "contrast_sign": 0.884,
-   "proposed_by": "claude",
+   "fidelity": 0.825,
+   "contrast_sign": 0.898,
+   "proposed_by": "e0_claude",
    "names": {
     "en": "Net pin advantage",
     "de": "Bilanz beim Festsetzen",
@@ -137,6 +414,20 @@
     "nl": "Hoeveel stenen jij vastzet min hoeveel van jouw stenen vaststaan, vooral dicht bij je startpunt.",
     "el": "Τα δικά σου πλακώματα μείον τα πλακώματα του αντιπάλου πάνω σου, ειδικά κοντά στη μάνα σου.",
     "fa": "مهره‌هایی که تو حبس کرده‌ای منهای مهره‌های حبس‌شدهٔ خودت، به‌ویژه نزدیک خانهٔ شروعت."
+   },
+   "plain_names": {
+    "en": "more pins than your opponent",
+    "de": "mehr festgesetzte Steine als der Gegner",
+    "nl": "meer vastgezette stenen dan de tegenstander",
+    "el": "περισσότερα πλακώματα από τον αντίπαλο",
+    "fa": "حبس‌های بیشتر از حریف"
+   },
+   "examples": {
+    "en": "You pin two of their checkers; they pin only one of yours.",
+    "de": "Du setzt zwei seiner Steine fest, er nur einen von deinen.",
+    "nl": "Jij zet twee van zijn stenen vast; hij maar één van de jouwe.",
+    "el": "Πλακώνεις δύο πούλια του· εκείνος μόνο ένα δικό σου.",
+    "fa": "تو دو مهرهٔ حریف را حبس کرده‌ای؛ او فقط یکی از مهره‌های تو را."
    }
   },
   {
@@ -237,9 +528,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.695,
-   "contrast_sign": 0.915,
-   "proposed_by": "deepseek",
+   "fidelity": 0.692,
+   "contrast_sign": 0.901,
+   "proposed_by": "e0_deepseek",
    "names": {
     "en": "Safe pinning with few own blots",
     "de": "Sicheres Festsetzen mit wenigen einzelnen Steinen",
@@ -253,6 +544,20 @@
     "nl": "Je zet stenen van de tegenstander vast en geeft zelf weinig kans om teruggezet te worden.",
     "el": "Πλακώνεις πούλια του αντιπάλου χωρίς να αφήνεις πολλά δικά σου εκτεθειμένα.",
     "fa": "مهره‌های حریف را حبس می‌کنی و خودت کمتر در معرض حبس متقابل هستی."
+   },
+   "plain_names": {
+    "en": "pinning without leaving checkers alone",
+    "de": "festsetzen, ohne Steine allein stehen zu lassen",
+    "nl": "vastzetten zonder stenen alleen te laten staan",
+    "el": "πλάκωμα χωρίς να αφήνεις πούλια μόνα τους",
+    "fa": "حبس کردن بدون تنها گذاشتن مهره‌ها"
+   },
+   "examples": {
+    "en": "You hold two pins, and none of your checkers stands alone where it could be pinned.",
+    "de": "Du hältst zwei Steine fest, und keiner deiner Steine steht allein, wo er festgesetzt werden könnte.",
+    "nl": "Je houdt twee stenen vast en geen van je stenen staat alleen waar hij vastgezet kan worden.",
+    "el": "Κρατάς δύο πλακώματα και κανένα πούλι σου δεν μένει μόνο του εκεί που μπορεί να πλακωθεί.",
+    "fa": "دو مهره را حبس کرده‌ای و هیچ مهره‌ای از تو تنها نمانده که حبس شود."
    }
   },
   {
@@ -360,9 +665,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.669,
-   "contrast_sign": 0.825,
-   "proposed_by": "deepseek",
+   "fidelity": 0.692,
+   "contrast_sign": 0.844,
+   "proposed_by": "e0_deepseek",
    "names": {
     "en": "Pinning dominance, own pins penalty",
     "de": "Dominanz beim Festsetzen",
@@ -376,6 +681,120 @@
     "nl": "Je zet meerdere stenen van de tegenstander vast in jouw helft, staat zelf niet vast en de tegenstander heeft weinig actieve stenen in het buitenveld.",
     "el": "Πλακώνεις πολλά πούλια του αντιπάλου στη μισή σου πλευρά, δεν είσαι πλακωμένος εσύ, και ο αντίπαλος έχει λίγα ενεργά πούλια έξω.",
     "fa": "چند مهرهٔ حریف را در نیمهٔ خودت حبس کرده‌ای، خودت حبس نشده‌ای و حریف در زمین بیرونی حضور فعال کمی دارد."
+   },
+   "plain_names": {
+    "en": "you pin, and nothing of yours is pinned",
+    "de": "du setzt fest, und keiner deiner Steine ist festgesetzt",
+    "nl": "jij zet vast en niets van jou staat vast",
+    "el": "πλακώνεις εσύ και κανένα δικό σου δεν είναι πλακωμένο",
+    "fa": "تو حبس می‌کنی و هیچ مهره‌ات حبس نیست"
+   },
+   "examples": {
+    "en": "You pin two checkers in your half, none of yours is pinned, and the opponent has few checkers in the middle.",
+    "de": "Du setzt zwei Steine in deiner Hälfte fest, keiner deiner Steine ist festgesetzt, und der Gegner hat in der Mitte kaum Steine.",
+    "nl": "Je zet twee stenen vast in jouw helft, geen van jouw stenen staat vast en de tegenstander heeft weinig stenen in het midden.",
+    "el": "Πλακώνεις δύο πούλια στη μισή σου πλευρά, κανένα δικό σου δεν είναι πλακωμένο και ο αντίπαλος έχει λίγα πούλια στη μέση.",
+    "fa": "دو مهره را در نیمهٔ خودت حبس کرده‌ای، هیچ مهره‌ات حبس نیست و حریف در وسط مهرهٔ کمی دارد."
+   }
+  },
+  {
+   "id": "C28",
+   "unit": 28,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "trapped",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "pinning",
+        "side": "opp"
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "held",
+        "side": "opp"
+       }
+      ]
+     },
+     {
+      "op": "borne_off",
+      "side": "opp"
+     },
+     {
+      "op": "neg",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "neg",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.635,
+   "contrast_sign": 0.857,
+   "proposed_by": "deepseek_r2",
+   "names": {
+    "en": "Opponent pin/point advantage",
+    "de": "Vorteil des Gegners bei Festsetzungen und Feldern",
+    "nl": "Voordeel tegenstander in vastzettingen en punten",
+    "el": "Υπεροχή αντιπάλου σε πλακώματα και πόρτες",
+    "fa": "برتری حریف در حبس و خانه‌ها"
+   },
+   "summaries": {
+    "en": "The opponent has more pins and held points while your checkers are trapped.",
+    "de": "Der Gegner hat mehr Festsetzungen und besetzte Felder, während deine Steine eingesperrt sind.",
+    "nl": "De tegenstander heeft meer vastzettingen en bezette punten terwijl jouw stenen opgesloten zitten.",
+    "el": "Ο αντίπαλος έχει περισσότερα πλακώματα και πόρτες ενώ τα πούλια σου είναι παγιδευμένα.",
+    "fa": "حریف حبس‌ها و خانه‌های بسته‌شدهٔ بیشتری دارد و مهره‌های تو گیر افتاده‌اند."
+   },
+   "plain_names": {
+    "en": "the opponent ahead in pins and points",
+    "de": "der Gegner vorn bei Festsetzungen und Feldern",
+    "nl": "de tegenstander voor in vastzettingen en punten",
+    "el": "ο αντίπαλος μπροστά σε πλακώματα και πόρτες",
+    "fa": "حریف جلوتر در حبس‌ها و خانه‌ها"
+   },
+   "examples": {
+    "en": "The opponent pins two of your checkers and holds more points than you.",
+    "de": "Der Gegner setzt zwei deiner Steine fest und besetzt mehr Felder als du.",
+    "nl": "De tegenstander zet twee van je stenen vast en bezet meer punten dan jij.",
+    "el": "Ο αντίπαλος πλακώνει δύο πούλια σου και κρατά περισσότερες πόρτες από σένα.",
+    "fa": "حریف دو مهرهٔ تو را حبس کرده و خانه‌های بیشتری از تو گرفته است."
    }
   },
   {
@@ -406,9 +825,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.703,
-   "contrast_sign": 0.949,
-   "proposed_by": "claude",
+   "fidelity": 0.746,
+   "contrast_sign": 0.922,
+   "proposed_by": "e0_claude",
    "names": {
     "en": "Home-board pins held",
     "de": "Festgesetzte Steine im Heimfeld",
@@ -422,6 +841,20 @@
     "nl": "Jouw vastgezette stenen, met extra gewicht voor die in je thuisbord.",
     "el": "Τα πλακώματά σου, με επιπλέον βάρος για όσα είναι μέσα στο σπίτι σου.",
     "fa": "حبس‌های تو، با وزن بیشتر برای حبس‌های داخل خانهٔ خودت."
+   },
+   "plain_names": {
+    "en": "pins inside your home",
+    "de": "Festsetzungen in deinem Heimfeld",
+    "nl": "vastzettingen in je thuisbord",
+    "el": "πλακώματα μέσα στο σπίτι σου",
+    "fa": "حبس‌ها در خانهٔ خودت"
+   },
+   "examples": {
+    "en": "You pin a checker on your 4-point, inside your home.",
+    "de": "Du setzt einen Stein auf deinem Feld 4 fest, in deinem Heimfeld.",
+    "nl": "Je zet een steen vast op je punt 4, in je thuisbord.",
+    "el": "Πλακώνεις ένα πούλι στη θέση 4, μέσα στο σπίτι σου.",
+    "fa": "یک مهره را روی خانهٔ ۴ خودت حبس کرده‌ای، درون خانه‌ات."
    }
   },
   {
@@ -500,9 +933,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.788,
-   "contrast_sign": 0.928,
-   "proposed_by": "claude",
+   "fidelity": 0.774,
+   "contrast_sign": 0.92,
+   "proposed_by": "e0_claude",
    "names": {
     "en": "Opponent pin pressure, shot-weighted",
     "de": "Druck durch gegnerisches Festsetzen",
@@ -516,6 +949,851 @@
     "nl": "Jouw vastgezette stenen, gewogen naar diepte, plus de worpen waarmee elke losse steen van jou vastgezet kan worden.",
     "el": "Τα πλακωμένα πούλια σου ανάλογα με το βάθος τους, συν τις ζαριές που πλακώνουν κάθε ανοιχτό πούλι σου.",
     "fa": "مهره‌های حبس‌شدهٔ تو به نسبت عمقشان، به‌علاوهٔ تاس‌هایی که هر مهرهٔ تنهای تو را حبس می‌کنند."
+   },
+   "plain_names": {
+    "en": "your checkers stuck or in danger",
+    "de": "deine Steine festgesetzt oder in Gefahr",
+    "nl": "je stenen vast of in gevaar",
+    "el": "τα πούλια σου κολλημένα ή σε κίνδυνο",
+    "fa": "مهره‌های تو گیرافتاده یا در خطر"
+   },
+   "examples": {
+    "en": "One of your checkers is pinned deep in their home, and two more stand alone where many rolls can pin them.",
+    "de": "Einer deiner Steine ist tief in seinem Heimfeld festgesetzt, und zwei weitere stehen allein, wo viele Würfe sie festsetzen.",
+    "nl": "Eén van je stenen staat diep in zijn thuisbord vast en nog twee staan alleen waar veel worpen ze vastzetten.",
+    "el": "Ένα πούλι σου είναι πλακωμένο βαθιά στο σπίτι του και άλλα δύο είναι μόνα τους όπου πολλές ζαριές τα πλακώνουν.",
+    "fa": "یکی از مهره‌هایت در عمق خانهٔ حریف حبس است و دو مهرهٔ دیگر تنها مانده‌اند، جایی که با تاس‌های زیادی حبس می‌شوند."
+   }
+  },
+  {
+   "id": "C37",
+   "unit": 37,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         },
+         {
+          "op": "checkers",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "from": 1,
+          "to": 4
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       1,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.582,
+   "contrast_sign": 0.842,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Deep pin stack times pin count",
+    "de": "Stapel auf tiefen Festsetzungen mal Anzahl",
+    "nl": "Stapel op diepe vastzetting maal aantal",
+    "el": "Στοίβα σε βαθιά πλακώματα επί πλήθος",
+    "fa": "دستهٔ حبس‌های عمیق ضرب در تعداد"
+   },
+   "summaries": {
+    "en": "Checkers stacked on your deep home pins (points 1–4), scaled by the number of pins you hold.",
+    "de": "Steine auf deinen tiefen Festsetzungen im Heimfeld (Felder 1–4), skaliert mit der Zahl deiner Festsetzungen.",
+    "nl": "Stenen op je diepe vastzettingen in je thuisbord (punten 1–4), vermenigvuldigd met het aantal vastzettingen.",
+    "el": "Πούλια στοιβαγμένα στα βαθιά πλακώματα του σπιτιού σου (θέσεις 1–4), ανάλογα με το πόσα πλακώματα κρατάς.",
+    "fa": "مهره‌های جمع‌شده روی حبس‌های عمیق خانه‌ات (خانه‌های ۱ تا ۴)، به نسبت تعداد حبس‌هایت."
+   },
+   "plain_names": {
+    "en": "big stacks on your deepest pins",
+    "de": "hohe Stapel auf deinen tiefsten Festsetzungen",
+    "nl": "hoge stapels op je diepste vastzettingen",
+    "el": "μεγάλες στοίβες στα πιο βαθιά πλακώματά σου",
+    "fa": "دسته‌های بلند روی عمیق‌ترین حبس‌هایت"
+   },
+   "examples": {
+    "en": "You pin on your 2-point with four checkers on top, and you hold two more pins.",
+    "de": "Du setzt auf deinem Feld 2 mit vier Steinen darauf fest und hältst noch zwei weitere Steine fest.",
+    "nl": "Je zet vast op je punt 2 met vier stenen erop en houdt nog twee stenen vast.",
+    "el": "Πλακώνεις στη θέση 2 με τέσσερα πούλια από πάνω και κρατάς άλλα δύο πλακώματα.",
+    "fa": "روی خانهٔ ۲ با چهار مهره حبس کرده‌ای و دو حبس دیگر هم داری."
+   }
+  },
+  {
+   "id": "C53",
+   "unit": 53,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "rolls_hitting",
+          "side": "you",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           }
+          ]
+         },
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "blot",
+              "side": "you"
+             },
+             {
+              "op": "shots",
+              "side": "you"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "clip",
+        "lo": 0.5,
+        "hi": 2.0,
+        "args": [
+         {
+          "op": "div",
+          "args": [
+           {
+            "op": "pips",
+            "side": "you"
+           },
+           200
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       5,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 18,
+            "to": 24
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.66,
+   "contrast_sign": 0.97,
+   "proposed_by": "deepseek_r2",
+   "names": {
+    "en": "Early slot exposure with back checkers",
+    "de": "Frühe ungeschützte Steine mit Steinen hinten",
+    "nl": "Vroege losse stenen met stenen achterin",
+    "el": "Πρώιμα ανοιχτά πούλια με πούλια πίσω",
+    "fa": "مهرهٔ تنهای زودهنگام با مهره‌های عقب"
+   },
+   "summaries": {
+    "en": "Early in the game: how exposed a lone checker is to an immediate pin, scaled by pips left and checkers still back.",
+    "de": "Früh im Spiel: wie leicht ein einzelner Stein sofort festgesetzt werden kann, gewichtet mit verbleibenden Augen und Steinen hinten.",
+    "nl": "Vroeg in het spel: hoe makkelijk een losse steen meteen vastgezet kan worden, gewogen naar resterende ogen en stenen achterin.",
+    "el": "Νωρίς στο παιχνίδι: πόσο εκτεθειμένο είναι ένα μόνο πούλι σε άμεσο πλάκωμα, ανάλογα με τους πόντους που μένουν και τα πούλια πίσω.",
+    "fa": "اوایل بازی: یک مهرهٔ تنها چقدر در معرض حبس فوری است، به نسبت امتیازهای باقی‌مانده و مهره‌های عقب."
+   },
+   "plain_names": {
+    "en": "early lone checkers that can be pinned",
+    "de": "frühe einzelne Steine, die festgesetzt werden können",
+    "nl": "vroege losse stenen die vastgezet kunnen worden",
+    "el": "πρώιμα μόνα πούλια που μπορούν να πλακωθούν",
+    "fa": "مهره‌های تنهای اوایل بازی که حبس می‌شوند"
+   },
+   "examples": {
+    "en": "Early in the game you leave a checker alone on your 11-point, in reach of the opponent's back checkers.",
+    "de": "Früh im Spiel lässt du einen Stein allein auf deinem Feld 11, in Reichweite der hinteren Steine des Gegners.",
+    "nl": "Vroeg in het spel laat je een steen alleen op je punt 11, binnen bereik van de achterste stenen van de tegenstander.",
+    "el": "Νωρίς στο παιχνίδι αφήνεις ένα πούλι μόνο του στη θέση 11, εκεί που φτάνουν τα πίσω πούλια του αντιπάλου.",
+    "fa": "اوایل بازی یک مهره را روی خانهٔ ۱۱ تنها می‌گذاری، در دسترس مهره‌های عقب حریف."
+   }
+  },
+  {
+   "id": "C55",
+   "unit": 55,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "trapped",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "name": "opp_home"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         },
+         {
+          "op": "ahead",
+          "side": "opp",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "opp"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.604,
+   "contrast_sign": 0.803,
+   "proposed_by": "deepseek_r2",
+   "names": {
+    "en": "Cut-off pins behind opponent block",
+    "de": "Abgeschnittene Festsetzungen hinter der Blockade",
+    "nl": "Afgesneden vastzettingen achter de blokkade",
+    "el": "Αποκομμένα πλακώματα πίσω από το μπλοκ",
+    "fa": "حبس‌های جدامانده پشت سد حریف"
+   },
+   "summaries": {
+    "en": "The opponent pins your checkers in its home, and your own pins lie behind the opponent's advanced points.",
+    "de": "Der Gegner setzt deine Steine in seinem Heimfeld fest, und deine eigenen Festsetzungen liegen hinter seinen vorgerückten Feldern.",
+    "nl": "De tegenstander zet je stenen vast in zijn thuisbord en je eigen vastzettingen liggen achter zijn opgeschoven punten.",
+    "el": "Ο αντίπαλος πλακώνει πούλια σου στο σπίτι του και τα δικά σου πλακώματα είναι πίσω από τις προχωρημένες πόρτες του.",
+    "fa": "حریف مهره‌های تو را در خانه‌اش حبس کرده و حبس‌های خودت پشت خانه‌های جلوافتادهٔ حریف مانده‌اند."
+   },
+   "plain_names": {
+    "en": "your pins cut off behind theirs",
+    "de": "deine Festsetzungen hinter seinen abgeschnitten",
+    "nl": "je vastzettingen afgesneden achter de zijne",
+    "el": "τα πλακώματά σου αποκομμένα πίσω από τα δικά του",
+    "fa": "حبس‌هایت پشت حبس‌های او جدا مانده‌اند"
+   },
+   "examples": {
+    "en": "The opponent pins your checkers in its home, and your own pins sit behind its row of points, out of play.",
+    "de": "Der Gegner setzt deine Steine in seinem Heimfeld fest, und deine Festsetzungen liegen hinter seiner Reihe von Feldern, aus dem Spiel.",
+    "nl": "De tegenstander zet je stenen vast in zijn thuisbord, en je eigen vastzettingen liggen achter zijn rij punten, buiten spel.",
+    "el": "Ο αντίπαλος πλακώνει πούλια σου στο σπίτι του και τα πλακώματά σου είναι πίσω από τη σειρά από πόρτες του, εκτός παιχνιδιού.",
+    "fa": "حریف مهره‌هایت را در خانه‌اش حبس کرده و حبس‌های خودت پشت ردیف خانه‌هایش، بیرون از بازی، مانده‌اند."
+   }
+  },
+  {
+   "id": "C75",
+   "unit": 75,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "neg",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "neg",
+      "args": [
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.513,
+   "contrast_sign": 0.883,
+   "proposed_by": "deepseek_r2",
+   "names": {
+    "en": "Loss of your pin-held blockade",
+    "de": "Verlust deiner Blockade",
+    "nl": "Verlies van je blokkade",
+    "el": "Απώλεια του μπλοκαρίσματός σου",
+    "fa": "از دست رفتن سد تو"
+   },
+   "summaries": {
+    "en": "Fires when you hold few points and few pins: your blockade is weak.",
+    "de": "Feuert, wenn du wenige Felder und wenige Festsetzungen hältst: deine Blockade ist schwach.",
+    "nl": "Actief als je weinig punten en weinig vastzettingen hebt: je blokkade is zwak.",
+    "el": "Ενεργοποιείται όταν κρατάς λίγες πόρτες και λίγα πλακώματα: το μπλοκάρισμά σου είναι αδύναμο.",
+    "fa": "وقتی خانه‌ها و حبس‌های کمی داری فعال می‌شود: سد تو ضعیف است."
+   },
+   "plain_names": {
+    "en": "few points and pins left",
+    "de": "kaum noch Felder und Festsetzungen",
+    "nl": "weinig punten en vastzettingen over",
+    "el": "λίγες πόρτες και πλακώματα έμειναν",
+    "fa": "خانه‌ها و حبس‌های کمی مانده"
+   },
+   "examples": {
+    "en": "You have given up your points and hold no pins, so the opponent's checkers run freely.",
+    "de": "Du hast deine Felder aufgegeben und setzt nichts fest, also laufen die Steine des Gegners frei.",
+    "nl": "Je hebt je punten opgegeven en zet niets vast, dus de stenen van de tegenstander lopen vrij.",
+    "el": "Έχεις χαλάσει τις πόρτες σου και δεν πλακώνεις τίποτα, οπότε τα πούλια του αντιπάλου τρέχουν ελεύθερα.",
+    "fa": "خانه‌هایت را رها کرده‌ای و هیچ حبسی نداری، پس مهره‌های حریف آزادانه می‌دوند."
+   }
+  },
+  {
+   "id": "C84",
+   "unit": 84,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "min2",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "trapped",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 19,
+              "to": 23
+             }
+            ]
+           }
+          ]
+         },
+         2
+        ]
+       },
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 21,
+            "to": 23
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "sub",
+      "args": [
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "opp"
+           }
+          ]
+         },
+         5
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "blot",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 13,
+              "to": 18
+             }
+            ]
+           }
+          ]
+         },
+         2
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.674,
+   "contrast_sign": 0.916,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Trapped deep vs free attackers",
+    "de": "Tief eingesperrt gegen freie Angreifer",
+    "nl": "Diep opgesloten tegen vrije aanvallers",
+    "el": "Παγιδευμένος βαθιά απέναντι σε ελεύθερους",
+    "fa": "گیر افتاده در عمق در برابر مهاجمان آزاد"
+   },
+   "summaries": {
+    "en": "Your checkers stuck in the opponent's home, scaled by how many opponent checkers are free to attack.",
+    "de": "Deine Steine, die im Heimfeld des Gegners feststecken, gewichtet damit, wie viele gegnerische Steine frei angreifen können.",
+    "nl": "Je stenen die vastzitten in het thuisbord van de tegenstander, gewogen naar hoeveel stenen van hem vrij kunnen aanvallen.",
+    "el": "Τα πούλια σου κολλημένα στο σπίτι του αντιπάλου, ανάλογα με το πόσα πούλια του είναι ελεύθερα να επιτεθούν.",
+    "fa": "مهره‌های تو که در خانهٔ حریف گیر کرده‌اند، به نسبت تعداد مهره‌های آزاد حریف برای حمله."
+   },
+   "plain_names": {
+    "en": "stuck deep while their checkers are free",
+    "de": "tief eingesperrt, während seine Steine frei sind",
+    "nl": "diep vast terwijl zijn stenen vrij zijn",
+    "el": "κολλημένος βαθιά ενώ τα πούλια του είναι ελεύθερα",
+    "fa": "گیر افتاده در عمق وقتی مهره‌های او آزادند"
+   },
+   "examples": {
+    "en": "Two of your checkers are pinned in the opponent's home, and most of its checkers are free to attack.",
+    "de": "Zwei deiner Steine sind im Heimfeld des Gegners festgesetzt, und die meisten seiner Steine können frei angreifen.",
+    "nl": "Twee van je stenen staan vast in het thuisbord van de tegenstander en de meeste van zijn stenen kunnen vrij aanvallen.",
+    "el": "Δύο πούλια σου είναι πλακωμένα στο σπίτι του αντιπάλου και τα περισσότερα πούλια του είναι ελεύθερα να επιτεθούν.",
+    "fa": "دو مهره‌ات در خانهٔ حریف حبس شده‌اند و بیشتر مهره‌های او برای حمله آزادند."
+   }
+  },
+  {
+   "id": "C85",
+   "unit": 85,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "count",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "from": 1,
+          "to": 8
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       1,
+       {
+        "op": "mul",
+        "args": [
+         0.2,
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "opp"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       20,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           },
+           {
+            "op": "shots",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 10,
+            "to": 18
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.5,
+         {
+          "op": "rolls_hitting",
+          "side": "you",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.287,
+   "contrast_sign": 0.894,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Deep pin with loose outfield",
+    "de": "Tiefe Festsetzung mit lockerem Außenfeld",
+    "nl": "Diepe vastzetting met los buitenveld",
+    "el": "Βαθύ πλάκωμα με ανοιχτή μέση",
+    "fa": "حبس عمیق با وسط بی‌دفاع"
+   },
+   "summaries": {
+    "en": "Your low pins times your exposed checkers on points 10–18 and the opponent's pin count.",
+    "de": "Deine tiefen Festsetzungen mal deine ungeschützten Steine auf den Feldern 10–18 und die Festsetzungen des Gegners.",
+    "nl": "Je lage vastzettingen maal je losse stenen op punten 10–18 en de vastzettingen van de tegenstander.",
+    "el": "Τα χαμηλά πλακώματά σου επί τα ανοιχτά πούλια σου στις θέσεις 10–18 και τα πλακώματα του αντιπάλου.",
+    "fa": "حبس‌های پایین تو ضرب در مهره‌های بی‌دفاعت در خانه‌های ۱۰ تا ۱۸ و تعداد حبس‌های حریف."
+   },
+   "plain_names": {
+    "en": "a deep pin, but lone checkers in the middle",
+    "de": "eine tiefe Festsetzung, aber einzelne Steine in der Mitte",
+    "nl": "een diepe vastzetting, maar losse stenen in het midden",
+    "el": "βαθύ πλάκωμα, αλλά μόνα πούλια στη μέση",
+    "fa": "حبس عمیق، اما مهره‌های تنها در وسط"
+   },
+   "examples": {
+    "en": "You pin on your 2-point but have lone checkers on points 12 and 15 that can be pinned.",
+    "de": "Du setzt auf deinem Feld 2 fest, hast aber einzelne Steine auf den Feldern 12 und 15, die festgesetzt werden können.",
+    "nl": "Je zet vast op je punt 2 maar hebt losse stenen op punten 12 en 15 die vastgezet kunnen worden.",
+    "el": "Πλακώνεις στη θέση 2 αλλά έχεις μόνα πούλια στις θέσεις 12 και 15 που μπορούν να πλακωθούν.",
+    "fa": "روی خانهٔ ۲ حبس کرده‌ای اما مهره‌های تنها روی خانه‌های ۱۲ و ۱۵ داری که حبس می‌شوند."
+   }
+  },
+  {
+   "id": "C86",
+   "unit": 86,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       0.5,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "checkers",
+            "side": "opp"
+           },
+           {
+            "op": "window",
+            "lo": 1,
+            "hi": 6,
+            "args": [
+             {
+              "op": "held",
+              "side": "you"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "rear",
+      "side": "you"
+     },
+     {
+      "op": "mul",
+      "args": [
+       2,
+       {
+        "op": "borne_off",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       -0.3,
+       {
+        "op": "rolls_hitting",
+        "side": "you",
+        "args": [
+         {
+          "op": "blot",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.664,
+   "contrast_sign": 0.868,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Stacks jammed under your wall",
+    "de": "Stapel vor deiner Mauer eingeklemmt",
+    "nl": "Stapels vast voor je muur",
+    "el": "Στοίβες κολλημένες μπροστά στον τοίχο σου",
+    "fa": "دسته‌های گیرکرده پشت دیوار تو"
+   },
+   "summaries": {
+    "en": "Opponent checkers facing your held points within six pips, plus how far you have escaped.",
+    "de": "Gegnerische Steine, die bis zu sechs Augen vor deinen besetzten Feldern stehen, plus wie weit du schon entkommen bist.",
+    "nl": "Stenen van de tegenstander tot zes ogen voor je bezette punten, plus hoe ver je al ontsnapt bent.",
+    "el": "Πούλια του αντιπάλου έως έξι πόντους μπροστά από τις πόρτες σου, συν το πόσο έχεις ξεφύγει.",
+    "fa": "مهره‌های حریف تا شش خانه جلوتر از خانه‌های بستهٔ تو، به‌علاوهٔ اینکه چقدر فرار کرده‌ای."
+   },
+   "plain_names": {
+    "en": "their checkers stuck in front of your points",
+    "de": "seine Steine stecken vor deinen Feldern fest",
+    "nl": "zijn stenen vast voor jouw punten",
+    "el": "τα πούλια του κολλημένα μπροστά στις πόρτες σου",
+    "fa": "مهره‌های او جلوی خانه‌های تو گیر کرده‌اند"
+   },
+   "examples": {
+    "en": "Three opponent checkers sit just in front of your row of points and cannot get past.",
+    "de": "Drei gegnerische Steine stehen direkt vor deiner Reihe von Feldern und kommen nicht vorbei.",
+    "nl": "Drie stenen van de tegenstander staan vlak voor je rij punten en kunnen er niet langs.",
+    "el": "Τρία πούλια του αντιπάλου βρίσκονται ακριβώς μπροστά στη σειρά από πόρτες σου και δεν μπορούν να περάσουν.",
+    "fa": "سه مهرهٔ حریف درست جلوی ردیف خانه‌های تو مانده‌اند و نمی‌توانند رد شوند."
+   }
+  },
+  {
+   "id": "C95",
+   "unit": 95,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "mul",
+      "args": [
+       -0.5,
+       {
+        "op": "sum",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "mobile",
+            "side": "opp"
+           },
+           {
+            "op": "checkers",
+            "side": "opp"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       5,
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "trapped",
+          "side": "opp"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       4,
+       {
+        "op": "borne_off",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       -0.5,
+       {
+        "op": "rolls_hitting",
+        "side": "you",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 19,
+            "to": 24
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.782,
+   "contrast_sign": 0.853,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Opponent smothered, your bear-off running",
+    "de": "Gegner erstickt, dein Abtragen läuft",
+    "nl": "Tegenstander gesmoord, jij speelt uit",
+    "el": "Αντίπαλος πνιγμένος, εσύ μαζεύεις",
+    "fa": "حریف خفه شده، تو در حال بیرون بردن"
+   },
+   "summaries": {
+    "en": "Low opponent mobility and trapped opponent checkers, plus your checkers borne off, minus your lone back checkers.",
+    "de": "Geringe Beweglichkeit und eingesperrte Steine des Gegners, plus deine abgetragenen Steine, minus deine einzelnen hinteren Steine.",
+    "nl": "Weinig beweging en opgesloten stenen bij de tegenstander, plus je uitgespeelde stenen, min je losse achterste stenen.",
+    "el": "Λίγη κινητικότητα και παγιδευμένα πούλια του αντιπάλου, συν τα πούλια που μάζεψες, μείον τα μόνα πίσω πούλια σου.",
+    "fa": "تحرک کم و مهره‌های گیرافتادهٔ حریف، به‌علاوهٔ مهره‌هایی که بیرون برده‌ای، منهای مهره‌های تنهای عقبت."
+   },
+   "plain_names": {
+    "en": "the opponent can hardly move while you bear off",
+    "de": "der Gegner kann kaum ziehen, während du abträgst",
+    "nl": "de tegenstander kan nauwelijks zetten terwijl jij uitspeelt",
+    "el": "ο αντίπαλος δύσκολα κινείται ενώ εσύ μαζεύεις",
+    "fa": "حریف به‌سختی حرکت می‌کند و تو مهره بیرون می‌بری"
+   },
+   "examples": {
+    "en": "Most opponent checkers are pinned or blocked, and you have already borne off five.",
+    "de": "Die meisten gegnerischen Steine sind festgesetzt oder blockiert, und du hast schon fünf abgetragen.",
+    "nl": "De meeste stenen van de tegenstander staan vast of geblokkeerd en jij hebt er al vijf uitgespeeld.",
+    "el": "Τα περισσότερα πούλια του αντιπάλου είναι πλακωμένα ή μπλοκαρισμένα και εσύ έχεις ήδη μαζέψει πέντε.",
+    "fa": "بیشتر مهره‌های حریف حبس یا بسته‌اند و تو تا حالا پنج مهره بیرون برده‌ای."
    }
   },
   {
@@ -634,9 +1912,9 @@
     ]
    },
    "polarity": "+",
-   "fidelity": 0.757,
-   "contrast_sign": 0.845,
-   "proposed_by": "claude",
+   "fidelity": 0.754,
+   "contrast_sign": 0.821,
+   "proposed_by": "e0_claude",
    "names": {
     "en": "Home pin backed by stack",
     "de": "Festgesetzter Stein im Heimfeld mit Stapel",
@@ -650,17 +1928,191 @@
     "nl": "Diep in je thuisbord vastgezette stenen, gewogen naar jouw stenen erop, min vastgezette stenen op 7 tot 9.",
     "el": "Βαθιά πλακώματα στο σπίτι σου, ανάλογα με τα πούλια σου πάνω τους, μείον τα πλακώματα στα 7 έως 9.",
     "fa": "حبس‌های عمیق در خانهٔ تو به نسبت مهره‌هایت روی آن‌ها، منهای حبس‌های خانه‌های ۷ تا ۹."
+   },
+   "plain_names": {
+    "en": "a home pin with a stack on top",
+    "de": "eine Festsetzung im Heimfeld mit Stapel darauf",
+    "nl": "een vastzetting in je thuisbord met een stapel erop",
+    "el": "πλάκωμα στο σπίτι με στοίβα από πάνω",
+    "fa": "حبس در خانه با یک دسته رویش"
+   },
+   "examples": {
+    "en": "You pin a checker on your 3-point with three of your checkers on it.",
+    "de": "Du setzt einen Stein auf deinem Feld 3 fest, mit drei deiner Steine darauf.",
+    "nl": "Je zet een steen vast op je punt 3 met drie van je stenen erop.",
+    "el": "Πλακώνεις ένα πούλι στη θέση 3 με τρία δικά σου πούλια από πάνω.",
+    "fa": "یک مهره را روی خانهٔ ۳ خودت با سه مهرهٔ خودت رویش حبس کرده‌ای."
+   }
+  },
+  {
+   "id": "C106",
+   "unit": 106,
+   "program": {
+    "op": "add",
+    "args": [
+     {
+      "op": "sum",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "blot",
+          "side": "you"
+         },
+         {
+          "op": "shots",
+          "side": "you"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "rolls_hitting",
+      "side": "you",
+      "args": [
+       {
+        "op": "blot",
+        "side": "you"
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "trapped",
+          "side": "you"
+         }
+        ]
+       },
+       25
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "held",
+          "side": "you"
+         }
+        ]
+       },
+       -8
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         }
+        ]
+       },
+       -20
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "count",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           {
+            "op": "blot",
+            "side": "you"
+           },
+           {
+            "op": "zone",
+            "from": 7,
+            "to": 18
+           }
+          ]
+         }
+        ]
+       },
+       6
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "blocked_rolls",
+        "side": "you"
+       },
+       0.5
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       {
+        "op": "borne_off",
+        "side": "opp"
+       },
+       3
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.708,
+   "contrast_sign": 0.991,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Pinned, exposed and stripped",
+    "de": "Festgesetzt, ungeschützt und entblößt",
+    "nl": "Vastgezet, bloot en kaal",
+    "el": "Πλακωμένος, εκτεθειμένος και γυμνός",
+    "fa": "حبس‌شده، بی‌دفاع و برهنه"
+   },
+   "summaries": {
+    "en": "Your exposure (shots at your lone checkers, outfield checkers alone) plus your pinned checkers, minus your own points and pins.",
+    "de": "Wie ungeschützt du bist (Würfe auf deine einzelnen Steine, einzelne Steine im Außenfeld) plus deine festgesetzten Steine, minus deine eigenen Felder und Festsetzungen.",
+    "nl": "Hoe bloot je staat (worpen op je losse stenen, losse stenen in het buitenveld) plus je vastgezette stenen, min je eigen punten en vastzettingen.",
+    "el": "Η έκθεσή σου (ζαριές πάνω στα μόνα πούλια σου, μόνα πούλια έξω) συν τα πλακωμένα πούλια σου, μείον τις δικές σου πόρτες και πλακώματα.",
+    "fa": "میزان بی‌دفاعی تو (تاس‌هایی که به مهره‌های تنهایت می‌رسند، مهره‌های تنها بیرون) به‌علاوهٔ مهره‌های حبس‌شده‌ات، منهای خانه‌ها و حبس‌های خودت."
+   },
+   "plain_names": {
+    "en": "pinned and exposed",
+    "de": "festgesetzt und ungeschützt",
+    "nl": "vastgezet en bloot",
+    "el": "πλακωμένος και εκτεθειμένος",
+    "fa": "حبس‌شده و بی‌دفاع"
+   },
+   "examples": {
+    "en": "One of your checkers is pinned, two more stand alone, and you hold few points.",
+    "de": "Einer deiner Steine ist festgesetzt, zwei weitere stehen allein, und du hältst nur wenige Felder.",
+    "nl": "Eén van je stenen staat vast, nog twee staan alleen en je bezet weinig punten.",
+    "el": "Ένα πούλι σου είναι πλακωμένο, άλλα δύο είναι μόνα τους και κρατάς λίγες πόρτες.",
+    "fa": "یکی از مهره‌هایت حبس است، دو مهرهٔ دیگر تنها مانده‌اند و خانه‌های کمی داری."
    }
   },
   {
    "id": "C108",
    "unit": 108,
    "program": {
-    "op": "sub",
+    "op": "add",
     "args": [
      {
-      "op": "add",
+      "op": "mul",
       "args": [
+       4,
        {
         "op": "sum",
         "args": [
@@ -672,19 +2124,11 @@
             "side": "you"
            },
            {
-            "op": "checkers",
-            "side": "you"
+            "op": "zone",
+            "from": 2,
+            "to": 2
            }
           ]
-         }
-        ]
-       },
-       {
-        "op": "sum",
-        "args": [
-         {
-          "op": "pinning",
-          "side": "you"
          }
         ]
        }
@@ -694,30 +2138,321 @@
       "op": "sum",
       "args": [
        {
-        "op": "checkers",
-        "side": "opp"
+        "op": "mul",
+        "args": [
+         {
+          "op": "pinning",
+          "side": "you"
+         },
+         {
+          "op": "zone",
+          "from": 1,
+          "to": 3
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "mul",
+      "args": [
+       3,
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "trapped",
+            "side": "opp"
+           }
+          ]
+         },
+         {
+          "op": "add",
+          "args": [
+           {
+            "op": "sum",
+            "args": [
+             {
+              "op": "checkers",
+              "side": "opp"
+             }
+            ]
+           },
+           1
+          ]
+         }
+        ]
        }
       ]
      }
     ]
    },
    "polarity": "+",
-   "fidelity": 0.661,
-   "contrast_sign": 0.855,
-   "proposed_by": "deepseek",
+   "fidelity": 0.706,
+   "contrast_sign": 0.923,
+   "proposed_by": "e0_claude",
    "names": {
-    "en": "Pin stack margin over free opponents",
-    "de": "Festsetz-Kraft gegen freie Gegnersteine",
-    "nl": "Vastzetkracht tegen vrije stenen",
-    "el": "Δύναμη πλακώματος έναντι ελεύθερων πουλιών",
-    "fa": "قدرت حبس در برابر مهره‌های آزاد حریف"
+    "en": "Pin next to opponent's start",
+    "de": "Festsetzung neben dem Startfeld des Gegners",
+    "nl": "Vastzetting naast het startpunt van de tegenstander",
+    "el": "Πλάκωμα δίπλα στη μάνα του αντιπάλου",
+    "fa": "حبس کنار خانهٔ شروع حریف"
    },
    "summaries": {
-    "en": "Counts your pinning force (points plus stack size) and subtracts opponent free checkers.",
-    "de": "Deine Festsetz-Kraft (Felder plus Stapelhöhe) abzüglich der freien Steine des Gegners.",
-    "nl": "Jouw vastzetkracht (punten plus stapelhoogte) min de vrije stenen van de tegenstander.",
-    "el": "Η δύναμη των πλακωμάτων σου (θέσεις και ύψος στοίβας) μείον τα ελεύθερα πούλια του αντιπάλου.",
-    "fa": "قدرت حبس‌های تو (خانه‌ها به‌علاوهٔ ارتفاع ستون) منهای مهره‌های آزاد حریف."
+    "en": "A pin on your 2-point (and other deep home pins) plus the share of opponent checkers pinned.",
+    "de": "Eine Festsetzung auf deinem Feld 2 (und andere tiefe Festsetzungen im Heimfeld) plus der Anteil festgesetzter gegnerischer Steine.",
+    "nl": "Een vastzetting op je punt 2 (en andere diepe vastzettingen thuis) plus het deel van de tegenstanders stenen dat vaststaat.",
+    "el": "Πλάκωμα στη θέση 2 (και άλλα βαθιά πλακώματα στο σπίτι) συν το ποσοστό των πουλιών του αντιπάλου που είναι πλακωμένα.",
+    "fa": "حبس روی خانهٔ ۲ تو (و دیگر حبس‌های عمیق خانه) به‌علاوهٔ سهم مهره‌های حبس‌شدهٔ حریف."
+   },
+   "plain_names": {
+    "en": "a pin next to the opponent's start",
+    "de": "eine Festsetzung direkt neben dem Startfeld des Gegners",
+    "nl": "een vastzetting naast het startpunt van de tegenstander",
+    "el": "πλάκωμα δίπλα στη μάνα του αντιπάλου",
+    "fa": "حبس کنار خانهٔ شروع حریف"
+   },
+   "examples": {
+    "en": "You pin a checker on your 2-point, right next to where the opponent starts.",
+    "de": "Du setzt einen Stein auf deinem Feld 2 fest, direkt neben dem Startfeld des Gegners.",
+    "nl": "Je zet een steen vast op je punt 2, vlak naast het startpunt van de tegenstander.",
+    "el": "Πλακώνεις ένα πούλι στη θέση 2, ακριβώς δίπλα στη μάνα του αντιπάλου.",
+    "fa": "یک مهره را روی خانهٔ ۲ خودت حبس کرده‌ای، درست کنار خانهٔ شروع حریف."
+   }
+  },
+  {
+   "id": "C116",
+   "unit": 116,
+   "program": {
+    "op": "sub",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "mul",
+          "args": [
+           6,
+           {
+            "op": "sum",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "trapped",
+                "side": "opp"
+               },
+               {
+                "op": "zone",
+                "name": "your_home"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "add",
+          "args": [
+           1,
+           {
+            "op": "sum",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "op": "checkers",
+                "side": "opp"
+               },
+               {
+                "op": "zone",
+                "from": 1,
+                "to": 18
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.5,
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "pinning",
+            "side": "you"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "mul",
+        "args": [
+         1.5,
+         {
+          "op": "count",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "blot",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 19,
+              "to": 24
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         0.3,
+         {
+          "op": "sum",
+          "args": [
+           {
+            "op": "mul",
+            "args": [
+             {
+              "op": "checkers",
+              "side": "you"
+             },
+             {
+              "op": "zone",
+              "from": 1,
+              "to": 1
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.667,
+   "contrast_sign": 0.847,
+   "proposed_by": "claude_r2",
+   "names": {
+    "en": "Last stragglers held prisoner",
+    "de": "Die letzten Nachzügler gefangen",
+    "nl": "Laatste achterblijvers gevangen",
+    "el": "Τα τελευταία καθυστερημένα αιχμάλωτα",
+    "fa": "آخرین مهره‌های جامانده در اسارت"
+   },
+   "summaries": {
+    "en": "The opponent checkers you hold pinned in your home, relative to how few of its checkers are still outside its home.",
+    "de": "Die gegnerischen Steine, die du in deinem Heimfeld festhältst, im Verhältnis dazu, wie wenige seiner Steine noch außerhalb seines Heimfelds sind.",
+    "nl": "De stenen van de tegenstander die je vasthoudt in je thuisbord, in verhouding tot hoe weinig van zijn stenen nog buiten zijn thuisbord staan.",
+    "el": "Τα πούλια του αντιπάλου που κρατάς πλακωμένα στο σπίτι σου, σε σχέση με το πόσο λίγα πούλια του είναι ακόμα έξω από το σπίτι του.",
+    "fa": "مهره‌های حریف که در خانه‌ات حبس کرده‌ای، در نسبت با اینکه چه تعداد کمی از مهره‌هایش هنوز بیرون از خانه‌اش هستند."
+   },
+   "plain_names": {
+    "en": "their last checkers held prisoner",
+    "de": "seine letzten Steine gefangen",
+    "nl": "zijn laatste stenen gevangen",
+    "el": "τα τελευταία πούλια του αιχμάλωτα",
+    "fa": "آخرین مهره‌های او در اسارت"
+   },
+   "examples": {
+    "en": "You pin the opponent's last two checkers in your home while the rest of its checkers are already home.",
+    "de": "Du hältst die letzten zwei Steine des Gegners in deinem Heimfeld fest, während seine übrigen Steine schon zu Hause sind.",
+    "nl": "Je houdt de laatste twee stenen van de tegenstander vast in je thuisbord terwijl zijn andere stenen al thuis zijn.",
+    "el": "Κρατάς πλακωμένα τα δύο τελευταία πούλια του αντιπάλου στο σπίτι σου ενώ τα υπόλοιπα έχουν ήδη φτάσει σπίτι.",
+    "fa": "دو مهرهٔ آخر حریف را در خانه‌ات حبس کرده‌ای و بقیهٔ مهره‌هایش از قبل در خانه‌اند."
+   }
+  },
+  {
+   "id": "C120",
+   "unit": 120,
+   "program": {
+    "op": "mul",
+    "args": [
+     {
+      "op": "eq",
+      "args": [
+       {
+        "op": "on_start",
+        "side": "you"
+       },
+       1
+      ]
+     },
+     {
+      "op": "rolls_hitting",
+      "side": "you",
+      "args": [
+       {
+        "op": "zone",
+        "from": 24,
+        "to": 24
+       }
+      ]
+     }
+    ]
+   },
+   "polarity": "+",
+   "fidelity": 0.677,
+   "contrast_sign": 1.0,
+   "proposed_by": "deepseek_r2",
+   "names": {
+    "en": "Last start checker direct pin",
+    "de": "Letzter Startstein direkt bedroht",
+    "nl": "Laatste startsteen direct bedreigd",
+    "el": "Το τελευταίο πούλι της μάνας σε άμεσο κίνδυνο",
+    "fa": "آخرین مهرهٔ خانهٔ شروع در خطر مستقیم"
+   },
+   "summaries": {
+    "en": "Your lone checker left on the start point is within direct pinning range of the opponent.",
+    "de": "Dein letzter Stein auf dem Startfeld steht in direkter Reichweite des Gegners.",
+    "nl": "Je laatste steen op het startpunt staat binnen direct bereik van de tegenstander.",
+    "el": "Το τελευταίο πούλι σου στη μάνα βρίσκεται σε άμεση απόσταση πλακώματος από τον αντίπαλο.",
+    "fa": "آخرین مهرهٔ تنهای تو روی خانهٔ شروع در فاصلهٔ حبس مستقیم حریف است."
+   },
+   "plain_names": {
+    "en": "your last start checker in danger",
+    "de": "dein letzter Stein auf dem Startfeld in Gefahr",
+    "nl": "je laatste steen op het startpunt in gevaar",
+    "el": "το τελευταίο πούλι της μάνας σου σε κίνδυνο",
+    "fa": "آخرین مهرهٔ خانهٔ شروعت در خطر"
+   },
+   "examples": {
+    "en": "Only one checker is left on your starting point, and the opponent can land on it directly.",
+    "de": "Auf deinem Startfeld steht nur noch ein Stein, und der Gegner kann direkt darauf ziehen.",
+    "nl": "Er staat nog maar één steen op je startpunt en de tegenstander kan er direct op landen.",
+    "el": "Στη μάνα σου έχει μείνει μόνο ένα πούλι και ο αντίπαλος μπορεί να πέσει πάνω του απευθείας.",
+    "fa": "فقط یک مهره روی خانهٔ شروعت مانده و حریف می‌تواند مستقیم رویش بنشیند."
    }
   }
  ]
