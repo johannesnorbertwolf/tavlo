@@ -14,6 +14,9 @@ import TavliEngine
 /// | `-screenshotGame` | the game vs the computer at a mid-game position, your turn, dice rolled; `-screenshotGamePly N` picks the position (before ply N; default `ScreenshotFixture.gamePly`, or `darkGamePly` in dark appearance) |
 /// | `-screenshotReview` | the post-game review on your worst move (on an iPhone in portrait its Game page, #259; add `-screenshotReviewMoves` for the Moves page); `-screenshotReviewPly N` picks another ply |
 /// | `-screenshotDrill` | the drill on its last card (your last mistake, so not the review's position); add `-screenshotDrillSolution` to show the solution (your move amber vs best blue) |
+/// | `-screenshotDrillSolved` | the drill's last card as if the best move had just been found: the board with its point numbers + highlights, the verdict and "Why this beats the move you played" |
+/// | `-screenshotGlossaryTerm ID` | with `-screenshotDrillSolved`: also opens the definition popover of glossary term `ID` (e.g. `pin`) |
+/// | `-screenshotScrollToWhy` | with the drill: scroll the compact (iPhone) card so the explanation is in view once it has loaded |
 /// | `-screenshotHandicap` | the handicap builder sheet over the start screen, with a preset handicap |
 /// | `-screenshotNewGame` | the new-game sheet over the start screen |
 ///
@@ -30,6 +33,13 @@ enum ScreenshotScenes {
     static var drillSolution: Bool { args.contains("-screenshotDrillSolution") }
     /// #346: the drill's last card as if the best move had just been found (explains it).
     static var drillSolved: Bool { args.contains("-screenshotDrillSolved") }
+    /// #351: `-screenshotGlossaryTerm pin` opens that glossary term's definition popover on
+    /// the solved drill card (implies `-screenshotDrill -screenshotDrillSolved`).
+    static var glossaryTerm: String? { UserDefaults.standard.string(forKey: "screenshotGlossaryTerm") }
+    /// #351: scroll the compact drill card so the "why" text is in view (`-screenshotScrollToWhy`).
+    static var scrollToWhy: Bool { args.contains("-screenshotScrollToWhy") }
+    /// Set by the drill card once its explanation text is on screen.
+    @MainActor static var whyShown = false
     static var isHandicap: Bool { args.contains("-screenshotHandicap") }
     static var isNewGame: Bool { args.contains("-screenshotNewGame") }
     static var isAny: Bool { isGame || isReview || isDrill || isHandicap || isNewGame }

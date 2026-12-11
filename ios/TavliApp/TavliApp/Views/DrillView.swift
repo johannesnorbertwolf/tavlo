@@ -662,6 +662,22 @@ private struct DrillCard: View {
     @State private var openTerm: GlossaryTerm?
 
     var body: some View {
+        bodyContent
+        #if DEBUG
+            // #351 App Store scene: once the (live computed) explanation is on screen, open
+            // one glossary term's popover after the card has settled.
+            .onChange(of: currentExplanation != nil, initial: true) { _, shown in
+                guard shown, let id = ScreenshotScenes.glossaryTerm else { return }
+                Task {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    openTerm = Glossary.terms(vocabulary: explainVocabulary, language: explainLanguage)
+                        .first { $0.id == id || $0.id == "rule." + id }
+                }
+            }
+        #endif
+    }
+
+    private var bodyContent: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width >= proxy.size.height
             let layout = ChromeLayout(proxy)
@@ -704,6 +720,10 @@ private struct DrillCard: View {
                             // #346: a solved card's Next stays in view above the long "why".
                             if solved { controls(alignment: .center) }
                             explainPanel(compact: true)
+                                .id("screenshotWhy")
+                                #if DEBUG
+                                .onChange(of: currentExplanation != nil, initial: true) { _, shown in if shown { ScreenshotScenes.whyShown = true } }
+                                #endif
                             if !solved { controls(alignment: .center) }
                         }
                         .padding(.horizontal, 12)
@@ -992,6 +1012,15 @@ private struct DrillCard: View {
         .buttonStyle(.plain)
     }
 
+    /// The glossary popover opens below the card; the App Store scene (#351) opens it above,
+    /// where the scrolled phone card leaves room.
+    private var termArrowEdge: Edge {
+        #if DEBUG
+        if ScreenshotScenes.glossaryTerm != nil { return .bottom }
+        #endif
+        return .top
+    }
+
     private func explainCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) { content() }
             .font(.callout)
@@ -1000,7 +1029,7 @@ private struct DrillCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .chromeCard(padding: 12)
             // #348: a tapped term opens its definition here (a popover on the phone too).
-            .popover(item: $openTerm, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { term in
+            .popover(item: $openTerm, attachmentAnchor: .rect(.bounds), arrowEdge: termArrowEdge) { term in
                 GlossaryPopover(term: term)
             }
     }
