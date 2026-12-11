@@ -1140,6 +1140,22 @@ The `OnlineMatchController` runs on our server (contract + server behaviour:
 since 1.0.2 (#288 removed Game Center; lobby, invites and push: "Lobby, invites, auto-match,
 push (#287)" below).
 
+**Take back (#317).** Server rules and the rewind design: `server/REFERENCE.md` "Take back".
+Every request and the match socket send `X-Tavtav-Features: takeback` (`ServerAPI.clientFeatures`,
+set in `AuthClient.perform` and `ServerMatchService.connectSocket`): the server offers the feature
+only when the opponent's build sends it, so 1.0.x / 1.1 opponents never get a request.
+`MatchSnapshot.takeback {state, done}` → `OnlineMatchSnapshot.takeback` (`OnlineTakeback`).
+`OnlineMatchService.takeback(matchID:action:)` (`ServerMatchService` → `POST …/takeback`) and
+`cachedTakeback` (the state of the answer to the turn just ended, so no reload is needed).
+Controller: published `takeback` (`.available` after the local `endTurn` completes, until the
+opponent rolls; `.asked` / `.declined`; `.incoming` = the opponent asks), `canAskTakeback`,
+`askTakeback()`, `answerTakeback(accept:)`. A snapshot whose `done` rose is a **rewind**: it
+bypasses the "board never goes backwards" guard and rebuilds the game from the shorter payload on
+both devices (the asker then rolls the same dice again — the server keeps the roll row).
+UI: `GameView.Online.takeback` → `TakebackStatusView` under the waiting line (quiet "Take back"
+button / "Asked …" / "… declined"), an alert "%@ asks to take back their last move" (Accept /
+Decline) while `.incoming`. DEBUG: `-debugOnlineDice -debugTakeback available|asked|declined|incoming`.
+
 **Engine (`ServerMatchService.swift`, tested by `ServerMatchServiceTests`; `ServerE2ETests`
 against `wrangler dev`).**
 - `ServerMatchService(client:sockets:)` implements `OnlineMatchService` +

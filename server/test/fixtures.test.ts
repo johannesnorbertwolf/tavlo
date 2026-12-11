@@ -42,6 +42,7 @@ const SCHEMAS: Record<string, Schema<unknown>> = {
   "send-request-request.json": api.SendRequestRequest,
   "dice-change-request.json": api.DiceChangeRequest,
   "roll-request.json": api.RollRequest,
+  "takeback-request.json": api.TakebackRequest, // #317
   "roll-record.json": api.RollRecord,
   "create-invite-request.json": api.CreateInviteRequest,
   "invite.json": api.Invite,

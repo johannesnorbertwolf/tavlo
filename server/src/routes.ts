@@ -3,7 +3,7 @@
 // naming their ticket, so the app and tests can see the full surface from day one.
 // A ticket that builds an endpoint adds its `handler` here (and keeps REFERENCE.md in sync).
 
-export type Ticket = "#284" | "#285" | "#286" | "#287" | "#301" | "#303";
+export type Ticket = "#284" | "#285" | "#286" | "#287" | "#301" | "#303" | "#317";
 export type Auth = "none" | "required";
 
 export interface RouteContext {
@@ -60,6 +60,7 @@ export const CONTRACT_ROUTES: Route[] = [
   r("POST", "/v1/matches/:matchID/end-match", "#286", "required", "endMatch → MatchSnapshot"),
   r("POST", "/v1/matches/:matchID/quit", "#286", "required", "quit (in or out of turn) → MatchSnapshot"),
   r("POST", "/v1/matches/:matchID/requests", "#286", "required", "sendRequest (out of turn, opaque)"),
+  r("POST", "/v1/matches/:matchID/takeback", "#317", "required", "Ask for / accept / decline a take-back of the last move → MatchSnapshot"),
   r("POST", "/v1/matches/:matchID/dice", "#286", "required", "Change the shared dice slider → DiceHandicap"),
   r("POST", "/v1/matches/:matchID/roll", "#286", "required", "Server draws the turn's dice → RollRecord"),
   r("GET", "/v1/matches/:matchID/socket", "#286", "required", "WebSocket upgrade: live match events"),

@@ -35,6 +35,33 @@ public struct OnlineParticipant: Equatable, Sendable {
     }
 }
 
+/// #317 take back, as the local player sees it (our server only; `nil` / `.none` elsewhere).
+public struct OnlineTakeback: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
+        /// Nothing to ask or answer.
+        case none
+        /// The local player ended its turn and may ask for the move back.
+        case available
+        /// The local player asked and waits for the answer.
+        case asked
+        /// The opponent asks the local player to take back their last move.
+        case incoming
+        /// The opponent declined.
+        case declined
+    }
+
+    public var state: State
+    /// Accepted take-backs so far: a rise means the payload lost its last ply.
+    public var done: Int
+
+    public init(state: State, done: Int = 0) {
+        self.state = state
+        self.done = done
+    }
+}
+
+public enum OnlineTakebackAction: Equatable, Sendable { case ask, accept, decline }
+
 /// A by-value snapshot of a turn-based match as the service last reported it.
 public struct OnlineMatchSnapshot: Equatable, Sendable {
     public var matchID: String
@@ -52,12 +79,15 @@ public struct OnlineMatchSnapshot: Equatable, Sendable {
     /// Our server says games 2+ start with the loser (its minimum app version keeps older
     /// builds out); the creator writes it into the payload (`OnlineMatchPayload.loserStarts`).
     public var loserStarts: Bool
+    /// #317: the take-back state (our server); `nil` = the service has none.
+    public var takeback: OnlineTakeback?
 
     public init(matchID: String, data: Data?, participants: [OnlineParticipant],
                 currentPlayerID: String?, isEnded: Bool = false,
                 startingPlayer: Color? = nil, serverDice: OnlineDiceHandicap? = nil,
-                loserStarts: Bool = false) {
+                loserStarts: Bool = false, takeback: OnlineTakeback? = nil) {
         self.loserStarts = loserStarts
+        self.takeback = takeback
         self.matchID = matchID
         self.data = data
         self.participants = participants
@@ -101,6 +131,12 @@ public protocol OnlineMatchService: AnyObject {
     /// Relay the local player's hand to the opponent right away (#280, real-time play):
     /// fire and forget, no answer. Services without a live channel ignore it.
     func sendHand(matchID: String, hand: LiveHand)
+    /// #317: ask for the local player's last move back, or answer the opponent's ask. The
+    /// answer is the match as the service now holds it.
+    func takeback(matchID: String, action: OnlineTakebackAction, completion: @escaping OnlineSnapshotCompletion)
+    /// #317: the take-back state of the newest snapshot the service knows (e.g. the answer
+    /// to the turn just written), without a reload.
+    func cachedTakeback(matchID: String) -> OnlineTakeback?
 }
 
 /// A service without an out-of-turn channel: every request fails, so a waiting player's
@@ -138,6 +174,12 @@ public extension OnlineMatchService {
     }
 
     func sendHand(matchID: String, hand: LiveHand) {}
+
+    func takeback(matchID: String, action: OnlineTakebackAction, completion: @escaping OnlineSnapshotCompletion) {
+        completion(nil, OnlineRequestUnsupported())
+    }
+
+    func cachedTakeback(matchID: String) -> OnlineTakeback? { nil }
 }
 
 /// What the online chrome should tell the player. The app maps each case to localized
@@ -255,6 +297,16 @@ public final class OnlineMatchController: ObservableObject {
     /// the local player's own next roll at the latest).
     @Published public private(set) var isDiceChangePending = false
 
+    /// #317: the take-back state: `.available` after the local turn was sent (until the
+    /// opponent rolls), `.asked` / `.declined` for the local ask, `.incoming` for the
+    /// opponent's (the app shows the Accept / Decline alert).
+    @Published public private(set) var takeback = OnlineTakeback.State.none
+
+    /// Whether the local player may ask for its last move back right now.
+    public var canAskTakeback: Bool {
+        takeback == .available && !isMatchOver && pendingOp == nil && !realOpInFlight
+    }
+
     /// Whether the local player may act on the board right now.
     public var isLocalTurn: Bool {
         guard let session, !isMatchOver else { return false }
@@ -339,6 +391,9 @@ public final class OnlineMatchController: ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var pollDelay: TimeInterval = 0
     private var lastSnapshotData: Data?
+    /// #317: accepted take-backs seen so far (nil = no snapshot seen yet).
+    private var seenTakebacks: Int?
+    private var takebackInFlight = false
 
     // Shared weighted dice (#272).
     /// The newest authoritative value known (minted by a turn holder; revs only grow).
@@ -473,6 +528,34 @@ public final class OnlineMatchController: ObservableObject {
     /// Dismiss the between-games overlay (the session already advanced behind it).
     public func continueToNextGame() {
         pendingGameResult = nil
+    }
+
+    // ── Take back (#317) ────────────────────────────────────────────────────────
+
+    /// Ask the opponent to take back the local player's last move (`canAskTakeback`).
+    public func askTakeback() {
+        guard canAskTakeback else { return }
+        takeback = .asked
+        sendTakeback(.ask)
+    }
+
+    /// Answer the opponent's ask (`takeback == .incoming`). Accepting rewinds both boards.
+    public func answerTakeback(accept: Bool) {
+        guard takeback == .incoming else { return }
+        takeback = .none
+        sendTakeback(accept ? .accept : .decline)
+    }
+
+    private func sendTakeback(_ action: OnlineTakebackAction) {
+        guard let id = activeMatchID, !takebackInFlight else { return }
+        takebackInFlight = true
+        service.takeback(matchID: id, action: action) { [weak self] snapshot, _ in
+            guard let self else { return }
+            self.takebackInFlight = false
+            guard self.activeMatchID == id else { return }
+            if let snapshot { self.apply(snapshot) }
+            else { self.refresh(quiet: true) }   // no longer possible: take the server's word
+        }
     }
 
     // ── Shared weighted dice (#272) ─────────────────────────────────────────────
@@ -678,9 +761,22 @@ public final class OnlineMatchController: ObservableObject {
         adoptDice(payload.dice)
         defer { reconcileDice() }
 
+        // #317: a take-back shortens the log on purpose: both boards go back to it.
+        var rewound = false
+        if let done = snapshot.takeback?.done {
+            rewound = session != nil && (seenTakebacks.map { done > $0 } ?? false)
+            seenTakebacks = done
+        }
+        takeback = snapshot.isEnded ? .none : (snapshot.takeback?.state ?? .none)
+        if rewound {
+            pendingOp = nil
+            hasUnsentTurn = false
+            lastSentLive = nil
+        }
+
         // The local log is ahead of this snapshot: an unsent local turn (resend it) or
         // a late, stale update (ignore it). The board never goes backwards.
-        if session != nil, !snapshot.isEnded, progress(of: payload) < localProgress() {
+        if !rewound, session != nil, !snapshot.isEnded, progress(of: payload) < localProgress() {
             if pendingOp != nil { resendPending() }
             return
         }
@@ -691,7 +787,7 @@ public final class OnlineMatchController: ObservableObject {
         }
 
         resolveColors(payload)
-        if session != nil, syncedGameIndex <= payload.currentGameIndex {
+        if !rewound, session != nil, syncedGameIndex <= payload.currentGameIndex {
             applyIncoming(payload)
         } else {
             rebuild(from: payload)
@@ -1172,6 +1268,9 @@ public final class OnlineMatchController: ObservableObject {
                 self.consecutiveFailures = 0
                 self.retryTask?.cancel()
                 self.sentDiceRev = max(self.sentDiceRev, sentDice)
+                if case .endTurn = op, let t = self.service.cachedTakeback(matchID: matchID) {
+                    self.takeback = t.state   // #317: the turn just ended may be taken back
+                }
                 if self.status == .sendFailed { self.status = nil }
                 // A dice change made while the write was out is minted / sent now (#272).
                 self.reconcileDice()
@@ -1278,6 +1377,9 @@ public final class OnlineMatchController: ObservableObject {
         pollTask = nil
         pollDelay = 0
         lastSnapshotData = nil
+        seenTakebacks = nil
+        takebackInFlight = false
+        takeback = .none
         // An in-flight live write's completion ignores a closed match (`activeMatchID`).
         liveSaveInFlight = false
         realOpInFlight = false

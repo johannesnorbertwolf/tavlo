@@ -74,6 +74,11 @@ struct GameView: View {
         /// .finishedGameRecords`) — what the game-over card's Review opens (between games
         /// the session is already on the next one). Empty = no Review.
         var finishedGames: [GameRecord] = []
+        /// #317: the take-back state (a quiet "Take back" after your turn, the pending /
+        /// declined note) and its actions; the incoming ask shows as an alert.
+        var takeback: OnlineTakeback.State = .none
+        var onAskTakeback: () -> Void = {}
+        var onAnswerTakeback: (Bool) -> Void = { _ in }
     }
     var online: Online? = nil
 
@@ -247,6 +252,8 @@ struct GameView: View {
                 EmptyView()
             } else if let online, !online.isLocalTurn, !session.isTerminal {
                 OnlineWaitingView(opponentName: online.opponentName)
+                TakebackStatusView(state: online.takeback, opponentName: online.opponentName,
+                                   onAsk: online.onAskTakeback)
             } else {
                 TurnIndicatorView(session: session, naming: naming)
             }
@@ -477,6 +484,11 @@ struct GameView: View {
                 Button("Give up", role: .destructive) { online?.onResignGame() }
             } message: {
                 Text("\(online?.opponentName ?? "") wins this game.")
+            }
+            .alert(String(localized: "\(online?.opponentName ?? "") asks to take back their last move"),
+                   isPresented: Binding(get: { online?.takeback == .incoming }, set: { _ in })) {
+                Button("Accept") { online?.onAnswerTakeback(true) }
+                Button("Decline", role: .cancel) { online?.onAnswerTakeback(false) }
             }
             .alert("Forfeit this match?", isPresented: $showForfeitConfirm) {
                 Button("Keep playing", role: .cancel) {}
@@ -1123,6 +1135,42 @@ private struct LeaveButton: View {
             }
         }
         .buttonStyle(ChromeButton(role: .destructive))
+    }
+}
+
+/// Online (#317): under the waiting line — a quiet "Take back" until the opponent rolls,
+/// then "asked" / "declined" notes. Nothing for any other state.
+private struct TakebackStatusView: View {
+    let state: OnlineTakeback.State
+    let opponentName: String
+    let onAsk: () -> Void
+
+    var body: some View {
+        switch state {
+        case .available:
+            Button(action: onAsk) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.uturn.backward")
+                    Text("Take back")
+                }
+            }
+            .buttonStyle(ChromeButton(role: .secondary))
+            .accessibilityIdentifier("takeBackButton")
+        case .asked:
+            Text("Asked \(opponentName) to allow a take-back…")
+                .font(ChromeType.caption)
+                .foregroundStyle(ChromeKit.inkSecondary)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("takeBackAsked")
+        case .declined:
+            Text("\(opponentName) declined the take-back.")
+                .font(ChromeType.caption)
+                .foregroundStyle(ChromeKit.inkSecondary)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("takeBackDeclined")
+        case .none, .incoming:
+            EmptyView()
+        }
     }
 }
 

@@ -132,6 +132,7 @@ Every endpoint is in the route table (`src/routes.ts`); until its ticket lands i
 | `POST /v1/matches/{id}/end-match` | auth | `EndMatchRequest` → `MatchSnapshot` | `endMatch` | **#286 ✓** |
 | `POST /v1/matches/{id}/quit` | auth | `QuitRequest` → `MatchSnapshot` | `quit` | **#286 ✓** |
 | `POST /v1/matches/{id}/requests` | auth | `SendRequestRequest` → 202 `{id}` | `sendRequest` | **#286 ✓** |
+| `POST /v1/matches/{id}/takeback` | auth | `TakebackRequest` → `MatchSnapshot` (409 `takeback_unavailable`) | take back (#317) | **#317 ✓** |
 | `POST /v1/matches/{id}/dice` | auth | `DiceChangeRequest` → `DiceHandicap` | shared slider (#272) | **#286 ✓** |
 | `POST /v1/matches/{id}/roll` | auth | `RollRequest` → `RollRecord` | (was local roll) | **#286 ✓** |
 | `GET /v1/matches/{id}/socket` | auth | WebSocket upgrade | GameKit turn events | **#286 ✓** |
@@ -300,12 +301,47 @@ match running (409 `match_ended`) → holds the turn (409 `not_your_turn`) → s
   Refused → 409 `stale_revision` with the current value in a reload. Event `diceChanged`.
   The same value again is answered without a new rev.
   The payload's `diceHandicap` key may still be written by the app but the server's value wins.
+- **takeback** (#317, `POST /v1/matches/{id}/takeback`, body `{action: ask|accept|decline}`
+  → `MatchSnapshot`): the player who just ended a turn may ask the opponent to undo it, until
+  the opponent rolls. See "Take back" below.
 - **load** returns the snapshot; **list** returns `MatchSummary` rows from D1, newest first
   (`updated_at DESC, match_id DESC`), 50 per page, `nextCursor` = `<updatedAt>~<matchID>`;
   `?state=active` = not ended, `ended` = ended; the opponent's name is joined from `accounts`
   (null once deleted). Lobby state per player: `ended` (match over / declined), `invited`
   (my seat not accepted), `yourTurn` (I hold the turn, even before the seat is accepted),
   `waitingForOpponent` (other seat unfilled / invited), else `theirTurn`.
+
+### Take back (#317)
+
+**Rules.** The seat `S` may ask iff all hold (`takebackPlan`, recomputed on every snapshot and
+answer, never cached): the match runs; the last write was `S`'s `endTurn` and the turn is the
+opponent's; the opponent's seat is active and its app **lists `takeback` in `X-Tavtav-Features`**
+(see below); the payload's last game has ≥ 1 ply and is not over (no winner / draw / resignation —
+a game-ending ply also starts the next game and is never rewound); the roll row of that ply is
+`S`'s; and **no roll row of the next ply exists** (the opponent rolling = the request lapses).
+One request per ply: `ask` once (again = same answer), a declined ask is final for that ply;
+`takeback_state` is cleared by the next write.
+**Design decision: the server rewinds, not the accepting device.** The accepter is not the turn
+holder and cannot write the payload; making `accept` a server operation lets the rewind be one
+transaction (payload − last ply (`payload.ts rewindLastPly`: JSON round-trip, `liveTurn` dropped,
+all other keys kept), `revision + 1`, `current_seat` = asker, `last_write_op = 'takeback'`,
+`takeback_count + 1`). The **roll row is kept**, so the asker's re-roll of that ply
+(`POST /roll` for `(game, plyIndex)`) returns the same dice; the rolls log is untouched (ratings'
+dice shift counts each roll once). A late duplicate of the asker's `endTurn` fails
+`stale_revision`. Anything no longer true → `409 takeback_unavailable`.
+**Snapshot field** `takeback: {state, done}` (additive, per viewer): `state` = `none | available
+(you may ask) | asked (you asked) | incoming (the opponent asks you) | declined`; `done` =
+accepted take-backs of the match — a device whose `done` rises rebuilds its board from the (shorter)
+payload instead of treating it as stale. Events (WebSocket `match.event`): `takebackAsked`,
+`takebackDeclined`, `takebackDone`; no push (an unanswered ask lapses when the opponent opens
+the app and rolls).
+**Old clients.** The feature is only ever offered to a player whose opponent's app can answer:
+the app sends `X-Tavtav-Features: takeback` on every request and the socket upgrade; the room
+stores it per seat (`seats.features`, noted on load / write / roll / takeback / socket connect).
+No flag (a 1.0.x / 1.1 app, or never seen yet) → `state: none` for both and `ask` is 409. So an
+old app never receives a request, event or rewound payload it cannot read; old apps ignore the
+new `takeback` snapshot key. `MIN_CLIENT_VERSION` is unchanged. Storage: `ROOM_MIGRATIONS` step 5
+(`match.takeback_state / takeback_by / takeback_count`, `seats.features`); no D1 migration.
 
 ### Server dice (#286)
 
@@ -396,7 +432,7 @@ Server → client (JSON text, `type`-tagged, `ServerMessage`):
 | `type` | Fields | When |
 |---|---|---|
 | `hello` | `matchID, revision, serverTime` | right after connecting (the app reloads once: whatever happened while it was away) |
-| `match` | `event, match: MatchSnapshot` | after every state change: `created`, `joined` (seat filled, #287), `accepted`, `declined`, `turnEnded`, `turnSaved`, `matchEnded`, `quit` (also the deletion hook), `diceChanged` (unknown event → treat as a reload) |
+| `match` | `event, match: MatchSnapshot` | after every state change: `created`, `joined` (seat filled, #287), `accepted`, `declined`, `turnEnded`, `turnSaved`, `matchEnded`, `quit` (also the deletion hook), `diceChanged`, `takebackAsked` / `takebackDeclined` / `takebackDone` (#317) (unknown event → treat as a reload) |
 | `roll` | `matchID, roll: RollRecord` | the turn holder rolled |
 | `request` | `matchID, request: OutOfTurnRequest` | to the recipient only |
 | `hand` | `matchID, playerID, hand: LiveHand` | #280: the turn holder's hand, to the other participant only |
