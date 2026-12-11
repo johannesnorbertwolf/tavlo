@@ -1,0 +1,451 @@
+{
+ "_note": "Standard Plakoto vocabulary (#335): names by Claude Sonnet (naming loop); summaries, plain names and examples in 5 languages written by Claude Sonnet; en name = the accepted hypothesis name; de/nl/el/fa unreviewed by a native speaker.",
+ "0": {
+  "en": {
+   "name": "Unpinned rear, fewer total blots",
+   "summary": "Counts against you every checker of yours that is pinned and every lone checker, both counting extra in the opponent's home, with a small bonus for each checker you still have.",
+   "plain": "none of your checkers is stuck or alone",
+   "example": "You have no checker stuck under an enemy checker and no lone checkers back in the opponent's home."
+  },
+  "de": {
+   "name": "Nichts festgesetzt, wenige einzelne Steine",
+   "summary": "Zählt gegen dich: jeden deiner festgesetzten Steine und jeden einzelnen Stein, beides zusätzlich im gegnerischen Heimbereich, mit einem kleinen Bonus für jeden Stein, den du noch hast.",
+   "plain": "keiner deiner Steine steckt fest oder steht allein",
+   "example": "Kein Stein von dir sitzt unter einem gegnerischen Stein fest, und im gegnerischen Heimbereich stehen keine einzelnen Steine von dir."
+  },
+  "nl": {
+   "name": "Niets vastgezet, weinig losse stenen",
+   "summary": "Telt tegen je: elke steen van jou die vastgezet is en elke losse steen, beide extra in het thuisvak van de tegenstander, met een kleine bonus voor elke steen die je nog hebt.",
+   "plain": "geen van je stenen zit vast of staat alleen",
+   "example": "Geen van je stenen zit vast onder een steen van de tegenstander en er staan geen losse stenen van jou in zijn thuisvak."
+  },
+  "el": {
+   "name": "Καθόλου πλακωμένα, λίγα μοναχά πούλια",
+   "summary": "Μετράει εναντίον σου κάθε πλακωμένο πούλι σου και κάθε μοναχό πούλι, και τα δύο με μεγαλύτερο βάρος στο σπίτι του αντιπάλου, με μικρό μπόνους για κάθε πούλι που έχεις ακόμα.",
+   "plain": "κανένα πούλι σου δεν είναι κολλημένο ή μόνο του",
+   "example": "Κανένα πούλι σου δεν είναι πλακωμένο από πούλι του αντιπάλου και δεν έχεις μοναχά πούλια στο σπίτι του αντιπάλου."
+  },
+  "fa": {
+   "name": "بدون مهرهٔ حبس‌شده، مهرهٔ تنهای کم",
+   "summary": "هر مهرهٔ حبس‌شدهٔ تو و هر مهرهٔ تنها به ضرر تو حساب می‌شود، هر دو در ناحیهٔ حریف با وزن بیشتر، و برای هر مهره‌ای که هنوز داری یک امتیاز کوچک اضافه می‌شود.",
+   "plain": "هیچ‌کدام از مهره‌هایت گیر نکرده یا تنها نیست",
+   "example": "هیچ مهره‌ای از تو زیر مهرهٔ حریف حبس نشده و در ناحیهٔ حریف مهرهٔ تنهای تو نیست."
+  }
+ },
+ "20": {
+  "en": {
+   "name": "Free mobility with low exposure",
+   "summary": "Rewards many movable checkers, an opponent still far from home and lone checkers on points 22-24, and subtracts the rolls that can pin your lone checkers and any of your checkers pinned by the opponent.",
+   "plain": "you can move freely and nothing is in danger",
+   "example": "Early in the game most of your checkers can move, the opponent is far from home, and few rolls can pin your lone checkers."
+  },
+  "de": {
+   "name": "Freie Beweglichkeit, geringe Gefahr",
+   "summary": "Belohnt viele bewegliche Steine, einen Gegner, der noch weit vom Ziel ist, und einzelne Steine auf den Feldern 22-24; abgezogen werden die Würfe, die deine einzelnen Steine festsetzen können, und jeder deiner Steine, den der Gegner festgesetzt hat.",
+   "plain": "du kannst dich frei bewegen und nichts ist in Gefahr",
+   "example": "Früh im Spiel können sich die meisten deiner Steine bewegen, der Gegner ist weit vom Ziel, und nur wenige Würfe können deine einzelnen Steine festsetzen."
+  },
+  "nl": {
+   "name": "Vrije beweging, weinig gevaar",
+   "summary": "Beloont veel beweegbare stenen, een tegenstander die nog ver van huis is en losse stenen op punt 22-24; trekt af: de worpen die je losse stenen kunnen vastzetten en elke steen van jou die de tegenstander heeft vastgezet.",
+   "plain": "je kunt vrij bewegen en niets is in gevaar",
+   "example": "Vroeg in het spel kunnen de meeste van je stenen bewegen, de tegenstander is ver van huis en maar weinig worpen kunnen je losse stenen vastzetten."
+  },
+  "el": {
+   "name": "Ελεύθερη κίνηση, χαμηλός κίνδυνος",
+   "summary": "Επιβραβεύει πολλά πούλια που μπορούν να κινηθούν, έναν αντίπαλο ακόμα μακριά από το σπίτι και μοναχά πούλια στις θέσεις 22-24· αφαιρεί τις ζαριές που μπορούν να πλακώσουν τα μοναχά σου πούλια και κάθε πούλι σου που έχει πλακώσει ο αντίπαλος.",
+   "plain": "κινείσαι ελεύθερα και τίποτα δεν κινδυνεύει",
+   "example": "Νωρίς στο παιχνίδι τα περισσότερα πούλια σου μπορούν να κινηθούν, ο αντίπαλος είναι μακριά από το σπίτι και λίγες ζαριές μπορούν να πλακώσουν τα μοναχά σου πούλια."
+  },
+  "fa": {
+   "name": "تحرک آزاد با خطر کم",
+   "summary": "مهره‌های قابل حرکت زیاد، حریفی که هنوز از خانه دور است و مهره‌های تنها روی خانه‌های ۲۲ تا ۲۴ امتیاز مثبت دارند؛ تاس‌هایی که می‌توانند مهره‌های تنهای تو را حبس کنند و هر مهره‌ای از تو که حریف حبس کرده کم می‌شود.",
+   "plain": "آزادانه حرکت می‌کنی و چیزی در خطر نیست",
+   "example": "اوایل بازی بیشتر مهره‌های تو می‌توانند حرکت کنند، حریف از خانه دور است و تاس‌های کمی می‌توانند مهره‌های تنهای تو را حبس کنند."
+  }
+ },
+ "23": {
+  "en": {
+   "name": "Unpinned opponent, safe structure",
+   "summary": "High when you hold no enemy checkers pinned (pins in your own home count most) and few rolls can pin your lone checkers; each pin you hold lowers it.",
+   "plain": "you have pinned nothing and are safe from hits",
+   "example": "You have no enemy checker pinned and only a few rolls can pin your lone checkers."
+  },
+  "de": {
+   "name": "Kein Gegner festgesetzt, sichere Struktur",
+   "summary": "Hoch, wenn du keine gegnerischen Steine festgesetzt hältst (Festsetzungen im eigenen Heimbereich zählen am meisten) und nur wenige Würfe deine einzelnen Steine festsetzen können; jeder Stein, den du festhältst, senkt den Wert.",
+   "plain": "du hast nichts festgesetzt und bist sicher",
+   "example": "Du hast keinen gegnerischen Stein festgesetzt, und nur wenige Würfe können deine einzelnen Steine festsetzen."
+  },
+  "nl": {
+   "name": "Geen tegenstander vastgezet, veilige opstelling",
+   "summary": "Hoog als je geen stenen van de tegenstander vasthoudt (vastzetten in je eigen thuisvak telt het zwaarst) en weinig worpen je losse stenen kunnen vastzetten; elke steen die je vasthoudt verlaagt het.",
+   "plain": "je hebt niets vastgezet en bent veilig",
+   "example": "Je hebt geen steen van de tegenstander vastgezet en maar weinig worpen kunnen je losse stenen vastzetten."
+  },
+  "el": {
+   "name": "Κανένας αντίπαλος πλακωμένος, ασφαλής δομή",
+   "summary": "Υψηλό όταν δεν έχεις πλακώσει πούλια του αντιπάλου (όσα πλακώνεις στο δικό σου σπίτι μετράνε περισσότερο) και λίγες ζαριές μπορούν να πλακώσουν τα μοναχά σου πούλια· κάθε πούλι που πλακώνεις το κατεβάζει.",
+   "plain": "δεν έχεις πλακώσει τίποτα και είσαι ασφαλής",
+   "example": "Δεν έχεις πλακώσει κανένα πούλι του αντιπάλου και μόνο λίγες ζαριές μπορούν να πλακώσουν τα μοναχά σου πούλια."
+  },
+  "fa": {
+   "name": "حریف حبس‌نشده، ساختار امن",
+   "summary": "وقتی بالاست که هیچ مهرهٔ حریفی را حبس نکرده باشی (حبس در خانهٔ خودت بیشترین وزن را دارد) و تاس‌های کمی بتوانند مهره‌های تنهای تو را حبس کنند؛ هر مهره‌ای که حبس کرده‌ای آن را پایین می‌آورد.",
+   "plain": "چیزی را حبس نکرده‌ای و از ضربه در امانی",
+   "example": "هیچ مهرهٔ حریفی را حبس نکرده‌ای و فقط تاس‌های کمی می‌توانند مهره‌های تنهای تو را حبس کنند."
+  }
+ },
+ "47": {
+  "en": {
+   "name": "Outfield blot shots plus length",
+   "summary": "Lone checkers on points 7-18, each weighted by how many rolls can pin it, plus your remaining pip count as a measure of how long the game still is.",
+   "plain": "lone checkers in the middle of the board can be hit",
+   "example": "You left a lone checker in the middle of the board that many rolls can pin, and you still have a long way to go."
+  },
+  "de": {
+   "name": "Einzelne Steine im Mittelfeld plus Spiellänge",
+   "summary": "Einzelne Steine auf den Feldern 7-18, jeweils gewichtet danach, wie viele Würfe sie festsetzen können, plus deine verbleibende Augenzahl als Maß dafür, wie lang das Spiel noch dauert.",
+   "plain": "einzelne Steine in der Brettmitte können getroffen werden",
+   "example": "Du hast einen einzelnen Stein in der Brettmitte stehen lassen, den viele Würfe festsetzen können, und du hast noch einen weiten Weg vor dir."
+  },
+  "nl": {
+   "name": "Losse stenen in het middenveld plus lengte",
+   "summary": "Losse stenen op punt 7-18, elk gewogen naar hoeveel worpen ze kunnen vastzetten, plus je resterende puntentelling als maat voor hoe lang het spel nog duurt.",
+   "plain": "losse stenen midden op het bord kunnen geraakt worden",
+   "example": "Je hebt midden op het bord een losse steen laten staan die veel worpen kunnen vastzetten, en je hebt nog een lange weg te gaan."
+  },
+  "el": {
+   "name": "Μοναχά πούλια στο κέντρο συν διάρκεια",
+   "summary": "Μοναχά πούλια στις θέσεις 7-18, το καθένα με βάρος ανάλογο με το πόσες ζαριές μπορούν να το πλακώσουν, συν τις απομένουσες πίπες σου ως μέτρο για το πόσο θα κρατήσει ακόμα το παιχνίδι.",
+   "plain": "μοναχά πούλια στη μέση του ταμπλό μπορούν να πλακωθούν",
+   "example": "Άφησες ένα μοναχό πούλι στη μέση του ταμπλό που πολλές ζαριές μπορούν να πλακώσουν και έχεις ακόμα πολύ δρόμο."
+  },
+  "fa": {
+   "name": "مهره‌های تنها در میانهٔ صفحه و طول بازی",
+   "summary": "مهره‌های تنها روی خانه‌های ۷ تا ۱۸، هرکدام با وزنی برابر شمار تاس‌هایی که می‌توانند آن را حبس کنند، به‌علاوهٔ فاصلهٔ باقی‌ماندهٔ تو تا پایان به‌عنوان معیار طول بازی.",
+   "plain": "مهره‌های تنها در میانهٔ صفحه می‌توانند زده شوند",
+   "example": "در میانهٔ صفحه یک مهرهٔ تنها گذاشته‌ای که تاس‌های زیادی می‌توانند آن را حبس کنند و هنوز راه درازی در پیش داری."
+  }
+ },
+ "53": {
+  "en": {
+   "name": "Loose mother blots, free checkers",
+   "summary": "Rewards a lone checker on points 22-24 (around your start point) and the number of checkers you have, and subtracts two for each checker of yours that is pinned.",
+   "plain": "a lone checker back at the start while the rest are free",
+   "example": "Your mother checker stands alone near the start point while all your other checkers are free to move."
+  },
+  "de": {
+   "name": "Lose Mutter, freie Steine",
+   "summary": "Belohnt einen einzelnen Stein auf den Feldern 22-24 (rund um dein Startfeld) und die Anzahl deiner Steine; für jeden deiner festgesetzten Steine werden zwei abgezogen.",
+   "plain": "ein einzelner Stein hinten am Start, die übrigen sind frei",
+   "example": "Deine Mutter steht allein in der Nähe des Startfelds, während alle deine anderen Steine frei beweglich sind."
+  },
+  "nl": {
+   "name": "Losse moeder, vrije stenen",
+   "summary": "Beloont een losse steen op punt 22-24 (rond je startpunt) en het aantal stenen dat je hebt; trekt twee af voor elke steen van jou die vastgezet is.",
+   "plain": "een losse steen achteraan bij de start terwijl de rest vrij is",
+   "example": "Je moeder staat alleen bij het startpunt terwijl al je andere stenen vrij kunnen bewegen."
+  },
+  "el": {
+   "name": "Μοναχή μάνα, ελεύθερα πούλια",
+   "summary": "Επιβραβεύει ένα μοναχό πούλι στις θέσεις 22-24 (γύρω από την αρχική σου θέση) και τον αριθμό των πουλιών σου· αφαιρεί δύο για κάθε πλακωμένο πούλι σου.",
+   "plain": "ένα μοναχό πούλι πίσω στην αρχή ενώ τα υπόλοιπα είναι ελεύθερα",
+   "example": "Η μάνα σου μένει μόνη κοντά στην αρχική θέση ενώ όλα τα άλλα πούλια σου μπορούν να κινηθούν ελεύθερα."
+  },
+  "fa": {
+   "name": "مادرِ تنها، مهره‌های آزاد",
+   "summary": "یک مهرهٔ تنها روی خانه‌های ۲۲ تا ۲۴ (اطراف خانهٔ شروع تو) و شمار مهره‌هایت امتیاز مثبت دارد؛ برای هر مهره‌ات که حبس شده دو امتیاز کم می‌شود.",
+   "plain": "یک مهرهٔ تنها عقب، کنار شروع، و بقیه آزادند",
+   "example": "مهرهٔ مادر تو تنها نزدیک خانهٔ شروع است و همهٔ مهره‌های دیگرت آزادانه می‌توانند حرکت کنند."
+  }
+ },
+ "63": {
+  "en": {
+   "name": "Opp mobility, exposed blots",
+   "summary": "The opponent's movable checkers plus the number of rolls that can pin your lone checkers, minus three for each point you hold.",
+   "plain": "the opponent moves freely and your lone checkers are exposed",
+   "example": "The opponent has many movable checkers, several rolls can pin your lone checkers, and you hold few points."
+  },
+  "de": {
+   "name": "Bewegliche Gegner, gefährdete einzelne Steine",
+   "summary": "Die beweglichen Steine des Gegners plus die Zahl der Würfe, die deine einzelnen Steine festsetzen können, minus drei für jedes Feld, das du hältst.",
+   "plain": "der Gegner kann sich frei bewegen und deine einzelnen Steine sind gefährdet",
+   "example": "Der Gegner hat viele bewegliche Steine, mehrere Würfe können deine einzelnen Steine festsetzen, und du hältst nur wenige Felder."
+  },
+  "nl": {
+   "name": "Beweeglijke tegenstander, blootgestelde losse stenen",
+   "summary": "De beweegbare stenen van de tegenstander plus het aantal worpen dat je losse stenen kan vastzetten, min drie voor elk punt dat je bezet houdt.",
+   "plain": "de tegenstander beweegt vrij en je losse stenen lopen gevaar",
+   "example": "De tegenstander heeft veel beweegbare stenen, meerdere worpen kunnen je losse stenen vastzetten en je houdt weinig punten."
+  },
+  "el": {
+   "name": "Κινητικότητα αντιπάλου, εκτεθειμένα μοναχά",
+   "summary": "Τα πούλια του αντιπάλου που μπορούν να κινηθούν συν τις ζαριές που μπορούν να πλακώσουν τα μοναχά σου πούλια, μείον τρία για κάθε θέση που κρατάς.",
+   "plain": "ο αντίπαλος κινείται ελεύθερα και τα μοναχά σου πούλια κινδυνεύουν",
+   "example": "Ο αντίπαλος έχει πολλά πούλια που μπορούν να κινηθούν, αρκετές ζαριές πλακώνουν τα μοναχά σου πούλια και κρατάς λίγες θέσεις."
+  },
+  "fa": {
+   "name": "تحرک حریف، مهره‌های تنهای در معرض خطر",
+   "summary": "مهره‌های قابل حرکت حریف به‌علاوهٔ شمار تاس‌هایی که می‌توانند مهره‌های تنهای تو را حبس کنند، منهای سه برای هر خانه‌ای که در اختیار داری.",
+   "plain": "حریف آزادانه حرکت می‌کند و مهره‌های تنهای تو در خطرند",
+   "example": "حریف مهره‌های قابل حرکت زیادی دارد، چند تاس می‌توانند مهره‌های تنهای تو را حبس کنند و تو خانهٔ کمی در اختیار داری."
+  }
+ },
+ "75": {
+  "en": {
+   "name": "Immobile stack, opponent past me",
+   "summary": "High when you have little mobility, many checkers piled on points 1-3, and the opponent's rearmost checker has advanced far; each pin you hold lowers it.",
+   "plain": "your checkers are piled up deep and can hardly move",
+   "example": "Late in the game your checkers are stacked on the lowest points and can barely move, while the opponent's last checker is already far ahead."
+  },
+  "de": {
+   "name": "Festgefahrener Stapel, Gegner schon vorbei",
+   "summary": "Hoch, wenn du wenig Beweglichkeit hast, viele Steine auf den Feldern 1-3 gestapelt sind und der hinterste Stein des Gegners schon weit vorgerückt ist; jeder Stein, den du festhältst, senkt den Wert.",
+   "plain": "deine Steine sind tief gestapelt und kaum beweglich",
+   "example": "Spät im Spiel stehen deine Steine gestapelt auf den untersten Feldern und können sich kaum bewegen, während der letzte Stein des Gegners schon weit vorn ist."
+  },
+  "nl": {
+   "name": "Vastzittende stapel, tegenstander voorbij",
+   "summary": "Hoog als je weinig beweging hebt, veel stenen op punt 1-3 gestapeld staan en de achterste steen van de tegenstander ver is opgerukt; elke steen die je vasthoudt verlaagt het.",
+   "plain": "je stenen liggen diep opgestapeld en kunnen amper bewegen",
+   "example": "Laat in het spel staan je stenen opgestapeld op de laagste punten en kunnen amper bewegen, terwijl de laatste steen van de tegenstander al ver vooruit is."
+  },
+  "el": {
+   "name": "Ακίνητη στοίβα, ο αντίπαλος με προσπέρασε",
+   "summary": "Υψηλό όταν έχεις λίγη κινητικότητα, πολλά πούλια στοιβαγμένα στις θέσεις 1-3 και το πιο πίσω πούλι του αντιπάλου έχει προχωρήσει πολύ· κάθε πούλι που πλακώνεις το κατεβάζει.",
+   "plain": "τα πούλια σου είναι στοιβαγμένα χαμηλά και μετά βίας κινούνται",
+   "example": "Αργά στο παιχνίδι τα πούλια σου είναι στοιβαγμένα στις χαμηλότερες θέσεις και μετά βίας κινούνται, ενώ το τελευταίο πούλι του αντιπάλου είναι ήδη πολύ μπροστά."
+  },
+  "fa": {
+   "name": "پشتهٔ بی‌حرکت، حریف از من گذشته",
+   "summary": "وقتی بالاست که تحرک کمی داری، مهره‌های زیادی روی خانه‌های ۱ تا ۳ انباشته شده و عقب‌ترین مهرهٔ حریف خیلی جلو آمده است؛ هر مهره‌ای که حبس کرده‌ای آن را پایین می‌آورد.",
+   "plain": "مهره‌هایت پایین انباشته شده‌اند و به‌سختی حرکت می‌کنند",
+   "example": "اواخر بازی مهره‌های تو روی پایین‌ترین خانه‌ها انباشته‌اند و به‌زحمت حرکت می‌کنند، در حالی که آخرین مهرهٔ حریف خیلی جلوتر است."
+  }
+ },
+ "78": {
+  "en": {
+   "name": "Early pinning game, safe",
+   "summary": "Rewards the opponent still being far from home and the pins you hold on enemy checkers, and subtracts the rolls that can pin your lone checkers.",
+   "plain": "you hold pins early and are safe",
+   "example": "The opponent still has a long way to go, you have two enemy checkers pinned, and few rolls can pin your lone checkers."
+  },
+  "de": {
+   "name": "Frühes Festsetzen, sicher",
+   "summary": "Belohnt, dass der Gegner noch weit vom Ziel ist und dass du gegnerische Steine festhältst; abgezogen werden die Würfe, die deine einzelnen Steine festsetzen können.",
+   "plain": "du hältst früh Gegner fest und bist sicher",
+   "example": "Der Gegner hat noch einen weiten Weg vor sich, du hast zwei gegnerische Steine festgesetzt, und nur wenige Würfe können deine einzelnen Steine festsetzen."
+  },
+  "nl": {
+   "name": "Vroeg vastzetten, veilig",
+   "summary": "Beloont dat de tegenstander nog ver van huis is en dat je stenen van de tegenstander vasthoudt; trekt de worpen af die je losse stenen kunnen vastzetten.",
+   "plain": "je houdt vroeg stenen vast en bent veilig",
+   "example": "De tegenstander heeft nog een lange weg te gaan, je hebt twee van zijn stenen vastgezet en weinig worpen kunnen je losse stenen vastzetten."
+  },
+  "el": {
+   "name": "Νωρίς πλάκωμα, με ασφάλεια",
+   "summary": "Επιβραβεύει τον αντίπαλο που είναι ακόμα μακριά από το σπίτι και τα πούλια του που έχεις πλακώσει· αφαιρεί τις ζαριές που μπορούν να πλακώσουν τα μοναχά σου πούλια.",
+   "plain": "πλακώνεις πούλια νωρίς και είσαι ασφαλής",
+   "example": "Ο αντίπαλος έχει ακόμα πολύ δρόμο, έχεις πλακώσει δύο πούλια του και λίγες ζαριές μπορούν να πλακώσουν τα μοναχά σου πούλια."
+  },
+  "fa": {
+   "name": "حبس زودهنگام و بی‌خطر",
+   "summary": "اینکه حریف هنوز از خانه دور است و مهره‌هایی از او را حبس کرده‌ای امتیاز مثبت دارد؛ تاس‌هایی که می‌توانند مهره‌های تنهای تو را حبس کنند کم می‌شوند.",
+   "plain": "زود مهره‌هایی را حبس کرده‌ای و در امانی",
+   "example": "حریف هنوز راه درازی دارد، دو مهرهٔ او را حبس کرده‌ای و تاس‌های کمی می‌توانند مهره‌های تنهای تو را حبس کنند."
+  }
+ },
+ "98": {
+  "en": {
+   "name": "Back stack intact, builders out",
+   "summary": "Counts your lone checkers on points 7-18, subtracts four for each lone checker in the opponent's home, and adds a little for how far the opponent still has to go.",
+   "plain": "spare checkers out in the middle, none alone deep in the enemy's home",
+   "example": "You have a couple of loose checkers in the middle of the board, but none left alone in the opponent's home."
+  },
+  "de": {
+   "name": "Hinten alles beisammen, Bauer draußen",
+   "summary": "Zählt deine einzelnen Steine auf den Feldern 7-18, zieht vier für jeden einzelnen Stein im gegnerischen Heimbereich ab und addiert etwas dafür, wie weit der Gegner noch zu gehen hat.",
+   "plain": "Steine in der Mitte unterwegs, keiner allein im gegnerischen Heimbereich",
+   "example": "Du hast ein, zwei einzelne Steine in der Brettmitte, aber keiner steht allein im gegnerischen Heimbereich."
+  },
+  "nl": {
+   "name": "Achterhoede intact, bouwers buiten",
+   "summary": "Telt je losse stenen op punt 7-18, trekt vier af voor elke losse steen in het thuisvak van de tegenstander en telt een beetje op voor hoe ver de tegenstander nog moet.",
+   "plain": "stenen onderweg in het midden, geen enkele alleen diep in het vak van de tegenstander",
+   "example": "Je hebt een paar losse stenen midden op het bord, maar geen enkele staat alleen in het thuisvak van de tegenstander."
+  },
+  "el": {
+   "name": "Πίσω ομάδα ακέραια, πούλια έξω",
+   "summary": "Μετράει τα μοναχά σου πούλια στις θέσεις 7-18, αφαιρεί τέσσερα για κάθε μοναχό πούλι στο σπίτι του αντιπάλου και προσθέτει λίγο για το πόσο δρόμο έχει ακόμα ο αντίπαλος.",
+   "plain": "πούλια στη μέση του ταμπλό, κανένα μόνο του στο σπίτι του αντιπάλου",
+   "example": "Έχεις δυο τρία μοναχά πούλια στη μέση του ταμπλό, αλλά κανένα μόνο του στο σπίτι του αντιπάλου."
+  },
+  "fa": {
+   "name": "مهره‌های عقب سالم، مهره‌های ساختاری بیرون",
+   "summary": "مهره‌های تنهای تو روی خانه‌های ۷ تا ۱۸ شمرده می‌شوند، برای هر مهرهٔ تنها در ناحیهٔ حریف چهار امتیاز کم می‌شود و کمی هم بسته به راهی که حریف هنوز در پیش دارد اضافه می‌شود.",
+   "plain": "مهره‌ها در میانه‌اند و هیچ‌کدام تنها در عمق ناحیهٔ حریف نیست",
+   "example": "چند مهرهٔ تنها در میانهٔ صفحه داری، ولی هیچ مهرهٔ تنهایی در ناحیهٔ حریف نمانده است."
+  }
+ },
+ "104": {
+  "en": {
+   "name": "Low home pins, no outer pins",
+   "summary": "Rewards pins you hold in your home board (1-6), more the closer to point 1, plus a little for checkers on points 4-6, and subtracts pins you hold further out.",
+   "plain": "enemy checkers pinned deep in your home, none further out",
+   "example": "You have an enemy checker pinned on your lowest points, backed by your checkers on 4-6, and no pins further out."
+  },
+  "de": {
+   "name": "Tiefe Festsetzungen im Heimbereich, keine weiter draußen",
+   "summary": "Belohnt Festsetzungen in deinem Heimbereich (1-6), umso mehr, je näher am Feld 1, dazu etwas für Steine auf den Feldern 4-6; abgezogen werden Festsetzungen weiter draußen.",
+   "plain": "gegnerische Steine tief in deinem Heimbereich festgesetzt, keine weiter draußen",
+   "example": "Ein gegnerischer Stein sitzt auf deinen untersten Feldern fest, gestützt von deinen Steinen auf 4-6, und weiter draußen hältst du nichts fest."
+  },
+  "nl": {
+   "name": "Lage vastzetten thuis, geen buiten",
+   "summary": "Beloont stenen die je vasthoudt in je thuisvak (1-6), hoe dichter bij punt 1 hoe meer, plus een beetje voor stenen op punt 4-6; trekt vastzetten verder naar buiten af.",
+   "plain": "stenen van de tegenstander diep in je thuisvak vastgezet, geen verder naar buiten",
+   "example": "Een steen van de tegenstander zit vast op je laagste punten, gesteund door je stenen op 4-6, en je houdt verder naar buiten niets vast."
+  },
+  "el": {
+   "name": "Πλάκωμα χαμηλά στο σπίτι, όχι πιο έξω",
+   "summary": "Επιβραβεύει τα πούλια που πλακώνεις στο σπίτι σου (1-6), περισσότερο όσο πιο κοντά στη θέση 1, συν λίγο για πούλια στις θέσεις 4-6· αφαιρεί όσα πλακώνεις πιο έξω.",
+   "plain": "πούλια του αντιπάλου πλακωμένα βαθιά στο σπίτι σου, κανένα πιο έξω",
+   "example": "Έχεις πλακώσει ένα πούλι του αντιπάλου στις χαμηλότερες θέσεις σου, με υποστήριξη από πούλια στις 4-6, και δεν πλακώνεις τίποτα πιο έξω."
+  },
+  "fa": {
+   "name": "حبس در خانهٔ پایین، نه بیرون‌تر",
+   "summary": "مهره‌هایی که در خانهٔ خودت (۱ تا ۶) حبس کرده‌ای امتیاز دارند، هرچه نزدیک‌تر به خانهٔ ۱ بیشتر، به‌علاوهٔ کمی برای مهره‌های روی خانه‌های ۴ تا ۶؛ حبس‌های دورتر کم می‌شوند.",
+   "plain": "مهره‌های حریف عمیقاً در خانهٔ تو حبس‌اند و بیرون‌تر هیچ‌کدام نیست",
+   "example": "یک مهرهٔ حریف روی پایین‌ترین خانه‌های تو حبس است، مهره‌های تو روی ۴ تا ۶ پشتیبانش‌اند و بیرون‌تر چیزی را حبس نکرده‌ای."
+  }
+ },
+ "105": {
+  "en": {
+   "name": "Pin-free safety gate",
+   "summary": "A large bonus when none of your checkers is pinned, reduced by six for each pinned checker and by the number of rolls that can pin your lone checkers.",
+   "plain": "none of your checkers is stuck and you are safe",
+   "example": "No checker of yours is stuck under an enemy checker, and few rolls can pin your lone checkers."
+  },
+  "de": {
+   "name": "Sicher, nichts festgesetzt",
+   "summary": "Ein großer Bonus, wenn keiner deiner Steine festgesetzt ist; sechs Abzug für jeden festgesetzten Stein und Abzug für die Würfe, die deine einzelnen Steine festsetzen können.",
+   "plain": "keiner deiner Steine steckt fest und du bist sicher",
+   "example": "Kein Stein von dir sitzt unter einem gegnerischen Stein fest, und nur wenige Würfe können deine einzelnen Steine festsetzen."
+  },
+  "nl": {
+   "name": "Veilig, niets vastgezet",
+   "summary": "Een grote bonus als geen van je stenen vastgezet is; zes eraf voor elke vastgezette steen en aftrek voor de worpen die je losse stenen kunnen vastzetten.",
+   "plain": "geen van je stenen zit vast en je bent veilig",
+   "example": "Geen steen van jou zit vast onder een steen van de tegenstander en weinig worpen kunnen je losse stenen vastzetten."
+  },
+  "el": {
+   "name": "Ασφάλεια χωρίς πλάκωμα",
+   "summary": "Μεγάλο μπόνους όταν κανένα πούλι σου δεν είναι πλακωμένο· αφαιρούνται έξι για κάθε πλακωμένο πούλι και οι ζαριές που μπορούν να πλακώσουν τα μοναχά σου πούλια.",
+   "plain": "κανένα πούλι σου δεν είναι κολλημένο και είσαι ασφαλής",
+   "example": "Κανένα πούλι σου δεν είναι πλακωμένο από πούλι του αντιπάλου και λίγες ζαριές μπορούν να πλακώσουν τα μοναχά σου πούλια."
+  },
+  "fa": {
+   "name": "امنیت بدون مهرهٔ حبس‌شده",
+   "summary": "وقتی هیچ‌کدام از مهره‌هایت حبس نشده باشد امتیاز بزرگی دارد؛ برای هر مهرهٔ حبس‌شده شش امتیاز و برای تاس‌هایی که می‌توانند مهره‌های تنهای تو را حبس کنند کم می‌شود.",
+   "plain": "هیچ مهره‌ای از تو گیر نکرده و در امانی",
+   "example": "هیچ مهره‌ای از تو زیر مهرهٔ حریف حبس نیست و تاس‌های کمی می‌توانند مهره‌های تنهای تو را حبس کنند."
+  }
+ },
+ "111": {
+  "en": {
+   "name": "My pins on enemy checkers",
+   "summary": "The number of points where you have pinned an enemy checker under your own.",
+   "plain": "you have enemy checkers pinned",
+   "example": "You have one checker sitting on top of an enemy checker, holding it in place."
+  },
+  "de": {
+   "name": "Meine Festsetzungen gegnerischer Steine",
+   "summary": "Die Anzahl der Felder, auf denen du einen gegnerischen Stein unter deinem eigenen festgesetzt hast.",
+   "plain": "du hältst gegnerische Steine fest",
+   "example": "Einer deiner Steine sitzt auf einem gegnerischen Stein und hält ihn fest."
+  },
+  "nl": {
+   "name": "Mijn vastgezette stenen van de tegenstander",
+   "summary": "Het aantal punten waar je een steen van de tegenstander onder je eigen steen hebt vastgezet.",
+   "plain": "je hebt stenen van de tegenstander vastgezet",
+   "example": "Een steen van jou ligt op een steen van de tegenstander en houdt die vast."
+  },
+  "el": {
+   "name": "Τα πλακώματά μου σε πούλια του αντιπάλου",
+   "summary": "Ο αριθμός των θέσεων όπου έχεις πλακώσει ένα πούλι του αντιπάλου κάτω από δικό σου.",
+   "plain": "έχεις πλακώσει πούλια του αντιπάλου",
+   "example": "Ένα πούλι σου κάθεται πάνω σε πούλι του αντιπάλου και το κρατά ακίνητο."
+  },
+  "fa": {
+   "name": "حبس‌های من روی مهره‌های حریف",
+   "summary": "شمار خانه‌هایی که در آن‌ها مهرهٔ حریف را زیر مهرهٔ خودت حبس کرده‌ای.",
+   "plain": "مهره‌هایی از حریف را حبس کرده‌ای",
+   "example": "یکی از مهره‌های تو روی مهرهٔ حریف نشسته و آن را در جایش نگه داشته است."
+  }
+ },
+ "112": {
+  "en": {
+   "name": "Trap gated blot shots",
+   "summary": "Counts heavily each of your checkers pinned on points 19-24, adds the exposure of your lone checkers to being pinned, and a bonus for each lone checker on points 19-24.",
+   "plain": "you are stuck at the back and your lone checkers are exposed",
+   "example": "One of your back checkers is pinned in the opponent's home while another lone checker there can be pinned too."
+  },
+  "de": {
+   "name": "Festgesetzt hinten, einzelne Steine in Gefahr",
+   "summary": "Zählt stark jeden deiner Steine, der auf den Feldern 19-24 festgesetzt ist, addiert die Gefährdung deiner einzelnen Steine und einen Bonus für jeden einzelnen Stein auf den Feldern 19-24.",
+   "plain": "du steckst hinten fest und deine einzelnen Steine sind gefährdet",
+   "example": "Einer deiner hinteren Steine ist im gegnerischen Heimbereich festgesetzt, und ein weiterer einzelner Stein dort kann ebenfalls festgesetzt werden."
+  },
+  "nl": {
+   "name": "Vast achteraan, losse stenen in gevaar",
+   "summary": "Telt zwaar elke steen van jou die op punt 19-24 vastgezet is, telt de blootstelling van je losse stenen aan vastzetten erbij en een bonus voor elke losse steen op punt 19-24.",
+   "plain": "je zit achteraan vast en je losse stenen lopen gevaar",
+   "example": "Een van je achterste stenen is vastgezet in het thuisvak van de tegenstander terwijl een andere losse steen daar ook kan worden vastgezet."
+  },
+  "el": {
+   "name": "Κολλημένο πίσω, μοναχά πούλια σε κίνδυνο",
+   "summary": "Μετράει πολύ κάθε πούλι σου που είναι πλακωμένο στις θέσεις 19-24, προσθέτει την έκθεση των μοναχών σου πουλιών στο πλάκωμα και ένα μπόνους για κάθε μοναχό πούλι στις θέσεις 19-24.",
+   "plain": "έχεις κολλήσει πίσω και τα μοναχά σου πούλια κινδυνεύουν",
+   "example": "Ένα από τα πίσω πούλια σου είναι πλακωμένο στο σπίτι του αντιπάλου, ενώ και ένα άλλο μοναχό πούλι εκεί μπορεί να πλακωθεί."
+  },
+  "fa": {
+   "name": "گیر افتاده در عقب، مهره‌های تنهای در خطر",
+   "summary": "هر مهرهٔ حبس‌شدهٔ تو روی خانه‌های ۱۹ تا ۲۴ وزن زیادی دارد، به‌علاوهٔ میزان در معرض بودنِ مهره‌های تنهایت برای حبس‌شدن و یک امتیاز برای هر مهرهٔ تنها روی خانه‌های ۱۹ تا ۲۴.",
+   "plain": "عقب گیر افتاده‌ای و مهره‌های تنهایت در خطرند",
+   "example": "یکی از مهره‌های عقب تو در ناحیهٔ حریف حبس شده و مهرهٔ تنهای دیگری هم آنجا ممکن است حبس شود."
+  }
+ },
+ "126": {
+  "en": {
+   "name": "Pins plus loose back checkers",
+   "summary": "The number of enemy checkers you have pinned plus your lone checkers in the opponent's home.",
+   "plain": "you pin enemy checkers and have lone checkers back",
+   "example": "You have an enemy checker pinned while another checker of yours stands alone in the opponent's home."
+  },
+  "de": {
+   "name": "Festsetzungen plus einzelne Steine hinten",
+   "summary": "Die Anzahl der von dir festgesetzten gegnerischen Steine plus deine einzelnen Steine im gegnerischen Heimbereich.",
+   "plain": "du setzt Gegner fest und hast einzelne Steine hinten",
+   "example": "Du hast einen gegnerischen Stein festgesetzt, während ein anderer Stein von dir allein im gegnerischen Heimbereich steht."
+  },
+  "nl": {
+   "name": "Vastzetten plus losse stenen achteraan",
+   "summary": "Het aantal stenen van de tegenstander dat je hebt vastgezet plus je losse stenen in het thuisvak van de tegenstander.",
+   "plain": "je zet stenen van de tegenstander vast en hebt losse stenen achteraan",
+   "example": "Je hebt een steen van de tegenstander vastgezet terwijl een andere steen van jou alleen staat in zijn thuisvak."
+  },
+  "el": {
+   "name": "Πλακώματα συν μοναχά πούλια πίσω",
+   "summary": "Ο αριθμός των πουλιών του αντιπάλου που έχεις πλακώσει συν τα μοναχά σου πούλια στο σπίτι του αντιπάλου.",
+   "plain": "πλακώνεις πούλια του αντιπάλου και έχεις μοναχά πούλια πίσω",
+   "example": "Έχεις πλακώσει ένα πούλι του αντιπάλου, ενώ ένα άλλο πούλι σου μένει μόνο του στο σπίτι του αντιπάλου."
+  },
+  "fa": {
+   "name": "حبس‌ها به‌علاوهٔ مهره‌های تنهای عقب",
+   "summary": "شمار مهره‌های حریف که حبس کرده‌ای به‌علاوهٔ مهره‌های تنهای تو در ناحیهٔ حریف.",
+   "plain": "مهره‌های حریف را حبس کرده‌ای و مهره‌های تنها در عقب داری",
+   "example": "یک مهرهٔ حریف را حبس کرده‌ای، در حالی که مهرهٔ دیگری از تو تنها در ناحیهٔ حریف است."
+  }
+ }
+}

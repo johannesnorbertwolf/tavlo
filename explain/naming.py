@@ -40,9 +40,22 @@ FEVGA_RULES = ("Fevga (Greek long backgammon): 24 points, 15 checkers each, all 
                "all 15 wins; a double win if the opponent has borne off none.")
 
 
+STD_RULES = ("Standard Plakoto (Greek backgammon): 24 points, 15 checkers each, all start on one point (the "
+             "opponent's home ace). No hitting: landing on a lone enemy checker PINS it (it cannot move until you "
+             "leave); two or more checkers block a point. You must use both dice if you can (all four on doubles), "
+             "and the larger die if only one can be played. Bear off only with all checkers home (none pinned "
+             "outside): the exact number, or a larger die from your highest point. The last checker on a side's "
+             "start point is its 'mother': pinning it wins 2 points as soon as the pinner has no checkers left on "
+             "its own start (until then play goes on); both mothers pinned is a draw. Bearing off all 15 wins 1 "
+             "point, or 2 if the opponent has borne off none.")
+
+
 GAME_WORDS = ({"game": "Fevga", "game_long": "Fevga (Greek long backgammon)",
                "concepts": "blocking, primes, timing, the start lock, getting past the opponent's points, the race"}
               if V.FEVGA else
+              {"game": "Plakoto", "game_long": "standard Plakoto (1- and 2-point games)",
+               "concepts": "structure, timing, pins, primes, escape, the mother checker, 2-point wins"}
+              if V.STD else
               {"game": "Plakoto", "game_long": "house-rules Plakoto",
                "concepts": "structure, timing, pins, primes, escape, the race to pin the start checker"})
 
@@ -50,6 +63,8 @@ GAME_WORDS = ({"game": "Fevga", "game_long": "Fevga (Greek long backgammon)",
 def _rules_text(compact=False):
     if V.FEVGA:
         return FEVGA_RULES
+    if V.STD:
+        return STD_RULES
     with open(os.path.join(ROOT, "rules.md")) as f:
         t = f.read()
     if compact:

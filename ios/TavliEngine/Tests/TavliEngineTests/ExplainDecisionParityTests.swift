@@ -39,6 +39,7 @@ final class ExplainDecisionParityTests: XCTestCase {
 
     func testDecisions() throws { try decisions("plakoto") }
     func testFevgaDecisions() throws { try decisions("fevga") }
+    func testStdDecisions() throws { try decisions("plakoto_standard") }
 
     func decisions(_ variant: String) throws {
         let fevga = variant == "fevga"
@@ -58,7 +59,8 @@ final class ExplainDecisionParityTests: XCTestCase {
             XCTAssertEqual(r.vB, d.vB, accuracy: 1e-4, d.id)
             for (a, b) in zip(r.attr, d.attr) { XCTAssertEqual(a, b, accuracy: 2e-5, d.id) }
             XCTAssertEqual(r.k70, d.k70, d.id)
-            XCTAssertEqual(r.recovered[2], d.recovered["3"]!, accuracy: 1e-3, d.id)
+            // a ratio over the gap: relative tolerance (a near-zero static gap amplifies float32 noise)
+            XCTAssertEqual(r.recovered[2], d.recovered["3"]!, accuracy: 1e-3 * max(1, abs(d.recovered["3"]!)), d.id)
             // opponent-roll channel
             let rb = try ExplainAttribution.rollBreakdown(net, enc, played: bA, best: bB, you: you)
             for (k, g) in d.roll_groups {
@@ -76,7 +78,7 @@ final class ExplainDecisionParityTests: XCTestCase {
             if let e = d.edit_best {
                 XCTAssertEqual(ed.best?.from, e.from, d.id)
                 XCTAssertEqual(ed.best?.to, e.to, d.id)
-                XCTAssertEqual(ed.best?.recovers ?? 0, e.recovers, accuracy: 1e-3, d.id)
+                XCTAssertEqual(ed.best?.recovers ?? 0, e.recovers, accuracy: 1e-3 * max(1, abs(e.recovers)), d.id)
             } else {
                 XCTAssertNil(ed.best, d.id)
             }
@@ -97,13 +99,14 @@ final class ExplainDecisionParityTests: XCTestCase {
             // rollouts under fixed dice: the event vectors
             for ro in d.rollouts {
                 let traj = try ExplainPlay.rollout(net, enc, from: bA, you: you, dice: ro.dice.map { ($0[0], $0[1]) })
-                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you), fevga: fevga)
+                let ev = ExplainPlay.eventVector(traj, you: you, s0: ExplainPlay.startSnaps(bA, you: you), grammar: ExplainPlay.grammar(bA))
                 XCTAssertEqual(ev.count, ro.events.count)
                 eventTotal += 1
                 if ev.map({ $0 ? 1 : 0 }) != ro.events { eventMismatch += 1 }
             }
         }
-        XCTAssertEqual(ExplainPlay.eventNames(fevga: fevga).count, fevga ? 124 : 140)
+        XCTAssertEqual(ExplainPlay.eventNames(ExplainPlay.grammar(ExplainParityTests.board([], variant))).count,
+                       ["fevga": 124, "plakoto_standard": 160][variant] ?? 140)
         // float32 ties between near-equal moves may rarely pick another move; allow ≤ 1 in 36
         XCTAssertLessThanOrEqual(eventMismatch, 1, "rollout event mismatches \(eventMismatch)/\(eventTotal)")
     }

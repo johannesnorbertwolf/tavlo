@@ -66,9 +66,32 @@ def snapshot(b: Board, c: int) -> Dict[str, int]:
             blots += 1
     s = _start_index(c)
     start = b.n[s] if b.color[s] == c else 0
-    return {"held": held, "blots": blots, "pins_held": pins_held, "trapped": trapped,
-            "start": start, "max_prime": best, "borne": b.borne_off[c],
-            "home_held": home_held, "pips": pips, "rear": rear or 25}
+    out = {"held": held, "blots": blots, "pins_held": pins_held, "trapped": trapped,
+           "start": start, "max_prime": best, "borne": b.borne_off[c],
+           "home_held": home_held, "pips": pips, "rear": rear or 25}
+    if V.STD:   # c's mother (last checker on c's start) is pinned by the opponent
+        out["mother_pinned"] = int(b.pinned[s] and b.color[s] == -c)
+    return out
+
+
+def end_of_ply(b: Board, c: int):
+    """(over, win_type) right after c moved. win_type: Plakoto "startpin" / "bearoff";
+    Fevga "double" / "single"; standard Plakoto "mother" (2 points), "double" (bear-off,
+    the loser has none off), "single", or "draw" (both mothers pinned)."""
+    if V.STD:
+        if b.is_draw():
+            return True, "draw"
+        if b.mother_win(c):
+            return True, "mother"
+        if b.all_borne_off(c):
+            return True, ("double" if b.borne_off[-c] == 0 else "single")
+        return False, None
+    over = b.has_won(c)
+    if not over:
+        return False, None
+    if V.FEVGA:
+        return True, ("double" if b.borne_off[-c] == 0 else "single")
+    return True, ("startpin" if b.captured_starting(c) else "bearoff")
 
 
 def is_race(b: Board) -> bool:
@@ -127,17 +150,8 @@ def play_ply(eng: Engine, b: Board, c: int, d1: int, d2: int, rng: Optional[rand
             extras["chosen"] = j
         b.apply(moves[j], c)
     rec["snap"] = {c: snapshot(b, c), -c: snapshot(b, -c)}
-    over = b.has_won(c)
-    rec["over"] = over
-    rec["win_type"] = None
-    if V.FEVGA:
-        rec["pins_made"] = 0
-        if over:
-            rec["win_type"] = "double" if b.borne_off[-c] == 0 else "single"
-    else:
-        rec["pins_made"] = max(0, rec["snap"][c]["pins_held"] - before["pins_held"])
-        if over:
-            rec["win_type"] = "startpin" if b.captured_starting(c) else "bearoff"
+    rec["over"], rec["win_type"] = end_of_ply(b, c)
+    rec["pins_made"] = 0 if V.FEVGA else max(0, rec["snap"][c]["pins_held"] - before["pins_held"])
     rec["race"] = is_race(b)
     return rec, extras
 
@@ -210,7 +224,41 @@ def _fevga_ev_defs():
     return E
 
 
-EVENT_DEFS = _fevga_ev_defs() if V.FEVGA else _ev_defs()
+def _std_ev_defs():
+    """Standard Plakoto: the house events, with the mother rules in place of the start pin.
+    "wins" excludes draws; a 2-point win is a mother win or a bear-off with the loser at 0."""
+    E = []
+    won = lambda r, s: r["over"] and r["mover"] == s and r["win_type"] != "draw"  # noqa: E731
+    side_events = {
+        "passes": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["pass"]),
+        "forced_to_break_a_point": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["forced_break"]),
+        "forced_to_leave_a_blot": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["forced_blot"]),
+        "pins_a_checker": lambda tr, s, s0: _any(tr, lambda r: r["mover"] == s and r["pins_made"] > 0),
+        "holds_2plus_pins": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["pins_held"] >= 2),
+        "gets_a_checker_pinned": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["trapped"] > s0[s]["trapped"]),
+        "frees_a_pinned_checker": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["trapped"] < s0[s]["trapped"]),
+        "pins_the_mother": lambda tr, s, s0: not s0[-s]["mother_pinned"] and _any(tr, lambda r: r["snap"][-s]["mother_pinned"]),
+        "has_all_start_checkers_moved": lambda tr, s, s0: s0[s]["start"] > 0 and _any(tr, lambda r: r["snap"][s]["start"] == 0),
+        "down_to_last_start_checker": lambda tr, s, s0: s0[s]["start"] > 1 and _any(tr, lambda r: r["snap"][s]["start"] == 1),
+        "builds_4prime": lambda tr, s, s0: s0[s]["max_prime"] < 4 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 4),
+        "builds_5prime": lambda tr, s, s0: s0[s]["max_prime"] < 5 and _any(tr, lambda r: r["snap"][s]["max_prime"] >= 5),
+        "has_3plus_blots": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["blots"] >= 3),
+        "makes_a_home_point": lambda tr, s, s0: _any(tr, lambda r: r["snap"][s]["home_held"] > s0[s]["home_held"]),
+        "bears_off_first_checker": lambda tr, s, s0: s0[s]["borne"] == 0 and _any(tr, lambda r: r["snap"][s]["borne"] > 0),
+        "wins_by_mother_pin": lambda tr, s, s0: _any(tr, lambda r: won(r, s) and r["win_type"] == "mother"),
+        "wins_2_points": lambda tr, s, s0: _any(tr, lambda r: won(r, s) and r["win_type"] in ("mother", "double")),
+        "wins": lambda tr, s, s0: _any(tr, lambda r: won(r, s)),
+        "holds_a_pin_at_horizon": lambda tr, s, s0: bool(tr) and tr[-1]["snap"][s]["pins_held"] > 0,
+    }
+    for name, f in side_events.items():
+        E.append(("you_" + name, +1, f))
+        E.append(("opp_" + name, -1, f))
+    E.append(("race_reached", 0, lambda tr, s, s0: _any(tr, lambda r: r["race"])))
+    E.append(("draw_reached", 0, lambda tr, s, s0: _any(tr, lambda r: r["over"] and r["win_type"] == "draw")))
+    return E
+
+
+EVENT_DEFS = _fevga_ev_defs() if V.FEVGA else (_std_ev_defs() if V.STD else _ev_defs())
 EVENT_NAMES = [f"{n}@{h}" for h in HORIZONS for (n, _s, _f) in EVENT_DEFS]
 
 

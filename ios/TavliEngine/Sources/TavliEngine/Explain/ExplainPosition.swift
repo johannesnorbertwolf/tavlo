@@ -1,6 +1,6 @@
 import Foundation
 
-/// A side-relative snapshot of a house-Plakoto or Fevga position for the explainer
+/// A side-relative snapshot of a Plakoto (house or standard) or Fevga position for the explainer
 /// (mirrors `Pos` in `explain/core.py`, coordinates from `explain/variant.py`). "You" =
 /// the side that just moved; arrays are indexed by YOUR path point − 1: your checkers run
 /// 24 → 1 (home 1–6, start 24). Plakoto: the opponent starts on your 1 and runs 1 → 24.
@@ -8,6 +8,9 @@ import Foundation
 public struct ExplainPosition: Equatable, Sendable {
     /// Fevga rules (one checker holds a point, no pins; the opponent's path wraps).
     public var fevga: Bool = false
+    /// Standard Plakoto rules (#335): bear off with a larger die from the highest point;
+    /// set from the board's variant.
+    public var std: Bool = false
     /// Your free (owning) checkers on each point.
     public var meN: [Int]
     /// The opponent's free checkers on each point.
@@ -37,6 +40,7 @@ public struct ExplainPosition: Equatable, Sendable {
 
     public init(board: GameBoard, you: Color, fevga: Bool = false) {
         self.fevga = fevga
+        self.std = board.variant.id == GameVariants.plakotoStandard.id
         meN = Array(repeating: 0, count: 24); opN = meN; meTrap = meN; opTrap = meN
         for i in 1...24 {
             let pt = board.points[i]

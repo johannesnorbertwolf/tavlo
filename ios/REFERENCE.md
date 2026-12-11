@@ -1794,7 +1794,7 @@ the spec side's opponent. Combined with tier 1 additively in logit. Signs pinned
 A group of three levers without its exact cell sums singles even when a measured pair is in it
 (combos are super-additive, so such an estimate is conservative).
 
-## Move explainer (on-device, house Plakoto and Fevga)
+## Move explainer (on-device, house and standard Plakoto, Fevga)
 
 **Fevga (#333).** The same pipeline runs for Fevga from its own resources
 (`ExplainerNet_fevga.bin` = fevga_gold_v4, `ExplainerVocabulary_fevga.json` with
@@ -1807,7 +1807,17 @@ side, `single`, `reach`, `locked`, Fevga zones), `ExplainPlay` Fevga snapshot/ev
 a 4+ block) instead of pins, Fevga phrases in `ExplanationText`/`Hints`/`Simple`.
 `MoveExplainer.supports` = house Plakoto or Fevga, no handicap rules;
 `AnalysisService.explainer(for: config)` picks the variant's explainer (`variantExplainerProvider`);
-the drill uses it too. Parity: `ExplainParityTests` / `ExplainDecisionParityTests` run both variants.
+the drill uses it too. Parity: `ExplainParityTests` / `ExplainDecisionParityTests` run every variant.
+
+**Standard Plakoto (#335).** Resources `_plakoto_standard` (plakoto_standard_gold_v7, version
+`plakoto-std-v1`). `ExplainPosition.std` (from the board's variant) turns on the larger-die
+bear-off from the highest point in `BoardProgram.playable` (so `mobile`/`blocked_rolls`) and the
+`mother_pinned` op. `ExplainPlay.Grammar` (`.plakoto`/`.std`/`.fevga`, `grammar(board)`) picks the
+events: `stdEventNames` (160) add `pins_the_mother`, `wins_by_mother_pin`, `wins_2_points`,
+`draw_reached`; `wins` excludes draws. `ExplainAttribution` and `oneplyValues` take the
+variant's `terminalValue` on every ended board (mother win, draw, 2-point bear-off). Phrases for
+the new events in all five languages (`ExplanationText`, `ExplanationSimple` `prob_motherPinned` /
+`prob_missMother`, `ExplanationHints` polarity + nudges); `Glossary` lists its concepts in Help.
 
 Ports the E0 research pipeline (`explain/`, `docs/explainer-research-design.md`,
 `docs/explainer-e0-report.md`) to the engine, so every flagged mistake gets the computed

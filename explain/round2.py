@@ -38,7 +38,7 @@ from explain import naming as NM
 MAX_ROUNDS = 6
 E0_TOP20 = [12, 106, 95, 25, 31, 84, 23, 53, 34, 102, 118, 124, 112, 116, 108, 27, 19, 85, 86, 20]
 E0_ACCEPTED = [12, 25, 31, 23, 34, 102, 108, 27]
-if V.FEVGA:   # no earlier round: all 20 units are new (picked by attribution share)
+if V.FEVGA or V.STD:   # no earlier round: all 20 units are new (picked by attribution share)
     E0_TOP20, E0_ACCEPTED = [], []
 RETRY = [u for u in E0_TOP20 if u not in E0_ACCEPTED]
 E0_SPLIT = 13488   # decisions before this gidx are E0's games (round 2 added the rest)
@@ -849,7 +849,7 @@ def measure():
     eng = Engine()
     decisions, _ = load_all()
     A = load_analysis()
-    split = 0 if V.FEVGA else E0_SPLIT   # Fevga has no E0 sample: everything is "new"
+    split = 0 if (V.FEVGA or V.STD) else E0_SPLIT   # no E0 sample: everything is "new"
     A_e0 = [a for a in A if a["gidx"] < split]
     res = {"n_analysed": len(A), "n_analysed_e0_sample": len(A_e0)}
     v_e0 = vocab_from(["e0_claude", "e0_deepseek"])
@@ -947,7 +947,7 @@ def measure():
     res["variant"] = V.NAME
     os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0"), exist_ok=True)
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "explainer-e0",
-                        "results_fevga.json" if V.FEVGA else "results_r2.json")
+                        f"results{V.SUFFIX}.json" if V.SUFFIX else "results_r2.json")
     with open(path, "w") as f:
         json.dump(res, f, indent=1, default=float)
     print(json.dumps({k: v for k, v in res.items() if k not in ("naming",)}, indent=1, default=float))

@@ -32,9 +32,11 @@ from explain import variant as V
 
 RES_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Sources", "TavliEngine", "ExplainResources")
 FIX_DIR = os.path.join(ROOT, "ios", "TavliEngine", "Tests", "TavliEngineTests", "ExplainFixtures")
-VOCAB_VERSION = "fevga-v1" if V.FEVGA else "plakoto-house-v2"   # plakoto v2: round 2 (#336); fevga v1: #333
-# house Plakoto keeps the plain names; other variants get a suffix (ExplainerNet_fevga.bin, ...)
-SUFFIX = "_fevga" if V.FEVGA else ""
+# plakoto v2: round 2 (#336); fevga v1: #333; standard Plakoto v1: #335
+VOCAB_VERSION = "fevga-v1" if V.FEVGA else ("plakoto-std-v1" if V.STD else "plakoto-house-v2")
+# house Plakoto keeps the plain names; other variants get a suffix (ExplainerNet_fevga.bin, _std, ...)
+SUFFIX = V.SUFFIX
+ENCODER = "fevga_v1" if V.FEVGA else ("plakoto_std_v1" if V.STD else "unary_v3")
 I18N = os.path.join(ROOT, "explain", f"vocab_i18n{SUFFIX}.json")
 LANGS = ("en", "de", "nl", "el", "fa")
 
@@ -114,7 +116,7 @@ def export_vocabulary():
     with open(os.path.join(DEFAULT_MODEL), "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
     doc = {"version": VOCAB_VERSION, "variant": V.NAME, "model": V.MODEL_TAG, "model_sha256": sha,
-           "encoder": "fevga_v1" if V.FEVGA else "unary_v3", "layer": 2, "generated_by": "explain/export_device.py", "concepts": concepts}
+           "encoder": ENCODER, "layer": 2, "generated_by": "explain/export_device.py", "concepts": concepts}
     path = os.path.join(RES_DIR, f"ExplainerVocabulary{SUFFIX}.json")
     with open(path, "w") as f:
         json.dump(doc, f, indent=1, ensure_ascii=False)
@@ -154,6 +156,9 @@ def _program_suite(vocab):
             "you.blocked_rolls", "opp.blocked_rolls", "you.mobility", "opp.mobility", "you.immobile_checkers",
             "opp.immobile_checkers", "you.pins_with_enemy_behind", "opp.pins_with_enemy_behind",
             "you.blots_facing_enemy", "opp.blots_facing_enemy"]
+    if V.STD:   # mother rules + larger-die bear-off (mobile / blocked_rolls near the end)
+        pick += ["you.mother_pinned", "opp.mother_pinned", "you.pins_mother_start_left", "opp.pins_mother_start_left",
+                 "you.mother_shots", "opp.mother_shots", "you.has_borne_off", "opp.has_borne_off"]
     progs += [(n, bank[n]) for n in pick]
     extra = {
         "shift_window": {"op": "sum", "args": [{"op": "mul", "args": [{"op": "window", "lo": 1, "hi": 6, "args": [{"op": "checkers", "side": "you"}]},
@@ -191,7 +196,7 @@ def fixtures(eng: Engine, vocab, n_positions: int = 160, n_decisions: int = 12):
     for k, i in enumerate(sel):
         mover = WHITE if k % 2 == 0 else BLACK
         b = Pos.from_row(rows[i]).to_board(mover)
-        if b.has_won(mover) or b.has_won(-mover):
+        if b.has_won(mover) or b.has_won(-mover) or (V.STD and b.is_over()):
             continue
         x = eng.encode_after(b, mover)
         t = torch.from_numpy(x).float()

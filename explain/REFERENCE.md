@@ -241,3 +241,37 @@ one process = one game. House Plakoto is bit-identical with the switch unset (sa
 - **Export**: `EXPLAIN_VARIANT=fevga explain.export_device` → `ExplainerNet_fevga.bin`,
   `ExplainerVocabulary_fevga.json` (`variant: "fevga"`, version `fevga-v1`, names from
   `explain/vocab_i18n_fevga.json`), `explain_fixtures_fevga.json`.
+
+## Standard Plakoto (`variant.py`, #335)
+
+`EXPLAIN_VARIANT=plakoto_standard` with `EXPLAIN_OUT=training_runs/explain_std` runs the pipeline on
+the app's default Plakoto rules. House Plakoto stays bit-identical with the switch unset (same bank
+matrix on 1,210 positions, checked against main). `V.STD`, `V.TWO_POINT` and `V.SUFFIX`
+(`"_plakoto_standard"`, the resource suffix; `""` for house Plakoto) come from `variant.py`.
+
+- **Rules** (`StandardPlakotoBoard`): pinning the opponent's last checker on its start point (the
+  mother) wins 2 points once the pinner has no checker left on its own start; both mothers pinned
+  = draw (value 0.5); a bear-off win against a loser with none off = 2 points. Bear off with the
+  exact die, or a larger die from the highest occupied point (own pinned checkers count).
+- **Model**: `models/plakoto_standard_gold_v7.pth` under `config/config-plakoto-standard.yml`
+  (encoder `plakoto_std_v1` = unary_v3 + 8 mother/start/bear-off features = 494 floats; extras
+  are swapped/scaled in `narrate.trivial_explanation`); opponents `plakoto_standard_gold_v3..v6`.
+  Value = 0.5 + points/4 (the ruleset's `terminal_value`); no bear-off DB. Coordinates as house.
+- **Terminal positions**: `attribution` asks `eng.ruleset.terminal_value` whenever
+  `b.is_over()` (value_after, opponent replies, value on roll); edits/segments skip such boards.
+- **Board language** (`GRAMMAR_STD`): the house grammar plus a rules header; `Ctx.bear_off`
+  adds the larger-die bear-off to `mobile`/`blocked_rolls`; new scalar `mother_pinned{side}`.
+  `blocked_rolls` matched the real generator on every sampled position
+  (`tests/explain/test_std_variant.py`). Bank `feature_bank_std()` = house bank + per side
+  `mother_pinned`, `pins_mother_start_left`, `mother_shots`, `has_borne_off` (197 programs).
+- **Events** (`_std_ev_defs`, 19 × you/opp + `race_reached` + `draw_reached`, × 4 horizons =
+  160): the house set with `pins_the_mother` (after `frees_a_pinned_checker`),
+  `wins_by_mother_pin`, `wins_2_points` and `wins` (draws excluded) in place of
+  `wins_by_startpin`. `play.end_of_ply` → (over, kind) with kinds draw / mother / double / single.
+- **Roll channel**: as house (`pins_by_point` at your 24 = the mother).
+- **Naming**: no earlier round (`E0_TOP20 = []`); prompts use `naming.STD_RULES`.
+- **Measure**: `round2 measure` → `docs/explainer-e0/results_plakoto_standard.json`.
+- **Export**: `EXPLAIN_VARIANT=plakoto_standard explain.export_device` →
+  `ExplainerNet_plakoto_standard.bin`, `ExplainerVocabulary_plakoto_standard.json` (version
+  `plakoto-std-v1`, names from `explain/vocab_i18n_plakoto_standard.json`),
+  `explain_fixtures_plakoto_standard.json`.

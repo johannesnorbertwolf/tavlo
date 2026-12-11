@@ -45,12 +45,16 @@ def after(dec, idx: int) -> Board:
 
 def is_net_position(eng: Engine, b: Board, mover: int) -> bool:
     """True if the afterstate is valued by the net (not terminal, not an exact race)."""
+    if V.STD and b.is_over():
+        return False
     if b.has_won(mover):
         return False
     return eng.agent._exact_value(b, mover != WHITE) is None
 
 
 def value_after(eng: Engine, b: Board, mover: int) -> float:
+    if V.STD and b.is_over():   # draws and 2-point wins: the ruleset's terminal value
+        return eng.ruleset.terminal_value(b, mover)
     if b.has_won(mover):
         return 1.0
     ex = eng.agent._exact_value(b, mover != WHITE)
@@ -117,7 +121,9 @@ def _opp_reply(eng: Engine, b: Board, you: int, d1: int, d2: int):
     xs, slots = [], []
     for k, m in enumerate(moves):
         tok = b.apply(m, opp)
-        if b.has_won(opp):
+        if V.STD and b.is_over():
+            vals.append(eng.ruleset.terminal_value(b, you))
+        elif b.has_won(opp):
             vals.append(0.0)
         else:
             ex = eng.agent._exact_value(b, you == WHITE)
@@ -141,6 +147,8 @@ def _opp_reply(eng: Engine, b: Board, you: int, d1: int, d2: int):
 
 def value_on_roll(eng: Engine, b: Board, you: int) -> float:
     """YOUR value with you on roll (after an opponent pass)."""
+    if V.STD and b.is_over():
+        return eng.ruleset.terminal_value(b, you)
     if b.has_won(you):
         return 1.0
     ex = eng.agent._exact_value(b, you == WHITE)

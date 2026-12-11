@@ -2,10 +2,16 @@ import Foundation
 
 /// Plies with bookkeeping, the mechanical event grammar and paired common-dice
 /// rollouts for the explainer (mirrors `explain/play.py`; parity in `ExplainParityTests`).
-/// House Plakoto (`GameVariants.plakoto`) and Fevga (`GameVariants.fevga`, its own event
-/// grammar: no pins or blots; primes, passes, the start lock).
+/// House Plakoto (`GameVariants.plakoto`), standard Plakoto (`GameVariants.plakotoStandard`,
+/// #335: the house events with the mother rules, draws and 2-point wins) and Fevga
+/// (`GameVariants.fevga`, its own event grammar: no pins or blots; primes, passes, the start lock).
 enum ExplainPlay {
     static func isFevga(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.fevga.id }
+    static func isStd(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.plakotoStandard.id }
+
+    /// The event grammar a board's variant uses.
+    enum Grammar { case plakoto, std, fevga }
+    static func grammar(_ b: GameBoard) -> Grammar { isFevga(b) ? .fevga : (isStd(b) ? .std : .plakoto) }
 
     // MARK: Snapshots
 
@@ -14,6 +20,8 @@ enum ExplainPlay {
         var borne = 0, homeHeld = 0, pips = 0, rear = 25
         // Fevga
         var singles = 0, locked = 0, behindPrime = 0
+        // standard Plakoto: this side's mother (its last start checker) is pinned
+        var motherPinned = 0
     }
 
     /// Fevga board slot of side `c`'s path index k (1…24).
@@ -100,6 +108,7 @@ enum ExplainPlay {
         s.start = b.points[si].topColor == c ? b.points[si].activeCount : 0
         s.borne = b.points[c.isWhite ? 25 : 0].count
         s.rear = rear ?? 25
+        if isStd(b) { s.motherPinned = b.points[si].isCaptured && b.points[si].topColor == c.opponent ? 1 : 0 }
         return s
     }
 
@@ -164,8 +173,11 @@ enum ExplainPlay {
         let pinsMade: Int
         let over: Bool
         let winByStartPin: Bool
-        /// Fevga: the game ends with the loser having borne off none.
+        /// Fevga / standard Plakoto: a bear-off win with the loser having borne off none.
         var winDouble = false
+        /// Standard Plakoto: a mother win (2 points), or a draw (both mothers pinned).
+        var winMother = false
+        var draw = false
         let race: Bool
 
         func snap(_ c: Color) -> Snap { c == mover ? snapMover : snapOther }
@@ -179,9 +191,10 @@ enum ExplainPlay {
         var xs: [Float] = []
         var slots: [Int] = []
         xs.reserveCapacity(moves.count * enc.inputSize)
+        let std = isStd(b)
         for (k, m) in moves.enumerated() {
             variant.apply(m, on: b)
-            if variant.hasWon(c, on: b) {
+            if std ? variant.isOver(on: b) : variant.hasWon(c, on: b) {
                 vals[k] = variant.terminalValue(on: b, perspective: c)
             } else {
                 xs += enc.encode(b, isWhitesTurn: !c.isWhite)
@@ -213,6 +226,14 @@ enum ExplainPlay {
             variant.apply(moves[j], on: b)
         }
         let sm = snapshot(b, c), so = snapshot(b, c.opponent)
+        if isStd(b), let std = variant as? StandardPlakotoVariant {   // mirrors end_of_ply in explain/play.py
+            let draw = std.isDraw(b), mother = !draw && std.motherWin(c, b)
+            let off = !draw && !mother && sm.borne == 15
+            return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
+                       pinsMade: max(0, sm.pinsHeld - before.pinsHeld), over: draw || mother || off,
+                       winByStartPin: false, winDouble: off && so.borne == 0, winMother: mother, draw: draw,
+                       race: isRace(b))
+        }
         let over = variant.hasWon(c, on: b)
         if isFevga(b) {
             return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
@@ -243,14 +264,30 @@ enum ExplainPlay {
         "holds_a_4prime_at_horizon",
     ]
 
-    private static func names(_ side: [String]) -> [String] {
-        horizons.flatMap { h in side.flatMap { ["you_\($0)@\(h)", "opp_\($0)@\(h)"] } + ["race_reached@\(h)"] }
+    /// Standard Plakoto side events (`_std_ev_defs` in `explain/play.py`).
+    static let stdSideEventNames = [
+        "passes", "forced_to_break_a_point", "forced_to_leave_a_blot", "pins_a_checker", "holds_2plus_pins",
+        "gets_a_checker_pinned", "frees_a_pinned_checker", "pins_the_mother", "has_all_start_checkers_moved",
+        "down_to_last_start_checker", "builds_4prime", "builds_5prime", "has_3plus_blots", "makes_a_home_point",
+        "bears_off_first_checker", "wins_by_mother_pin", "wins_2_points", "wins", "holds_a_pin_at_horizon",
+    ]
+
+    private static func names(_ side: [String], draw: Bool = false) -> [String] {
+        horizons.flatMap { h in
+            side.flatMap { ["you_\($0)@\(h)", "opp_\($0)@\(h)"] } + ["race_reached@\(h)"] + (draw ? ["draw_reached@\(h)"] : [])
+        }
     }
 
     /// `you_<event>@h` / `opp_<event>@h` / `race_reached@h`, horizon-major as in Python (house Plakoto).
     static let eventNames: [String] = names(sideEventNames)
     static let fevgaEventNames: [String] = names(fevgaSideEventNames)
-    static func eventNames(fevga: Bool) -> [String] { fevga ? fevgaEventNames : eventNames }
+    static let stdEventNames: [String] = names(stdSideEventNames, draw: true)
+    static func eventNames(_ g: Grammar) -> [String] {
+        switch g { case .plakoto: return eventNames; case .std: return stdEventNames; case .fevga: return fevgaEventNames }
+    }
+    static func sideEventNames(_ g: Grammar) -> [String] {
+        switch g { case .plakoto: return sideEventNames; case .std: return stdSideEventNames; case .fevga: return fevgaSideEventNames }
+    }
 
     private static func sideEvent(_ name: String, _ tr: ArraySlice<Ply>, _ s: Color, _ s0: [Color: Snap]) -> Bool {
         let base = s0[s]!
@@ -270,7 +307,7 @@ enum ExplainPlay {
         case "makes_a_home_point": return tr.contains { $0.snap(s).homeHeld > base.homeHeld }
         case "bears_off_first_checker": return base.borne == 0 && tr.contains { $0.snap(s).borne > 0 }
         case "wins_by_startpin": return tr.contains { $0.over && $0.mover == s && $0.winByStartPin }
-        case "wins": return tr.contains { $0.over && $0.mover == s }
+        case "wins": return tr.contains { $0.over && $0.mover == s && !$0.draw }
         case "holds_a_pin_at_horizon": return (tr.last?.snap(s).pinsHeld ?? 0) > 0
         // Fevga
         case "builds_6prime": return base.maxPrime < 6 && tr.contains { $0.snap(s).maxPrime >= 6 }
@@ -280,21 +317,27 @@ enum ExplainPlay {
         case "has_5plus_points": return base.held < 5 && tr.contains { $0.snap(s).held >= 5 }
         case "wins_double": return tr.contains { $0.over && $0.mover == s && $0.winDouble }
         case "holds_a_4prime_at_horizon": return (tr.last?.snap(s).maxPrime ?? 0) >= 4
+        // standard Plakoto
+        case "pins_the_mother":
+            return s0[s.opponent]!.motherPinned == 0 && tr.contains { $0.snap(s.opponent).motherPinned == 1 }
+        case "wins_by_mother_pin": return tr.contains { $0.over && $0.mover == s && $0.winMother }
+        case "wins_2_points": return tr.contains { $0.over && $0.mover == s && ($0.winMother || $0.winDouble) }
         default: return false
         }
     }
 
     /// Binary event vector (order `eventNames`) of a trajectory after YOUR decision.
-    static func eventVector(_ traj: [Ply], you: Color, s0: [Color: Snap], fevga: Bool = false) -> [Bool] {
+    static func eventVector(_ traj: [Ply], you: Color, s0: [Color: Snap], grammar g: Grammar = .plakoto) -> [Bool] {
         var out: [Bool] = []
-        out.reserveCapacity(eventNames(fevga: fevga).count)
+        out.reserveCapacity(eventNames(g).count)
         for h in horizons {
             let tr = traj.prefix(h)
-            for n in (fevga ? fevgaSideEventNames : sideEventNames) {
+            for n in sideEventNames(g) {
                 out.append(sideEvent(n, tr, you, s0))
                 out.append(sideEvent(n, tr, you.opponent, s0))
             }
             out.append(tr.contains { $0.race })
+            if g == .std { out.append(tr.contains { $0.over && $0.draw }) }
         }
         return out
     }
@@ -330,12 +373,12 @@ enum ExplainPlay {
                                you: Color, pairs: Int, depth: Int = 16, seed: UInt64) throws -> ([[Bool]], [[Bool]]) {
         var rng = SplitMix64(seed: seed)
         let s0p = startSnaps(played, you: you), s0b = startSnaps(best, you: you)
-        let fev = isFevga(played)
+        let g = grammar(played)
         var evp: [[Bool]] = [], evb: [[Bool]] = []
         for _ in 0..<pairs {
             let dice = (0..<depth).map { _ in (Int.random(in: 1...6, using: &rng), Int.random(in: 1...6, using: &rng)) }
-            evp.append(eventVector(try rollout(net, enc, from: played, you: you, dice: dice, depth: depth), you: you, s0: s0p, fevga: fev))
-            evb.append(eventVector(try rollout(net, enc, from: best, you: you, dice: dice, depth: depth), you: you, s0: s0b, fevga: fev))
+            evp.append(eventVector(try rollout(net, enc, from: played, you: you, dice: dice, depth: depth), you: you, s0: s0p, grammar: g))
+            evb.append(eventVector(try rollout(net, enc, from: best, you: you, dice: dice, depth: depth), you: you, s0: s0b, grammar: g))
         }
         return (evp, evb)
     }
@@ -352,8 +395,8 @@ enum ExplainPlay {
     }
 
     /// Paired shift best − played per event; two-sided z-test, Benjamini–Hochberg at `q`.
-    static func eventShifts(_ evp: [[Bool]], _ evb: [[Bool]], q: Double = 0.05, fevga: Bool = false) -> [Shift] {
-        let eventNames = eventNames(fevga: fevga)
+    static func eventShifts(_ evp: [[Bool]], _ evb: [[Bool]], q: Double = 0.05, grammar g: Grammar = .plakoto) -> [Shift] {
+        let eventNames = eventNames(g)
         let n = evp.count, m = eventNames.count
         guard n > 1 else { return [] }
         var rows: [Shift] = []

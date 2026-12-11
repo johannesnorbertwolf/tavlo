@@ -53,10 +53,13 @@ final class ProgramContext {
     init(_ pos: ExplainPosition) {
         self.pos = pos
         fevga = pos.fevga
+        std = pos.std
         pathYou = Array((0..<24).reversed())
         pathOpp = ExplainPosition.oppPathPoints(fevga: pos.fevga).map { $0 - 1 }
     }
 
+    /// Standard Plakoto: a larger die bears off from the side's highest point.
+    let std: Bool
     // ── Fevga: per-side path order (index k = k-th point from the side's start) ──
     let fevga: Bool
     let pathYou: [Int]
@@ -143,16 +146,19 @@ final class ProgramContext {
             playableCache[key] = out
             return out
         }
-        let (n, _, _, dir) = try side(s)
+        let (n, tr, _, dir) = try side(s)
         let open = try openFor(s).map { $0 > 0 }
         let home = try allHome(s)
+        // pips to bear off from p; standard Plakoto: the farthest occupied point (own pinned count)
+        let dist: (Int) -> Int = { p in dir < 0 ? p + 1 : 24 - p }
+        let far = std ? (0..<24).filter { n[$0] + tr[$0] > 0 }.map(dist).max() ?? 0 : 0
         var out: [[Bool]] = []
         for die in 1...6 {
             out.append((0..<24).map { p in
                 guard n[p] > 0 else { return false }
                 let q = p + dir * die
                 if q >= 0, q < 24 { return open[q] }
-                return home && (dir < 0 ? p == die - 1 : p == 24 - die)
+                return home && (dist(p) == die || (std && dist(p) == far && die > dist(p)))
             })
         }
         playableCache[key] = out
@@ -378,7 +384,7 @@ final class ProgramContext {
         case "on_start":
             let n = try side(s).n
             return .scalar((s == "you" || s == "me") ? n[23] : n[0])
-        case "start_trapped":
+        case "start_trapped", "mother_pinned" where std:
             let tr = try side(s).trapped
             return .scalar((s == "you" || s == "me") ? tr[23] : tr[0])
         case "max_prime":

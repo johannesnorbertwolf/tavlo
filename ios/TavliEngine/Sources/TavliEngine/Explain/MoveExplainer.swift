@@ -82,8 +82,9 @@ public struct ExplanationPacket: Codable, Equatable, Sendable {
     public var displayGapPP: Double { gapPP ?? staticPP }
 }
 
-/// Builds `ExplanationPacket`s on device for house Plakoto (gold_v11 + its vocabulary) and
-/// Fevga (fevga_gold_v4 + its own vocabulary; the vocabulary's `variant` picks the rules).
+/// Builds `ExplanationPacket`s on device for house Plakoto (gold_v11 + its vocabulary),
+/// standard Plakoto (plakoto_standard_gold_v7, #335) and Fevga (fevga_gold_v4); each has its
+/// own net and vocabulary, and the vocabulary's `variant` picks the rules.
 /// Mirrors `explain/narrate.py build_packets`; every channel is pinned to the Python
 /// research code by the parity tests. Synchronous and CPU-bound: run it off the main
 /// actor (the analysis service does).
@@ -112,12 +113,12 @@ public final class MoveExplainer: @unchecked Sendable {
         self.vocabulary = vocabulary
         self.settings = settings
         self.fevga = vocabulary.variant == GameVariants.fevga.id
-        self.config = GameConfig(variant: fevga ? GameVariants.fevga : GameVariants.plakoto)
+        self.config = GameConfig(variant: GameVariants.variant(forID: vocabulary.variant) ?? GameVariants.plakoto)
         self.encoder = config.variant.makeEncoder(config: config)
     }
 
     /// The variants the explainer has resources for.
-    public static let variantIDs = [GameVariants.plakoto.id, GameVariants.fevga.id]
+    public static let variantIDs = [GameVariants.plakoto.id, GameVariants.plakotoStandard.id, GameVariants.fevga.id]
 
     /// The bundled explainer for `variant` (house Plakoto by default), or `nil` if its
     /// resources are missing.
@@ -142,7 +143,7 @@ public final class MoveExplainer: @unchecked Sendable {
         MoveExplainer(net: net.throttled(by: checkpoint), vocabulary: vocabulary, settings: settings)
     }
 
-    /// Whether games under `config` can be explained (house Plakoto or Fevga, no handicap rules).
+    /// Whether games under `config` can be explained (house or standard Plakoto, or Fevga; no handicap rules).
     public static func supports(_ config: GameConfig) -> Bool {
         variantIDs.contains(config.variant.id) && config.handicapRules == nil
     }
@@ -163,7 +164,9 @@ public final class MoveExplainer: @unchecked Sendable {
         }
         let bA = after(played), bB = after(best)
         let variant = config.variant
-        if variant.hasWon(you, on: bA) || variant.hasWon(you, on: bB) { throw ExplainerError.notApplicable }
+        if variant.hasWon(you, on: bA) || variant.hasWon(you, on: bB) || variant.isOver(on: bA) || variant.isOver(on: bB) {
+            throw ExplainerError.notApplicable
+        }
 
         // mechanism: L2 attribution
         let xA = encoder.encode(bA, isWhitesTurn: !you.isWhite), xB = encoder.encode(bB, isWhitesTurn: !you.isWhite)
@@ -213,7 +216,7 @@ public final class MoveExplainer: @unchecked Sendable {
                                                             pairs: settings.rolloutPairs, depth: settings.rolloutDepth,
                                                             seed: seed)
             var seen = Set<String>()
-            for s in ExplainPlay.eventShifts(evp, evb, fevga: fevga).filter({ $0.significant && abs($0.shift) >= 0.05 })
+            for s in ExplainPlay.eventShifts(evp, evb, grammar: ExplainPlay.grammar(bA)).filter({ $0.significant && abs($0.shift) >= 0.05 })
                 .sorted(by: { abs($0.shift) > abs($1.shift) }) {
                 let base = String(s.event.split(separator: "@")[0])
                 guard !seen.contains(base) else { continue }

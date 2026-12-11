@@ -75,7 +75,7 @@ public enum Glossary {
 
     /// Every concept of every bundled variant, for the Help glossary page.
     public static func conceptTermsOfAllVariants(language: String) -> [GlossaryTerm] {
-        ["plakoto", "fevga"].compactMap { ExplainerVocabulary.bundled(variant: $0) }
+        ["plakoto", "plakoto_standard", "fevga"].compactMap { ExplainerVocabulary.bundled(variant: $0) }
             .flatMap { conceptTerms($0, language: language) }
     }
 

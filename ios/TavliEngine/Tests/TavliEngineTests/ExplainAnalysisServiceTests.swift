@@ -120,9 +120,14 @@ final class ExplainAnalysisServiceTests: XCTestCase {
                                       explainerProvider: { MoveExplainer.bundled(settings: .init(rolloutPairs: 4)) })
         service.maxDepth = 1
         var record = randomRecord(plies: 6, seed: 3)
-        record.variantID = GameVariants.plakotoStandard.id
-        record.plies = []   // only checking the switch, not playing standard Plakoto
+        record.variantID = GameVariants.portes.id
+        record.plies = []   // only checking the switch, not playing Portes
         let job = service.job(for: record)
         XCTAssertFalse(job.explainMistakes)
+        // standard Plakoto has its own explainer (#335)
+        var std = randomRecord(plies: 6, seed: 4)
+        std.variantID = GameVariants.plakotoStandard.id
+        std.plies = []
+        XCTAssertTrue(service.job(for: std).explainMistakes)
     }
 }

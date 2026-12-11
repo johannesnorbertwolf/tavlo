@@ -315,6 +315,10 @@ def check(narr: dict, pk: dict, glossary: List[str]) -> dict:
 NARR_GAME = ("Fevga (Greek long backgammon: both sides run the same way round; one checker holds a point "
              "and nothing is hit or pinned; blocking with primes and timing decide; bearing off all 15 wins, "
              "a double game if the opponent has borne off none)" if V.FEVGA else
+             "standard Plakoto (a Greek backgammon variant: no hitting; landing on a lone enemy checker pins it; "
+             "pinning the opponent's last checker on its start, the mother, wins 2 points once your own start is "
+             "empty, both mothers pinned is a draw; bearing off all 15 wins 1 point, 2 if the opponent has none off; "
+             "values are in points of equity)" if V.STD else
              "house-rules Plakoto (a Greek backgammon variant: no hitting; landing on a lone enemy checker pins it; "
              "a player wins at once by pinning the opponent's last checker on its start point, or by bearing off all 15)")
 NARR_SYSTEM = """You explain one decision in """ + NARR_GAME + """ to a strong player, from a packet of
@@ -373,8 +377,14 @@ def trivial_explanation(pk, a, coef) -> str:
              "your longest prime", "their longest prime", "their pips minus yours", "their borne-off minus yours"]
     # perspective: the encoding is from the opponent's side (on roll); our/their swap
     swap = [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14, 16, 17]
-    dA, dB = a["smartA"], a["smartB"]
     scale = np.array([360, 360] + [15] * 12 + [6, 6, 360, 15], np.float32)   # undo the encoder's normalisation
+    if V.STD:   # plakoto_std_v1 adds 8 mother/bear-off features (our = the side on roll)
+        names += ["your mother on your start", "their mother on their start", "your mother pinned",
+                  "their mother pinned", "your checkers on your start", "their checkers on their start",
+                  "you have borne off", "they have borne off"]
+        swap += [19, 18, 21, 20, 23, 22, 25, 24]
+        scale = np.concatenate([scale, np.array([1, 1, 1, 1, 15, 15, 1, 1], np.float32)])
+    dA, dB = a["smartA"], a["smartB"]
     contrib = coef * (dB - dA)
     order = np.argsort(-np.abs(contrib))[:3]
     parts = []
@@ -443,7 +453,8 @@ def narrate(backend: str, workers: int = 1, tag: str = ""):
 
 # --------------------------------------------------------------------------- A5 judge
 
-JUDGE_SYSTEM = """You are a careful """ + ("Fevga" if V.FEVGA else "Plakoto") + """ expert acting as a judge. You are given an explanation of a """ + ("Fevga" if V.FEVGA else "Plakoto") + """ move decision (the moves themselves are hidden as
+_JUDGE_GAME = "Fevga" if V.FEVGA else ("standard Plakoto" if V.STD else "Plakoto")
+JUDGE_SYSTEM = """You are a careful """ + _JUDGE_GAME + """ expert acting as a judge. You are given an explanation of a """ + _JUDGE_GAME + """ move decision (the moves themselves are hidden as
 [MOVE]) and five candidate decisions (position before the move, roll, the move played and the
 best move). Which candidate does the explanation describe? Answer JSON only: {"choice": "A".."E"}"""
 

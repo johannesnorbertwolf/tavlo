@@ -71,7 +71,7 @@ public enum ExplanationText {
         let name = String(parts[0])
         let ev = events[lang] ?? events["en"]!
         let rounds = max(1, plies / 2)
-        if name == "race_reached" { return ev["race_reached"].map { ($0, rounds) } }
+        if name == "race_reached" || name == "draw_reached" { return ev[name].map { ($0, rounds) } }
         let side = name.hasPrefix("you_") ? "you" : "opp"
         let base = String(name.dropFirst(side.count + 1))
         guard let what = ev["\(side).\(base)"] ?? events["en"]!["\(side).\(base)"] else { return nil }
@@ -196,6 +196,10 @@ public enum ExplanationText {
             "you.has_5plus_points": "you hold five or more points", "opp.has_5plus_points": "the opponent holds five or more points",
             "you.wins_double": "you win a double game", "opp.wins_double": "the opponent wins a double game",
             "you.holds_a_4prime_at_horizon": "you still hold four points in a row", "opp.holds_a_4prime_at_horizon": "the opponent still holds four points in a row",
+            "you.pins_the_mother": "you pin the opponent's mother (its last checker on its start point)", "opp.pins_the_mother": "the opponent pins your mother (your last checker on your start point)",
+            "you.wins_by_mother_pin": "you win 2 points with the pinned mother", "opp.wins_by_mother_pin": "the opponent wins 2 points with the pinned mother",
+            "you.wins_2_points": "you win 2 points", "opp.wins_2_points": "the opponent wins 2 points",
+            "draw_reached": "both mothers are pinned, so the game is a draw",
             "race_reached": "the game becomes a pure race",
         ],
         "de": [
@@ -223,6 +227,10 @@ public enum ExplanationText {
             "you.has_5plus_points": "du hältst fünf oder mehr Felder", "opp.has_5plus_points": "der Gegner hält fünf oder mehr Felder",
             "you.wins_double": "du gewinnst doppelt", "opp.wins_double": "der Gegner gewinnt doppelt",
             "you.holds_a_4prime_at_horizon": "du hältst noch vier Felder in Folge", "opp.holds_a_4prime_at_horizon": "der Gegner hält noch vier Felder in Folge",
+            "you.pins_the_mother": "du setzt die Mutter des Gegners fest (seinen letzten Stein auf dem Startfeld)", "opp.pins_the_mother": "der Gegner setzt deine Mutter fest (deinen letzten Stein auf dem Startfeld)",
+            "you.wins_by_mother_pin": "du gewinnst 2 Punkte mit der festgesetzten Mutter", "opp.wins_by_mother_pin": "der Gegner gewinnt 2 Punkte mit der festgesetzten Mutter",
+            "you.wins_2_points": "du gewinnst 2 Punkte", "opp.wins_2_points": "der Gegner gewinnt 2 Punkte",
+            "draw_reached": "beide Mütter sind festgesetzt, die Partie endet unentschieden",
             "race_reached": "die Partie wird zum reinen Wettlauf",
         ],
         "nl": [
@@ -250,6 +258,10 @@ public enum ExplanationText {
             "you.has_5plus_points": "je houdt vijf of meer punten", "opp.has_5plus_points": "de tegenstander houdt vijf of meer punten",
             "you.wins_double": "je wint dubbel", "opp.wins_double": "de tegenstander wint dubbel",
             "you.holds_a_4prime_at_horizon": "je houdt nog vier punten op een rij", "opp.holds_a_4prime_at_horizon": "de tegenstander houdt nog vier punten op een rij",
+            "you.pins_the_mother": "je zet de moeder van de tegenstander vast (zijn laatste steen op zijn startpunt)", "opp.pins_the_mother": "de tegenstander zet jouw moeder vast (je laatste steen op je startpunt)",
+            "you.wins_by_mother_pin": "je wint 2 punten met de vastgezette moeder", "opp.wins_by_mother_pin": "de tegenstander wint 2 punten met de vastgezette moeder",
+            "you.wins_2_points": "je wint 2 punten", "opp.wins_2_points": "de tegenstander wint 2 punten",
+            "draw_reached": "beide moeders staan vast, dus de partij eindigt gelijk",
             "race_reached": "de partij wordt een pure race",
         ],
         "el": [
@@ -277,6 +289,10 @@ public enum ExplanationText {
             "you.has_5plus_points": "κρατάς πέντε ή περισσότερες πόρτες", "opp.has_5plus_points": "ο αντίπαλος κρατά πέντε ή περισσότερες πόρτες",
             "you.wins_double": "κερδίζεις διπλά", "opp.wins_double": "ο αντίπαλος κερδίζει διπλά",
             "you.holds_a_4prime_at_horizon": "κρατάς ακόμη τέσσερις πόρτες στη σειρά", "opp.holds_a_4prime_at_horizon": "ο αντίπαλος κρατά ακόμη τέσσερις πόρτες στη σειρά",
+            "you.pins_the_mother": "πλακώνεις τη μάνα του αντιπάλου (το τελευταίο πούλι στην αρχική του θέση)", "opp.pins_the_mother": "ο αντίπαλος πλακώνει τη μάνα σου (το τελευταίο σου πούλι στην αρχική σου θέση)",
+            "you.wins_by_mother_pin": "κερδίζεις 2 πόντους με πλακωμένη μάνα", "opp.wins_by_mother_pin": "ο αντίπαλος κερδίζει 2 πόντους με πλακωμένη μάνα",
+            "you.wins_2_points": "κερδίζεις 2 πόντους", "opp.wins_2_points": "ο αντίπαλος κερδίζει 2 πόντους",
+            "draw_reached": "και οι δύο μάνες πλακώνονται, οπότε η παρτίδα λήγει ισόπαλη",
             "race_reached": "η παρτίδα γίνεται καθαρό τρέξιμο",
         ],
         "fa": [
@@ -304,6 +320,10 @@ public enum ExplanationText {
             "you.has_5plus_points": "پنج خانه یا بیشتر در دست داری", "opp.has_5plus_points": "حریف پنج خانه یا بیشتر در دست دارد",
             "you.wins_double": "دوبل می‌بری", "opp.wins_double": "حریف دوبل می‌برد",
             "you.holds_a_4prime_at_horizon": "هنوز چهار خانهٔ پشت‌سرهم در دست داری", "opp.holds_a_4prime_at_horizon": "حریف هنوز چهار خانهٔ پشت‌سرهم در دست دارد",
+            "you.pins_the_mother": "مهرهٔ مادر حریف را حبس می‌کنی (آخرین مهره‌اش در خانهٔ شروع)", "opp.pins_the_mother": "حریف مهرهٔ مادر تو را حبس می‌کند (آخرین مهره‌ات در خانهٔ شروع)",
+            "you.wins_by_mother_pin": "با حبس مهرهٔ مادر ۲ امتیاز می‌بری", "opp.wins_by_mother_pin": "حریف با حبس مهرهٔ مادر ۲ امتیاز می‌برد",
+            "you.wins_2_points": "۲ امتیاز می‌بری", "opp.wins_2_points": "حریف ۲ امتیاز می‌برد",
+            "draw_reached": "هر دو مهرهٔ مادر حبس می‌شوند و بازی مساوی می‌شود",
             "race_reached": "بازی به مسابقهٔ سرعت تبدیل می‌شود",
         ],
     ]

@@ -136,12 +136,24 @@ Example: rolls on which the opponent cannot move at all:
 """.strip()
 
 ZONES = {"your_home": (1, 6), "your_outer": (7, 12), "opp_outer": (13, 18), "opp_home": (19, 24), "all": (1, 24)}
+GRAMMAR_STD = (GRAMMAR
+    .replace("""Values are SCALAR""", """Game: STANDARD PLAKOTO. Pins as usual; the last checker on a side's start point is its
+"mother": pinning it wins 2 points once the pinner has no checkers left on its own start
+(both mothers pinned = draw). A bear-off win is 2 points if the loser has borne off none.
+Values are SCALAR""")
+    .replace("""move (to an open point, or bear off with the exact number once all of
+                  side's checkers are home)""", """move (to an open point, or bear off once all of side's checkers are home: the
+                  exact number, or a larger one from side's highest point)""")
+    .replace("""start_trapped{side} (1 if side's start checker is pinned: that side has lost)""",
+             """mother_pinned{side} (1 if side's last start checker, its mother, is pinned; same as
+                  start_trapped{side}. The pinner wins 2 points once its own start is empty)"""))
+
 ZONES_FEVGA = {"your_home": (1, 6), "opp_start_table": (7, 12), "opp_home": (13, 18),
                "your_start_table": (19, 24), "all": (1, 24)}
 
 
 def grammar() -> str:
-    return GRAMMAR_FEVGA if V.FEVGA else GRAMMAR
+    return GRAMMAR_FEVGA if V.FEVGA else (GRAMMAR_STD if V.STD else GRAMMAR)
 
 
 def zones() -> dict:
@@ -168,6 +180,7 @@ class Ctx:
         self.op_off = r[:, 97].astype(np.float32)
         self._cache: Dict[str, np.ndarray] = {}
         self.fevga = V.FEVGA
+        self.std = V.STD     # standard Plakoto: larger-die bear-off from the highest point
         # point index (0-based) at each path position, from the side's start
         self.path = {"you": np.array([p - 1 for p in V.you_path_points()]),
                      "opp": np.array([p - 1 for p in V.opp_path_points()])}
@@ -235,19 +248,30 @@ class Ctx:
             self._cache[key] = out
             return out
         out = np.zeros((self.N, 24), np.float32)
-        idx = np.arange(24)
         for die in range(1, 7):
             tgt = np.zeros_like(op)
             if d > 0:
                 tgt[:, :-die] = op[:, die:]
-                off = (idx == 24 - die)[None, :]      # opp: point p bears off with 25 - p
             else:
                 tgt[:, die:] = op[:, :-die]
-                off = (idx == die - 1)[None, :]       # you: point p bears off with p
-            out += (tgt | (off & home)).astype(np.float32)
+            out += (tgt | (self.bear_off(s, die) & home)).astype(np.float32)
         out *= (n > 0)
         self._cache[key] = out
         return out
+
+    def bear_off(self, s, die):
+        """[N, 24] bool: a checker of side s on p bears off with `die` (all home assumed):
+        the exact number; standard Plakoto also a larger die from side's highest point
+        (the farthest from bearing off; its own pinned checkers count)."""
+        idx = np.arange(24)
+        n, tr, _p, d = self.side(s)
+        dist = (24 - idx) if d > 0 else (idx + 1)          # pips to bear off from p
+        off = np.broadcast_to((dist == die)[None, :], (self.N, 24))
+        if self.std:
+            occ = (n + tr) > 0
+            far = np.where(occ, dist[None, :], 0).max(1)    # the highest point's distance
+            off = off | ((dist[None, :] == far[:, None]) & (far[:, None] > 0) & (die > dist[None, :]))
+        return off
 
     def reach(self, attacker: str):
         """[36, N, 24] bool: can attacker land on point p with roll r (ordered)."""
@@ -519,7 +543,7 @@ def evaluate(prog, ctx: Ctx):
     if op == "on_start":
         n = ctx.side(side)[0]
         return n[:, 23].copy() if side in ("you", "me") else n[:, 0].copy()
-    if op == "start_trapped":
+    if op == "start_trapped" or (op == "mother_pinned" and ctx.std):
         tr = ctx.side(side)[1]
         return tr[:, 23].copy() if side in ("you", "me") else tr[:, 0].copy()
     if op == "max_prime":
@@ -540,17 +564,14 @@ def evaluate(prog, ctx: Ctx):
         n, _tr, _p, d = ctx.side(side)
         op_ = ctx.open_for(side) > 0
         home = ctx.all_home(side)[:, None]
-        idx = np.arange(24)
         can = []
         for die in range(1, 7):
             tgt = np.zeros_like(op_)
             if d > 0:
                 tgt[:, :-die] = op_[:, die:]
-                off = (idx == 24 - die)[None, :]
             else:
                 tgt[:, die:] = op_[:, :-die]
-                off = (idx == die - 1)[None, :]
-            can.append(((tgt | (off & home)) & (n > 0)).any(1))
+            can.append(((tgt | (ctx.bear_off(side, die) & home)) & (n > 0)).any(1))
         can = np.stack(can, 0)               # [6, N]
         blocked = np.zeros(ctx.N, np.float32)
         for a, b in _ROLLS:
@@ -744,9 +765,27 @@ def _bank_dict():
     return dict(bank_programs())
 
 
+def feature_bank_std() -> List[Tuple[str, dict]]:
+    """Standard Plakoto: the house bank plus the mother rules and the 2-point bear-off."""
+    bank = feature_bank()
+    for s in ("you", "opp"):
+        o = _other(s)
+        start = {"from": 24, "to": 24} if s == "you" else {"from": 1, "to": 1}
+        bank += [
+            (f"{s}.mother_pinned", _P("mother_pinned", side=s)),
+            # s pins the other mother but still has checkers on its own start to clear
+            (f"{s}.pins_mother_start_left", _P("mul", args=[_P("mother_pinned", side=o), _P("on_start", side=s)])),
+            # s's last start checker (the mother) alone, and the rolls that pin it
+            (f"{s}.mother_shots", _P("sum", args=[_P("mul", args=[_P("blot", side=s), _P("shots", side=s),
+                                                                  _P("zone", **start)])])),
+            (f"{s}.has_borne_off", _P("gt", args=[_P("borne_off", side=s), 0])),
+        ]
+    return bank
+
+
 @lru_cache(maxsize=1)
 def bank_programs():
-    return feature_bank_fevga() if V.FEVGA else feature_bank()
+    return feature_bank_fevga() if V.FEVGA else (feature_bank_std() if V.STD else feature_bank())
 
 
 def bank_matrix(ctx: Ctx) -> Tuple[List[str], np.ndarray]:
