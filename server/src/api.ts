@@ -65,6 +65,7 @@ export const ERROR_CODES = [
   "stale_revision", // 409 baseRevision is not the match's current revision: reload
   "not_your_turn", // 409 in-turn operation by the waiting player
   "match_ended", // 409 write to an ended match
+  "takeback_unavailable", // 409 #317: nothing to take back (opponent rolled, no capable opponent, already asked/declined)
   "invite_unavailable", // 410 invite expired, cancelled, declined or already used
   "name_taken", // 409 #303: someone else has that name (ignoring case and accents)
   "name_required", // 403 #303: choose your name (PATCH /v1/account) before playing online
@@ -296,6 +297,24 @@ export const OutOfTurnRequest = object({
 });
 export type OutOfTurnRequest = Infer<typeof OutOfTurnRequest>;
 
+/**
+ * #317 take back, as the caller sees it. `state`: `available` (the caller may ask), `asked`
+ * (the caller asked, waiting), `incoming` (the opponent asks the caller: answer it),
+ * `declined` (the opponent said no). `done` counts the accepted take-backs of the match:
+ * a device whose count rises must rebuild its board from the (shorter) payload.
+ * Absent `state` fields never mean anything to an older app: it does not read the key.
+ */
+export const TakebackState = literal("none", "available", "asked", "incoming", "declined");
+export const Takeback = object({
+  state: TakebackState,
+  done: int({ min: 0 }),
+});
+export type Takeback = Infer<typeof Takeback>;
+
+/** Feature tokens a client lists in `X-Tavtav-Features` (comma separated). */
+export const FEATURES_HEADER = "x-tavtav-features";
+export const FEATURE_TAKEBACK = "takeback";
+
 /** OnlineMatchSnapshot plus the server-held state. */
 export const MatchSnapshot = object({
   matchID: ID,
@@ -329,6 +348,8 @@ export const MatchSnapshot = object({
    * games alternate from `startingPlayer` (older matches, older builds).
    */
   starterRule: optional(literal("loser")),
+  /** #317: the take-back state; absent from servers/matches without it. */
+  takeback: optional(Takeback),
 });
 export type MatchSnapshot = Infer<typeof MatchSnapshot>;
 
@@ -425,6 +446,10 @@ export type QuitRequest = Infer<typeof QuitRequest>;
 /** requests body (sendRequest): opaque, relayed to the other participant. */
 export const SendRequestRequest = object({ data: BASE64 });
 export type SendRequestRequest = Infer<typeof SendRequestRequest>;
+
+/** takeback body (#317): ask for the caller's last move back, or answer the opponent's ask. */
+export const TakebackRequest = object({ action: literal("ask", "accept", "decline") });
+export type TakebackRequest = Infer<typeof TakebackRequest>;
 
 /** dice body: change the shared slider (OnlineDiceRequest semantics). */
 export const DiceChangeRequest = object({

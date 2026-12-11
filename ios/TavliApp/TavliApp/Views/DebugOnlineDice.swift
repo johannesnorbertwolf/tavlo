@@ -11,7 +11,7 @@ import TavliEngine
 /// card over the game. Nothing is saved or sent. Compiled out of release builds.
 enum DebugOnlineDice {
     static var isRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("-debugOnlineDice") || showsRemoteHand
+        ProcessInfo.processInfo.arguments.contains("-debugOnlineDice") || showsRemoteHand || takebackStage != nil
     }
     /// `-debugRemoteHand` (#280): the board plays a scripted opponent's turn in progress on
     /// a loop — their roll, a checker picked by a tap, dragged, dropped, landing — so the
@@ -19,6 +19,17 @@ enum DebugOnlineDice {
     static var showsRemoteHand: Bool { ProcessInfo.processInfo.arguments.contains("-debugRemoteHand") }
     /// `-debugRemoteHandStage pick|drag|drop`: play the scripted turn once and stop there.
     static var remoteHandStage: String? { UserDefaults.standard.string(forKey: "debugRemoteHandStage") }
+    /// `-debugTakeback available|asked|declined|incoming` (#317): you play one turn, then the
+    /// take-back chrome shows in that state (incoming = the Accept / Decline alert).
+    static var takebackStage: OnlineTakeback.State? {
+        switch UserDefaults.standard.string(forKey: "debugTakeback") {
+        case "available": return .available
+        case "asked": return .asked
+        case "declined": return .declined
+        case "incoming": return .incoming
+        default: return nil
+        }
+    }
     static var opensCard: Bool { ProcessInfo.processInfo.arguments.contains("-debugOnlineDiceCard") }
 
     /// `-debugOnlineDiceVariant portes` (any registry id); house Plakoto otherwise (its
@@ -53,13 +64,17 @@ private final class DebugOnlineService: OnlineMatchService {
     let localPlayerID = "debug-you"
     private var data: Data?
     private var current: String? = "debug-you"
+    var takebackState = OnlineTakeback.State.none
 
     var snapshot: OnlineMatchSnapshot {
         OnlineMatchSnapshot(matchID: "debug-match", data: data,
                             participants: [OnlineParticipant(playerID: localPlayerID, displayName: "You"),
                                            OnlineParticipant(playerID: "debug-alex", displayName: "Alex")],
-                            currentPlayerID: current, isEnded: false)
+                            currentPlayerID: current, isEnded: false,
+                            takeback: takebackState == .none ? nil : OnlineTakeback(state: takebackState))
     }
+
+    func cachedTakeback(matchID: String) -> OnlineTakeback? { snapshot.takeback }
 
     func endTurn(matchID: String, data: Data, completion: @escaping OnlineCompletion) {
         self.data = data
@@ -96,6 +111,19 @@ private final class DebugOnlineMatch: ObservableObject {
         controller.open(service.snapshot, newMatchTargetWins: 2,
                         newMatchVariantID: DebugOnlineDice.variantID)
         controller.setDiceHandicap(levelTowardsMe: DebugOnlineDice.level)
+        if let stage = DebugOnlineDice.takebackStage, let session = controller.session {
+            // One local turn (first legal move of a 3-1), then the chosen take-back state.
+            let dice = Dice(numberOfSides: 6)
+            dice.set(3, 1)
+            let legal = session.game.variant.legalMoves(on: session.game.board, color: session.currentPlayer, dice: dice)
+            let pairs = legal.first.map { $0.halfMoves.map { [$0.from.position, $0.to.position] } } ?? []
+            _ = session.applyRemoteMove(PlyRecord(die1: 3, die2: 1, halfMoves: pairs))
+            service.takebackState = stage
+            Task { @MainActor [controller, service] in
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                controller.receive(service.snapshot)
+            }
+        }
         if DebugOnlineDice.showsRemoteHand, let session = controller.session {
             Self.playRemoteHand(on: session)
         }
@@ -184,7 +212,10 @@ private struct DebugOnlineGame: View {
                                          opponentName: "Alex", banner: nil,
                                          onBack: onClose, onLeave: onClose,
                                          controller: controller,
-                                         rating: DebugOnlineDice.ratings),
+                                         rating: DebugOnlineDice.ratings,
+                                         takeback: controller.takeback,
+                                         onAskTakeback: { controller.askTakeback() },
+                                         onAnswerTakeback: { controller.answerTakeback(accept: $0) }),
                  match: controller.matchState.isMatch
                     ? GameView.Match(state: controller.matchState, localColor: controller.localColor,
                                      opponentName: "Alex", lastGameResult: nil,

@@ -74,7 +74,10 @@ struct OnlineGameView: View {
                 onResignGame: { controller.resignGame() },
                 controller: controller,   // the shared weighted dice (#272)
                 rating: OnlineRatingInfo(snapshot: serverSnapshot, localColor: controller.localColor),
-                finishedGames: controller.finishedGameRecords   // the review + drill (#315)
+                finishedGames: controller.finishedGameRecords,   // the review + drill (#315)
+                takeback: controller.takeback,                    // #317
+                onAskTakeback: { controller.askTakeback() },
+                onAnswerTakeback: { controller.answerTakeback(accept: $0) }
             ),
             match: matchContext
         )

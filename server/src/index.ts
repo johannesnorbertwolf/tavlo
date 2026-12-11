@@ -48,6 +48,7 @@ import {
   rollDice,
   saveTurn,
   sendRequest,
+  takebackMatch,
 } from "./matches";
 import { registerPushToken, unregisterPushToken } from "./push";
 import { checkUsage } from "./usage";
@@ -105,6 +106,7 @@ const HANDLERS: Partial<Record<string, Route["handler"]>> = {
   "POST /v1/matches/:matchID/end-match": endMatch,
   "POST /v1/matches/:matchID/quit": quitMatch,
   "POST /v1/matches/:matchID/requests": sendRequest,
+  "POST /v1/matches/:matchID/takeback": takebackMatch,
   "POST /v1/matches/:matchID/dice": changeDice,
   "POST /v1/matches/:matchID/roll": rollDice,
   "GET /v1/matches/:matchID/socket": matchSocket,

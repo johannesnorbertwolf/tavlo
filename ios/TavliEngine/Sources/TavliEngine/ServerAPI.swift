@@ -21,6 +21,13 @@ public enum ServerAPI {
     public static let rollCount = 21
     /// Request header naming the client build, e.g. `ios/1.0.1 (330)`.
     public static let clientHeader = "X-Tavtav-Client"
+    /// Request header listing what this build can do (comma separated, `featureTakeback`):
+    /// the server offers a feature to a player only when the opponent's build lists it.
+    public static let featuresHeader = "X-Tavtav-Features"
+    /// #317: this build answers take-back requests.
+    public static let featureTakeback = "takeback"
+    /// The value this build sends in `featuresHeader`.
+    public static let clientFeatures = featureTakeback
     /// WebSocket keepalive (answered without waking the match room).
     public static let wsPing = #"{"type":"ping"}"#
     public static let wsPong = #"{"type":"pong"}"#
@@ -75,6 +82,8 @@ public enum ServerAPI {
         case staleRevision = "stale_revision"
         case notYourTurn = "not_your_turn"
         case matchEnded = "match_ended"
+        /// #317: nothing (any more) to take back.
+        case takebackUnavailable = "takeback_unavailable"
         case inviteUnavailable = "invite_unavailable"
         /// #303: someone else has that name (ignoring case and accents).
         case nameTaken = "name_taken"
@@ -350,6 +359,44 @@ public enum ServerAPI {
         public var sentAt: Int64
     }
 
+    /// #317: the take-back state as the caller sees it (`available` = may ask, `asked` =
+    /// waiting for the answer, `incoming` = the opponent asks, `declined`, else `none`).
+    /// `done` counts the accepted take-backs: a rise means the payload got shorter.
+    public struct Takeback: Codable, Equatable, Sendable {
+        public enum State: String, Codable, Sendable {
+            case none, available, asked, incoming, declined
+
+            public init(from decoder: Decoder) throws {
+                self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .none
+            }
+
+            public var online: OnlineTakeback.State {
+                switch self {
+                case .none: return .none
+                case .available: return .available
+                case .asked: return .asked
+                case .incoming: return .incoming
+                case .declined: return .declined
+                }
+            }
+        }
+
+        public var state: State
+        public var done: Int
+
+        public init(state: State, done: Int = 0) {
+            self.state = state
+            self.done = done
+        }
+    }
+
+    /// takeback body (#317).
+    public struct TakebackRequest: Codable, Equatable, Sendable {
+        public enum Action: String, Codable, Sendable { case ask, accept, decline }
+        public var action: Action
+        public init(action: Action) { self.action = action }
+    }
+
     /// `OnlineMatchSnapshot` plus the server-held state.
     public struct MatchSnapshot: Codable, Equatable, Sendable {
         public var matchID: String
@@ -375,6 +422,8 @@ public enum ServerAPI {
         /// Who starts games 2+: "loser" (set at creation while the server's minimum app
         /// version is on, so every device knows the rule) or absent = alternate.
         public var starterRule: String?
+        /// #317: absent from servers / matches without take-back.
+        public var takeback: Takeback?
 
         /// The seat of `playerID` (nil when not a participant).
         public func participant(_ playerID: String?) -> Participant? {
@@ -395,7 +444,8 @@ public enum ServerAPI {
                                 currentPlayerID: currentPlayerID, isEnded: isEnded,
                                 startingPlayer: Color(rawValue: startingPlayer),
                                 serverDice: diceHandicap.online,
-                                loserStarts: starterRule == "loser")
+                                loserStarts: starterRule == "loser",
+                                takeback: takeback.map { OnlineTakeback(state: $0.state.online, done: $0.done) })
         }
     }
 
@@ -853,6 +903,7 @@ public enum ServerAPI {
     /// Why a `.match` message was sent (unknown → reload).
     public enum MatchEvent: String, Sendable, CaseIterable {
         case created, joined, accepted, declined, turnEnded, turnSaved, matchEnded, quit, diceChanged
+        case takebackAsked, takebackDeclined, takebackDone
     }
 
     /// Server → client messages on `/v1/matches/{id}/socket`, tagged by `type`.

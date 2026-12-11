@@ -402,6 +402,7 @@ public final class ServerMatchService: OnlineServerDiceService {
             request.timeoutInterval = 20
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.setValue(self.client.clientHeader, forHTTPHeaderField: ServerAPI.clientHeader)
+            request.setValue(ServerAPI.clientFeatures, forHTTPHeaderField: ServerAPI.featuresHeader)
             self.socket = sockets.open(request, onText: { [weak self] text in
                 self?.handle(text, generation: generation)
             }, onClose: { [weak self] code in
@@ -562,6 +563,25 @@ public final class ServerMatchService: OnlineServerDiceService {
                 completion(self.wrap(error))
             }
         }
+    }
+
+    public func takeback(matchID: String, action: OnlineTakebackAction, completion: @escaping OnlineSnapshotCompletion) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let wire: ServerAPI.TakebackRequest.Action = action == .ask ? .ask : (action == .accept ? .accept : .decline)
+                let snap: ServerAPI.MatchSnapshot = try await self.call(
+                    "POST", self.path(matchID, "takeback"), body: ServerAPI.TakebackRequest(action: wire))
+                self.store(snap)
+                completion(snap.onlineSnapshot, nil)
+            } catch {
+                completion(nil, self.wrap(error))
+            }
+        }
+    }
+
+    public func cachedTakeback(matchID: String) -> OnlineTakeback? {
+        cache[matchID]?.takeback.map { OnlineTakeback(state: $0.state.online, done: $0.done) }
     }
 
     // MARK: OnlineServerDiceService

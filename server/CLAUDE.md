@@ -9,7 +9,7 @@ Tickets: #284 foundation (scaffold, contract, ops) · #285 accounts · #286 matc
 dice + WebSocket · #287 invites/auto-match/lobby/push · #301 people, presence, challenges,
 search, blocks · #303 one self-chosen name (no handles) · #288 remove Game Center · #280 the
 mover's hand relayed live over the match socket (`ClientMessage` → `hand`, never stored) · #281 Elo
-· #282 Elo ↔ shared dice slider (weighted-dice matches rated).
+· #282 Elo ↔ shared dice slider (weighted-dice matches rated) · #317 take back the last move (server rewinds, `payload.ts rewindLastPly`; offered only when the opponent's app sends `X-Tavtav-Features: takeback`).
 
 ## Files
 

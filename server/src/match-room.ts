@@ -13,6 +13,10 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   ClientMessage,
+  FEATURE_TAKEBACK,
+  FEATURES_HEADER,
+  type Takeback,
+  type TakebackRequest,
   type Color,
   type DiceHandicap,
   type ErrorCode,
@@ -31,7 +35,7 @@ import { applyMatchRating, diceAdjustedExpectation, type RatedSide, ratingOf, ty
 import { SLIDER_LOG_ODDS } from "./elo-handicap";
 import { starterRuleFor } from "./client-version";
 import { Logger } from "./log";
-import { checkPayloadSize, PayloadError, type PlyDice, readPlyDice } from "./payload";
+import { checkPayloadSize, PayloadError, type PlyDice, readPlyDice, rewindLastPly } from "./payload";
 import { SERVICE_NAME } from "./version";
 
 /**
@@ -105,6 +109,15 @@ export const ROOM_MIGRATIONS: readonly string[][] = [
   ],
   // 4: who starts games 2+ ('loser' or NULL = alternate), fixed at creation.
   ["ALTER TABLE match ADD COLUMN starter_rule TEXT"],
+  // 5 (#317): take back. `takeback_state` null | 'asked' | 'declined' (by `takeback_by`, a
+  // seat) for the last ply; `takeback_count` = accepted take-backs. `seats.features` = the
+  // comma-separated `X-Tavtav-Features` the seat's app last sent.
+  [
+    "ALTER TABLE match ADD COLUMN takeback_state TEXT",
+    "ALTER TABLE match ADD COLUMN takeback_by INTEGER",
+    "ALTER TABLE match ADD COLUMN takeback_count INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE seats ADD COLUMN features TEXT",
+  ],
 ];
 
 export interface RoomInfo {
@@ -179,6 +192,9 @@ interface MatchRow extends Record<string, SqlStorageValue> {
   rating_state: string | null;
   rating_note: string | null;
   starter_rule: string | null;
+  takeback_state: string | null;
+  takeback_by: number | null;
+  takeback_count: number;
 }
 
 interface SeatRow extends Record<string, SqlStorageValue> {
@@ -193,6 +209,7 @@ interface SeatRow extends Record<string, SqlStorageValue> {
   rated_matches: number | null;
   rating_before: number | null;
   rating_after: number | null;
+  features: string | null;
 }
 
 interface RollRow extends Record<string, SqlStorageValue> {
@@ -222,7 +239,10 @@ export type MatchEventName =
   | "turnSaved"
   | "matchEnded"
   | "quit"
-  | "diceChanged";
+  | "diceChanged"
+  | "takebackAsked"
+  | "takebackDeclined"
+  | "takebackDone";
 
 const OPPOSITE: Record<string, string> = { won: "lost", lost: "won", tied: "tied" };
 
@@ -386,7 +406,109 @@ export class MatchRoom extends DurableObject<Env> {
       updatedAt: m.updated_at,
       ...(m.is_ended && m.rating_state !== null ? { rated: m.rating_state === "rated" } : {}),
       ...(m.starter_rule === "loser" ? { starterRule: "loser" as const } : {}),
+      takeback: this.takebackView(m, seats, viewerSeat),
     };
+  }
+
+  // ── Take back (#317, REFERENCE.md "Take back") ───────────────────────────────
+
+  /**
+   * Whether the seat `asker` may have its last ply taken back now: it ended its turn with
+   * the last write, the match runs, the opponent's app can answer (feature flag) and has not
+   * rolled yet, the ply's roll is the asker's, and the ply is not a game's last. Returns
+   * the rewound payload (null = no).
+   */
+  private takebackPlan(m: MatchRow, seats: SeatRow[], asker: number): { data: string; gameIndex: number; plyIndex: number } | null {
+    if (m.is_ended || m.data === null) return null;
+    if (m.last_write_op !== "endTurn" || m.last_write_seat !== asker || m.current_seat !== 1 - asker) return null;
+    const mine = seats.find((s) => s.seat === asker);
+    const other = seats.find((s) => s.seat === 1 - asker);
+    if (!mine || !other || mine.deleted || other.deleted || !other.player_id || other.status !== "active") return null;
+    if (!(other.features ?? "").split(",").includes(FEATURE_TAKEBACK)) return null;
+    const rewound = rewindLastPly(m.data);
+    if (!rewound) return null;
+    const rolls = this.sql
+      .exec<RollRow>(
+        "SELECT * FROM rolls WHERE game_index = ? AND ply_index IN (?, ?)",
+        rewound.gameIndex,
+        rewound.plyIndex,
+        rewound.plyIndex + 1,
+      )
+      .toArray();
+    const own = rolls.find((r) => r.ply_index === rewound.plyIndex);
+    if (!own || own.player !== mine.color) return null;
+    if (rolls.some((r) => r.ply_index === rewound.plyIndex + 1)) return null; // the opponent rolled
+    return rewound;
+  }
+
+  private takebackView(m: MatchRow, seats: SeatRow[], viewerSeat: number | undefined): Takeback {
+    const done = m.takeback_count;
+    if (viewerSeat === undefined) return { state: "none", done };
+    const asked = m.takeback_state !== null && m.takeback_by !== null;
+    const asker = asked ? (m.takeback_by as number) : viewerSeat;
+    if (!this.takebackPlan(m, seats, asker)) return { state: "none", done };
+    if (viewerSeat === asker) {
+      return { state: m.takeback_state === "asked" ? "asked" : m.takeback_state === "declined" ? "declined" : "available", done };
+    }
+    return { state: m.takeback_state === "asked" ? "incoming" : "none", done };
+  }
+
+  /** Remember what the seat's app can do (only a change writes). */
+  private noteFeatures(seat: SeatRow, features: string | undefined): void {
+    if (features === undefined) return;
+    const clean = features.slice(0, 200);
+    if ((seat.features ?? "") === clean) return;
+    this.sql.exec("UPDATE seats SET features = ? WHERE seat = ?", clean, seat.seat);
+  }
+
+  /**
+   * ask / accept / decline. One request per ply: asked once (a repeat answers the same),
+   * a declined ask is final for that ply. Accept removes the last ply and hands the turn
+   * back in one transaction; the roll row stays, so the requester's re-roll of that ply
+   * is the same dice. Anything no longer true (the opponent rolled meanwhile) is 409
+   * `takeback_unavailable`.
+   */
+  async takeback(accountID: string, action: TakebackRequest["action"], features?: string): Promise<RoomResult<MatchSnapshot>> {
+    const fx: { event?: MatchEventName } = {};
+    const result = await this.run("takeback", () => {
+      const m = this.requireMatch();
+      const me = this.seatOf(accountID);
+      this.noteFeatures(me, features);
+      const seats = this.seats();
+      const gone = () => new RoomError("takeback_unavailable", "That move can no longer be taken back.");
+      if (action === "ask") {
+        if (m.takeback_state === "asked" && m.takeback_by === me.seat && this.takebackPlan(m, seats, me.seat)) {
+          return this.snapshot(accountID);
+        }
+        if (m.takeback_state !== null || !this.takebackPlan(m, seats, me.seat)) throw gone();
+        this.sql.exec("UPDATE match SET takeback_state = 'asked', takeback_by = ?, updated_at = ? WHERE id = 1", me.seat, this.now());
+        fx.event = "takebackAsked";
+        return this.snapshot(accountID);
+      }
+      // accept / decline: the other seat's ask, still standing.
+      if (m.takeback_state !== "asked" || m.takeback_by === null || m.takeback_by === me.seat) throw gone();
+      const asker = m.takeback_by;
+      const plan = this.takebackPlan(m, seats, asker);
+      if (!plan) throw gone();
+      if (action === "decline") {
+        this.sql.exec("UPDATE match SET takeback_state = 'declined', updated_at = ? WHERE id = 1", this.now());
+        fx.event = "takebackDeclined";
+        return this.snapshot(accountID);
+      }
+      this.sql.exec(
+        "UPDATE match SET data = ?, revision = revision + 1, current_seat = ?, last_write_seat = ?, " +
+          "last_write_op = 'takeback', takeback_state = NULL, takeback_by = NULL, " +
+          "takeback_count = takeback_count + 1, updated_at = ? WHERE id = 1",
+        plan.data,
+        asker,
+        asker,
+        this.now(),
+      );
+      fx.event = "takebackDone";
+      return this.snapshot(accountID);
+    });
+    if (fx.event) await this.changed(fx.event);
+    return result;
   }
 
   private async run<T>(op: string, fn: () => T): Promise<RoomResult<T>> {
@@ -458,10 +580,10 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   /** load. */
-  async load(accountID: string): Promise<RoomResult<MatchSnapshot>> {
+  async load(accountID: string, features?: string): Promise<RoomResult<MatchSnapshot>> {
     return this.run("load", () => {
       this.requireMatch();
-      this.seatOf(accountID);
+      this.noteFeatures(this.seatOf(accountID), features);
       return this.snapshot(accountID);
     });
   }
@@ -589,16 +711,18 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   /** end-turn / save-turn / end-match (REFERENCE.md "Match operations"). */
-  async write(accountID: string, op: WriteOp, input: WriteInput): Promise<RoomResult<MatchSnapshot>> {
+  async write(accountID: string, op: WriteOp, input: WriteInput, features?: string): Promise<RoomResult<MatchSnapshot>> {
     const fx: { event?: MatchEventName } = {};
     const result = await this.run(op, () => {
       const m = this.requireMatch();
       const seat = this.seatOf(accountID);
+      this.noteFeatures(seat, features);
       if (this.isRepeat(m, seat, op, input)) return this.snapshot(accountID);
       this.checkInTurnWrite(m, seat, input);
       const other = 1 - seat.seat;
       this.ctx.storage.transactionSync(() => {
         this.storeData(m, seat, op, input.data);
+        this.sql.exec("UPDATE match SET takeback_state = NULL, takeback_by = NULL WHERE id = 1");
         if (op === "endTurn") {
           this.sql.exec("UPDATE match SET current_seat = ? WHERE id = 1", other);
           // Requests addressed to the caller are dropped once its turn ends.
@@ -725,11 +849,12 @@ export class MatchRoom extends DurableObject<Env> {
    * starts the game, both see it): it is still drawn for — and recorded as — the turn
    * holder's roll, so the bend and the ratings' "who moved" are the holder's.
    */
-  async roll(accountID: string, input: RollRequest): Promise<RoomResult<RollRecord>> {
+  async roll(accountID: string, input: RollRequest, features?: string): Promise<RoomResult<RollRecord>> {
     const fx: { fresh?: RollRecord } = {};
     const result = await this.run("roll", () => {
       const m = this.requireMatch();
       const seat = this.seatOf(accountID);
+      this.noteFeatures(seat, features);
       const existing = this.sql
         .exec<RollRow>("SELECT * FROM rolls WHERE game_index = ? AND ply_index = ?", input.gameIndex, input.plyIndex)
         .toArray()[0];
@@ -1116,6 +1241,7 @@ export class MatchRoom extends DurableObject<Env> {
       this.closeWith(server, 4403, "forbidden", "Not a participant.");
       return new Response(null, { status: 101, webSocket: client });
     }
+    this.noteFeatures(seat, request.headers.get(FEATURES_HEADER) ?? undefined);
     this.ctx.acceptWebSocket(server, [accountID]);
     server.serializeAttachment({ accountID, exp } satisfies SocketTag);
     server.send(JSON.stringify({ type: "hello", matchID: m.match_id, revision: m.revision, serverTime: this.now() }));

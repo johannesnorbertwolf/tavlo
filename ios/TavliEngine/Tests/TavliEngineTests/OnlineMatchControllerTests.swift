@@ -25,6 +25,10 @@ final class FakeGameCenter {
         var isEnded = false
         /// Our server's starter rule for the match (`OnlineMatchSnapshot.loserStarts`).
         var loserStarts = false
+        /// #317: the seat that ended the last turn (may ask), who asked, accepted count.
+        var lastEnder: Int?
+        var takebackAsker: Int?
+        var takebackDone = 0
     }
 
     var matches: [String: Match] = [:]
@@ -44,8 +48,16 @@ final class FakeGameCenter {
         return id
     }
 
-    func snapshot(_ id: String) -> OnlineMatchSnapshot {
+    /// `viewer` (a player id) adds the #317 take-back state as that player sees it.
+    func snapshot(_ id: String, for viewer: String? = nil) -> OnlineMatchSnapshot {
         let m = matches[id]!
+        var takeback: OnlineTakeback?
+        if let viewer, let me = seatIndex(viewer, id) {
+            var state = OnlineTakeback.State.none
+            if m.lastEnder == me { state = m.takebackAsker == me ? .asked : .available }
+            else if m.lastEnder == 1 - me, m.takebackAsker == 1 - me { state = .incoming }
+            takeback = OnlineTakeback(state: state, done: m.takebackDone)
+        }
         return OnlineMatchSnapshot(
             matchID: id, data: m.data,
             participants: m.seats.map {
@@ -54,7 +66,7 @@ final class FakeGameCenter {
             },
             currentPlayerID: m.current.flatMap { m.seats[$0].playerID },
             isEnded: m.isEnded,
-            loserStarts: m.loserStarts)
+            loserStarts: m.loserStarts, takeback: takeback)
     }
 
     func seatIndex(_ player: String, _ id: String) -> Int? {
@@ -77,7 +89,7 @@ final class FakeGameCenter {
     func notify(_ id: String, except player: String) {
         for (pid, device) in devices where pid != player && device.online && !device.muted {
             if matches[id]!.seats.contains(where: { $0.playerID == pid }) {
-                device.controller.receive(snapshot(id))
+                device.controller.receive(snapshot(id, for: pid))
             }
         }
     }
@@ -155,8 +167,41 @@ final class FakeDevice: OnlineMatchService {
         write(completion, {
             XCTAssertEqual(server.snapshot(matchID).currentPlayerID, localPlayerID, "endTurn out of turn")
             server.matches[matchID]!.data = data
+            server.matches[matchID]!.lastEnder = server.seatIndex(localPlayerID, matchID)
+            server.matches[matchID]!.takebackAsker = nil
             server.passTurn(matchID, from: localPlayerID)
         }, notify: matchID)
+    }
+
+    /// #317: a fake of the server's take-back (the opponent has not rolled yet).
+    func takeback(matchID: String, action: OnlineTakebackAction, completion: @escaping OnlineSnapshotCompletion) {
+        guard online, let me = server.seatIndex(localPlayerID, matchID) else { completion(nil, Offline()); return }
+        var m = server.matches[matchID]!
+        switch action {
+        case .ask:
+            guard m.lastEnder == me else { completion(nil, Offline()); return }
+            m.takebackAsker = me
+        case .decline:
+            guard m.takebackAsker == 1 - me else { completion(nil, Offline()); return }
+            m.takebackAsker = nil
+            m.lastEnder = nil
+        case .accept:
+            guard m.takebackAsker == 1 - me, var payload = try? OnlineMatchPayload.decoded(from: m.data ?? Data()),
+                  !payload.games[payload.games.count - 1].plies.isEmpty else { completion(nil, Offline()); return }
+            payload.games[payload.games.count - 1].plies.removeLast()
+            m.data = try? payload.encoded()
+            m.current = 1 - me
+            m.takebackAsker = nil
+            m.lastEnder = nil
+            m.takebackDone += 1
+        }
+        server.matches[matchID] = m
+        completion(server.snapshot(matchID, for: localPlayerID), nil)
+        server.notify(matchID, except: localPlayerID)
+    }
+
+    func cachedTakeback(matchID: String) -> OnlineTakeback? {
+        server.snapshot(matchID, for: localPlayerID).takeback
     }
 
     func saveTurn(matchID: String, data: Data, completion: @escaping OnlineCompletion) {
@@ -283,6 +328,53 @@ final class OnlineMatchControllerTests: XCTestCase {
         let id = server.createMatch(creator: "alice", opponent: "bob", opponentKnown: opponentKnown)
         alice.controller.open(server.snapshot(id), newMatchTargetWins: targetWins)
         return id
+    }
+
+    // MARK: - Take back (#317)
+
+    /// Alice plays a turn, asks; Bob accepts: both boards lose the ply and Alice is on turn.
+    func testTakebackAcceptedRewindsBothBoards() async {
+        let id = create(opponentKnown: false)
+        var rng = LCG(state: 11)
+        await playOneTurn(alice, rng: &rng)
+        bob.controller.open(server.snapshot(id, for: "bob"))
+        XCTAssertEqual(alice.controller.takeback, .available)
+        XCTAssertTrue(alice.controller.canAskTakeback)
+        XCTAssertEqual(bob.controller.takeback, .none)
+
+        alice.controller.askTakeback()
+        await drain()
+        XCTAssertEqual(alice.controller.takeback, .asked)
+        XCTAssertEqual(bob.controller.takeback, .incoming)
+
+        bob.controller.answerTakeback(accept: true)
+        await drain()
+        XCTAssertEqual(alice.controller.session?.history.count, 0)
+        XCTAssertEqual(bob.controller.session?.history.count, 0)
+        XCTAssertTrue(alice.controller.isLocalTurn)
+        XCTAssertFalse(bob.controller.isLocalTurn)
+        XCTAssertEqual(alice.controller.takeback, .none)
+        XCTAssertEqual(bob.controller.takeback, .none)
+
+        // The game goes on from there.
+        await playOneTurn(alice, rng: &rng)
+        XCTAssertEqual(bob.controller.session?.history.count, 1)
+        XCTAssertTrue(bob.controller.isLocalTurn)
+    }
+
+    func testTakebackDeclinedLeavesTheGame() async {
+        let id = create(opponentKnown: false)
+        var rng = LCG(state: 12)
+        await playOneTurn(alice, rng: &rng)
+        bob.controller.open(server.snapshot(id, for: "bob"))
+        alice.controller.askTakeback()
+        await drain()
+        bob.controller.answerTakeback(accept: false)
+        await drain()
+        XCTAssertEqual(alice.controller.session?.history.count, 1)
+        XCTAssertEqual(bob.controller.session?.history.count, 1)
+        XCTAssertTrue(bob.controller.isLocalTurn)
+        XCTAssertFalse(alice.controller.canAskTakeback)
     }
 
     // MARK: - Colours & joining

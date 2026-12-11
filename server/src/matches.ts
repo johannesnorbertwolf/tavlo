@@ -18,6 +18,8 @@ import {
   QuitRequest,
   RollRequest,
   SendRequestRequest,
+  TakebackRequest,
+  FEATURES_HEADER,
   WriteTurnRequest,
 } from "./api";
 import type { AccountDeletionHook } from "./account-hooks";
@@ -56,6 +58,11 @@ function room(rc: RouteContext) {
   const id = rc.params.matchID ?? "";
   if (!MATCH_ID.test(id)) throw new HttpError("not_found", "No such match.");
   return rc.env.MATCH_ROOM.getByName(id);
+}
+
+/** The caller's `X-Tavtav-Features` (#317), passed to the room so it knows what the seat's app can do. */
+function features(rc: RouteContext): string | undefined {
+  return rc.request.headers.get(FEATURES_HEADER) ?? undefined;
 }
 
 function unwrap<T>(result: RoomResult<T>): T {
@@ -215,7 +222,7 @@ async function acceptChallenge(rc: RouteContext, me: string, matchID: string): P
 
 /** GET /v1/matches/{id} — load. */
 export async function loadMatch(rc: RouteContext): Promise<Response> {
-  return json(unwrap(await room(rc).load(caller(rc).accountID)));
+  return json(unwrap(await room(rc).load(caller(rc).accountID, features(rc))));
 }
 
 export async function acceptMatch(rc: RouteContext): Promise<Response> {
@@ -294,12 +301,12 @@ function writeHandler(op: WriteOp) {
     const stub = room(rc);
     if (op === "endMatch") {
       const req = await readJson(rc.request, EndMatchRequest);
-      const snap = unwrap(await stub.write(auth.accountID, op, req));
+      const snap = unwrap(await stub.write(auth.accountID, op, req, features(rc)));
       notify(rc, pushesAfter("endMatch", auth.accountID, snap));
       return json(snap);
     }
     const req = await readJson(rc.request, WriteTurnRequest);
-    const snap = unwrap(await stub.write(auth.accountID, op, req));
+    const snap = unwrap(await stub.write(auth.accountID, op, req, features(rc)));
     if (op === "endTurn") notify(rc, pushesAfter("endTurn", auth.accountID, snap));
     return json(snap);
   };
@@ -359,6 +366,13 @@ export async function sendRequest(rc: RouteContext): Promise<Response> {
   return json(unwrap(await room(rc).sendRequest(auth.accountID, req.data)), 202);
 }
 
+/** POST /v1/matches/{id}/takeback (#317): ask / accept / decline. */
+export async function takebackMatch(rc: RouteContext): Promise<Response> {
+  const auth = caller(rc);
+  const req = await readJson(rc.request, TakebackRequest);
+  return json(unwrap(await room(rc).takeback(auth.accountID, req.action, features(rc))));
+}
+
 export async function changeDice(rc: RouteContext): Promise<Response> {
   const auth = caller(rc);
   const req = await readJson(rc.request, DiceChangeRequest);
@@ -368,7 +382,7 @@ export async function changeDice(rc: RouteContext): Promise<Response> {
 export async function rollDice(rc: RouteContext): Promise<Response> {
   const auth = caller(rc);
   const req = await readJson(rc.request, RollRequest);
-  return json(unwrap(await room(rc).roll(auth.accountID, req)));
+  return json(unwrap(await room(rc).roll(auth.accountID, req, features(rc))));
 }
 
 /** GET /v1/matches/{id}/socket — hand the upgrade to the room with the verified caller. */
@@ -381,6 +395,7 @@ export async function matchSocket(rc: RouteContext): Promise<Response> {
   headers.delete("authorization");
   headers.set("x-tavtav-account", auth.accountID);
   headers.set("x-tavtav-token-exp", String(auth.expiresAt ?? 0));
+  headers.set(FEATURES_HEADER, features(rc) ?? "");
   return room(rc).fetch(new Request(rc.request.url, { method: "GET", headers }));
 }
 

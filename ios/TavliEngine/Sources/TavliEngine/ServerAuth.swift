@@ -665,6 +665,7 @@ public final class AuthClient: ObservableObject {
         request.httpMethod = method
         request.timeoutInterval = 20
         request.setValue(clientHeader, forHTTPHeaderField: ServerAPI.clientHeader)
+        request.setValue(ServerAPI.clientFeatures, forHTTPHeaderField: ServerAPI.featuresHeader)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {

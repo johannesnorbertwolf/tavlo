@@ -14,6 +14,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   match_ended: 409,
   invite_unavailable: 410,
   name_taken: 409,
+  takeback_unavailable: 409,
   name_required: 403,
   payload_too_large: 413,
   upgrade_required: 426,

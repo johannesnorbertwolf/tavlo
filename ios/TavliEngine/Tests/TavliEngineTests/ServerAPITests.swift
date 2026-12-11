@@ -32,6 +32,7 @@ final class ServerAPITests: XCTestCase {
         "auth-session.json": { try $0.decode(ServerAPI.AuthSession.self, "auth-session.json") },
         "update-account-request.json": { try $0.decode(ServerAPI.UpdateAccountRequest.self, "update-account-request.json") },
         "dev-sign-in-request.json": { try $0.decode(ServerAPI.DevSignInRequest.self, "dev-sign-in-request.json") },
+        "takeback-request.json": { try $0.decode(ServerAPI.TakebackRequest.self, "takeback-request.json") },  // #317
         "match-snapshot.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot.json") },
         "match-snapshot-new.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot-new.json") },
         "match-snapshot-rated.json": { try $0.decode(ServerAPI.MatchSnapshot.self, "match-snapshot-rated.json") },  // #281
@@ -119,6 +120,8 @@ final class ServerAPITests: XCTestCase {
 
         XCTAssertEqual(snap.lastRoll?.weighted, -2)
         XCTAssertEqual(snap.lastRoll?.plyIndex, payload.games[0].plies.count)
+        XCTAssertEqual(snap.takeback, ServerAPI.Takeback(state: .incoming, done: 1))
+        XCTAssertEqual(online.takeback, OnlineTakeback(state: .incoming, done: 1))
         let request = try XCTUnwrap(snap.requests.first)
         XCTAssertEqual(OnlineDiceRequest.decoded(from: request.data)?.whiteLevel, 1)
     }

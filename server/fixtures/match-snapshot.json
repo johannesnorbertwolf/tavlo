@@ -47,5 +47,9 @@
     }
   ],
   "createdAt": 1795000000000,
-  "updatedAt": 1795000062000
+  "updatedAt": 1795000062000,
+  "takeback": {
+    "state": "incoming",
+    "done": 1
+  }
 }
