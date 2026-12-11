@@ -81,6 +81,63 @@ Greek needs a native-speaker check, like the in-app texts.
   request logs (no IPs, tokens or payloads; kept 3 days).
 - Account deletion in the app: Settings → Online account → Delete account (App Review 5.1.1(v)).
 
+### What's new in 1.2
+
+Paste into "What's New in This Version" (≤ 4000 characters). App Store Connect has no Persian
+localization; the fa text is for the website. New since 1.1 (build 371): explanations for every
+variant, solved drill cards explain themselves, point numbers, tappable terms + glossary,
+resign price, Finish for me, online take-back.
+
+**en**
+```
+Explanations for every game:
+• The drill now explains mistakes in all four variants: Plakoto (both rule sets), Fevga and Portes
+• Solved a drill card? It stays, so you can read why your move beats the one you played
+• Point numbers on the review and drill board, so "point 12" is easy to find
+• Tap a term in an explanation to see what it means, or browse the new Glossary in Help
+Also: "Finish for me" lets the computer play out a decided game while you watch, resigning now costs 2 points when a double game was coming, and online you can ask your opponent to take back a misclick.
+```
+
+**de**
+```
+Erklärungen für jedes Spiel:
+• Der Drill erklärt Fehler jetzt in allen vier Varianten: Plakoto (beide Regelwerke), Fevga und Portes
+• Drill-Aufgabe gelöst? Sie bleibt stehen, damit du lesen kannst, warum dein Zug besser ist als der gespielte
+• Feldnummern auf dem Analyse- und Drill-Brett, damit „Feld 12“ leicht zu finden ist
+• Tippe auf einen Begriff in einer Erklärung, um zu sehen, was er bedeutet, oder stöbere im neuen Glossar unter Hilfe
+Außerdem: „Zu Ende spielen“ lässt den Computer eine entschiedene Partie ausspielen, während du zusiehst, Aufgeben kostet jetzt 2 Punkte, wenn ein doppeltes Spiel drohte, und online kannst du deinen Gegner bitten, einen Fehlklick zurückzunehmen.
+```
+
+**nl**
+```
+Uitleg voor elk spel:
+• De drill legt fouten nu uit in alle vier varianten: Plakoto (beide regelsets), Fevga en Portes
+• Drill-opgave opgelost? Hij blijft staan, zodat je kunt lezen waarom jouw zet beter is dan de gespeelde
+• Puntnummers op het analyse- en drillbord, zodat "punt 12" makkelijk te vinden is
+• Tik op een term in een uitleg om te zien wat hij betekent, of blader door de nieuwe woordenlijst onder Hulp
+Verder: met "Maak het af voor mij" speelt de computer een beslist potje uit terwijl jij kijkt, opgeven kost nu 2 punten als een dubbel spel dreigde, en online kun je je tegenstander vragen een misklik terug te nemen.
+```
+
+**el** (needs a native-speaker check)
+```
+Εξηγήσεις για κάθε παιχνίδι:
+• Η εξάσκηση εξηγεί πλέον τα λάθη και στις τέσσερις παραλλαγές: Πλακωτό (και τα δύο σύνολα κανόνων), Φεύγα και Πόρτες
+• Έλυσες μια άσκηση; Μένει στην οθόνη, για να διαβάσεις γιατί η κίνησή σου είναι καλύτερη από αυτή που έπαιξες
+• Αριθμοί θέσεων στο ταμπλό ανάλυσης και εξάσκησης, ώστε η «θέση 12» να βρίσκεται εύκολα
+• Πάτησε έναν όρο σε μια εξήγηση για να δεις τι σημαίνει, ή δες το νέο γλωσσάριο στη Βοήθεια
+Επίσης: με το «Τέλειωσέ το για μένα» ο υπολογιστής ολοκληρώνει μια κριμένη παρτίδα ενώ εσύ παρακολουθείς, η παραίτηση κοστίζει πλέον 2 πόντους όταν ερχόταν διπλή νίκη, και online μπορείς να ζητήσεις από τον αντίπαλο να πάρεις πίσω μια λάθος κίνηση.
+```
+
+**fa** (needs a native-speaker check)
+```
+توضیح برای همهٔ بازی‌ها:
+• تمرین حالا اشتباه‌ها را در هر چهار گونه توضیح می‌دهد: پلاکوتو (هر دو مجموعه قانون)، فِوگا و پورتس
+• تمرینی را حل کردی؟ روی صفحه می‌ماند تا بخوانی چرا حرکتت از حرکتی که بازی کردی بهتر است
+• شمارهٔ خانه‌ها روی صفحهٔ مرور و تمرین، تا «خانهٔ ۱۲» را راحت پیدا کنی
+• روی یک اصطلاح در توضیح بزن تا معنایش را ببینی، یا واژه‌نامهٔ تازه را در راهنما ببین
+همچنین: «تمامش کن» بازیِ تعیین‌شده را با کامپیوتر تا آخر بازی می‌کند و تو تماشا می‌کنی، کناره‌گیری حالا وقتی بُرد دوبل در راه بود ۲ امتیاز می‌گیرد، و در بازی آنلاین می‌توانی از حریف بخواهی یک حرکت اشتباه را پس بگیری.
+```
+
 ### What's new in 1.1
 
 Paste into "What's New in This Version" (≤ 4000 characters). Handicaps stay out of the listing
