@@ -41,8 +41,9 @@ PORTES = NAME == "portes"
 #: games scored 1 or 2 points (the net's value is 0.5 + points / 4)
 TWO_POINT = FEVGA or STD or PORTES
 #: ended games are valued by the ruleset's terminal value (0.5 + points / 4; draw 0.5), as
-#: the agent does. (Fevga's explainer predates this and values every win 1.0.)
-TERMINAL_VALUE = STD or PORTES
+#: the agent does: every 2-point variant (Fevga too since the #334 follow-up; before, its
+#: explainer valued every win 1.0 / every loss 0.0).
+TERMINAL_VALUE = TWO_POINT
 #: file suffix of the variant's outputs (vocabulary, resources, fixtures, results)
 SUFFIX = "" if NAME == "plakoto" else "_" + NAME     # = the app's ExplainResources.name rule
 
@@ -248,5 +249,9 @@ def bar_count(b, c: int) -> int:
 
 
 def terminal(b) -> bool:
-    """The game is over and its value is the ruleset's terminal value (standard Plakoto, Portes)."""
-    return TERMINAL_VALUE and b.is_over()
+    """The game is over and its value is the ruleset's terminal value (2-point variants)."""
+    if not TERMINAL_VALUE:
+        return False
+    if hasattr(b, "is_over"):
+        return b.is_over()
+    return b.has_won(1) or b.has_won(-1)     # FevgaBoard has no is_over

@@ -114,7 +114,9 @@ programs on 160 positions, 12 full decisions incl. rollout event vectors); `swif
 'Explain|Glossary|Explanation'`: 42 tests, 0 failures; the app builds.
 
 - **Points, not percentages.** Portes texts state amounts as points of equity, like the review
-  (`reportsEquity`): "is worth 0.07 points more" (one point = 50 percentage points of win chance).
+  (`reportsEquity`): "is worth 0.32 points more" (the net's value is 0.5 + points / 4, so 25
+  percentage points of value = one point). Since the follow-up below, standard Plakoto and Fevga
+  texts do the same.
 - **Hits instead of pins.** The roll channel reports the opponent rolls that hit your blots
   ("hit on 11 of 36 rolls"); the plain first line and the nudges talk about leaving a checker to
   be hit, getting hit, dancing on the bar, being closed out and a double game, all in five
@@ -145,9 +147,11 @@ No DeepSeek and no Haiku (Sonnet wrote the vocabulary directly, as for standard 
   the opponent's reach); accepted, as in the other variants.
 - **Two names read oddly** as kept verbatim from the naming loop: "Opponent bearing off, I am tidy"
   (107) and "Hit sends opponent to bar" (98).
-- Follow-ups outside this issue: Fevga and standard Plakoto texts still say "percentage points"
-  where the review shows equity; Fevga's ended-game value in the explainer is 1.0 where its
-  ruleset says 0.75 for a single win.
+- Follow-ups, done right after merge: the first Portes texts converted with one point = 50
+  percentage points of value, which showed half the true point loss (fixed: x · maxPoints / 50);
+  Fevga and standard Plakoto texts now also show points instead of "percentage points"; Fevga's
+  explainer values ended games by its ruleset (0.75 single win, 1.0 double) instead of 1.0, as
+  its agent does. Fevga's published research numbers were measured before this change.
 
 ## 8. Reproduce
 

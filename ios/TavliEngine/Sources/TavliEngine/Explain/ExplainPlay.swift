@@ -9,8 +9,8 @@ enum ExplainPlay {
     static func isFevga(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.fevga.id }
     static func isStd(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.plakotoStandard.id }
     static func isPortes(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.portes.id }
-    /// The game is over and valued by the variant's terminal value (standard Plakoto, Portes).
-    static func terminal(_ b: GameBoard) -> Bool { (isStd(b) || isPortes(b)) && b.variant.isOver(on: b) }
+    /// The game is over and valued by the variant's terminal value (every 2-point variant: standard Plakoto, Fevga, Portes).
+    static func terminal(_ b: GameBoard) -> Bool { b.variant.maxPoints > 1 && b.variant.isOver(on: b) }
     /// One half move by the variant's own rules where they differ (Portes: hits, bar, off tray).
     static func applyHalf(_ b: GameBoard, _ hm: HalfMove) {
         if isPortes(b) { b.variant.applyHalfMove(hm, on: b) } else { b.applyHalfMove(hm) }

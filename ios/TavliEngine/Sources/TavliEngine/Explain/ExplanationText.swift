@@ -18,10 +18,14 @@ public enum ExplanationText {
                               language: String) -> Rendered {
         let lang = languages.contains(language) ? language : "en"
         let t = table[lang]!
-        // Portes scores 1 or 2 points: amounts are points of equity (one point = 50 pp),
-        // as the review shows them (`reportsEquity`).
-        let equity = vocabulary.variant == GameVariants.portes.id
-        func pp(_ x: Double) -> String { equity ? num(abs(x) / 50, 2, lang) : num(abs(x), 1, lang) }
+        // Variants with 2-point wins (standard Plakoto, Fevga, Portes) score expected points,
+        // as the review shows them (`reportsEquity`): the net's value is
+        // 0.5 + E / (2·maxPoints), so a gap of x pp of value is x·maxPoints/50 points.
+        let maxPoints = equityMaxPoints(vocabulary.variant)
+        let equity = maxPoints > 1
+        func pp(_ x: Double) -> String {
+            equity ? num(abs(x) * Double(maxPoints) / 50, 2, lang) : num(abs(x), 1, lang)
+        }
         func f(_ key: String, _ args: [String: String]) -> String {
             var s = t[key] ?? table["en"]![key]!
             for (k, v) in args { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
@@ -50,6 +54,12 @@ public enum ExplanationText {
             out.append(f("edit", ["from": "\(e.from)", "to": "\(e.to)", "r": num(e.recovers * 100, 0, lang)]))
         }
         return Rendered(headline: f("headline", ["best": best, "pp": pp(gap)]), sentences: out)
+    }
+
+    /// The most points one game of `variantID` can score (1 = house Plakoto: texts in
+    /// percentage points; 2 = texts in points of equity).
+    static func equityMaxPoints(_ variantID: String) -> Int {
+        GameVariants.all.first(where: { $0.id == variantID })?.maxPoints ?? 1
     }
 
     /// Wraps move notation in an LTR isolate under Persian (#185), so "13/7" keeps its
