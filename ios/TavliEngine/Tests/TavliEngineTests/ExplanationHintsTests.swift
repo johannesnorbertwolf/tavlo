@@ -98,6 +98,26 @@ final class ExplanationHintsTests: XCTestCase {
         }
     }
 
+    /// Every 2-point variant (standard Plakoto, Fevga, Portes) states amounts in points of
+    /// equity, exactly as the review: value 0.5 + E/4, so a gap of x pp of value = x·2/50
+    /// points. House Plakoto keeps percentage points.
+    func testEquityTextsMatchTheReviewScale() throws {
+        for v in ["plakoto_standard", "fevga", "portes"] {
+            let voc = try XCTUnwrap(ExplainerVocabulary.bundled(variant: v))
+            for p in try packets(v).prefix(5) {
+                let r = ExplanationText.render(p, vocabulary: voc, language: "en")
+                let want = ExplanationText.num(abs(p.displayGapPP) * 2 / 50, 2, "en")
+                XCTAssertTrue(r.sentences[0].contains("is worth \(want) points more than "),
+                              "\(v): \(r.sentences[0]) (gap \(p.displayGapPP) pp)")
+                XCTAssertFalse(r.body.contains("percentage"), "\(v): \(r.body)")
+            }
+        }
+        let voc = try XCTUnwrap(ExplainerVocabulary.bundled())
+        let p = try XCTUnwrap(packets().first)
+        XCTAssertTrue(ExplanationText.render(p, vocabulary: voc, language: "en").sentences[0]
+            .contains(" percentage points more than "))
+    }
+
     /// Round 2 (#336): every concept has a beginner name + example in every language, and the
     /// plain "why" names the key concept by its beginner name (never the expert name).
     func testPlainConceptNames() throws {

@@ -281,8 +281,9 @@ matrix on 1,210 positions, checked against main). `V.STD`, `V.TWO_POINT` and `V.
 `EXPLAIN_VARIANT=portes` with `EXPLAIN_OUT=training_runs/explain_portes` runs the pipeline on
 Portes (backgammon without the cube). House Plakoto, standard Plakoto and Fevga stay
 bit-identical with the switch unset or set to them (same bank matrix and snapshots, checked
-against the parent commit). `V.PORTES`, `V.TWO_POINT`, `V.TERMINAL_VALUE` (standard Plakoto and
-Portes: ended games take the ruleset's `terminal_value`) and `V.SUFFIX` (`"_portes"`).
+against the parent commit). `V.PORTES`, `V.TWO_POINT`, `V.TERMINAL_VALUE` (every 2-point variant,
+Fevga included since the #334 follow-up: ended games take the ruleset's `terminal_value`, 0.75 /
+1.0 for a single / double win, as the agent; Fevga's published results predate this) and `V.SUFFIX` (`"_portes"`).
 
 - **Rules** (`PortesBoard`, a signed slot array; `p[0]` = White's bar, `p[25]` = −Black's bar):
   a blot that is landed on is hit to its owner's bar; a side with a checker on the bar must

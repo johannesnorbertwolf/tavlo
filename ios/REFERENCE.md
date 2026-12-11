@@ -1829,8 +1829,11 @@ Python `_reach_portes`), `mobile` 0 and `blocked_rolls` = no entering die while 
 back checkers, wins double, on the bar at the horizon…); a ply's `hitsMade` / `barBefore`.
 Half moves go through `ExplainPlay.applyHalf` (the variant's own apply: hits to the bar,
 borne-off checkers under the bar). Roll channel: group `hits_your_checker_on` → `RollFact`
-kinds `hit` / `hitOn`; a segment from the bar has `from` 25 ("bar/20"). Texts: amounts are
-points of equity (`pp / 50`, "is worth 0.16 points more", as the review's `reportsEquity`);
+kinds `hit` / `hitOn`; a segment from the bar has `from` 25 ("bar/20"). Texts: in every 2-point
+variant (standard Plakoto, Fevga, Portes) amounts are points of equity, as the review's
+`reportsEquity`: value = 0.5 + E/4, so x pp of value = `x · maxPoints / 50` points ("is worth
+0.32 points more"; `ExplanationText.equityMaxPoints`); house Plakoto keeps percentage points.
+`ExplainPlay.terminal` values every 2-point variant's ended games by its `terminalValue`;
 hit / bar phrases in `ExplanationText`, `ExplanationHints`, `ExplanationSimple` (`prob_hit*`,
 `prob_getHit`, `prob_dance`, `prob_closedOut`, `prob_double`, `nudge_hit`, `nudge_runBack`,
 `why_saferHit`…). `Glossary` rule words `hit` and `bar`.
