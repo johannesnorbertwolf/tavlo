@@ -17,8 +17,11 @@
 # OUTDIR/<locale>/iphone-medium/ for every iPhone shot.
 #
 # Devices (override the UDIDs with IPHONE_UDID / IPAD_UDID):
-#   iphone        = iPhone 17 Pro Max simulator -> 1320 x 2868 portrait, App Store Connect's
+#   iphone        = iPhone 18 Pro Max simulator -> 1320 x 2868 portrait, App Store Connect's
 #                   "iPhone with Dynamic Island (large display)"
+#                   (the 18 Pro Max, iOS 27.2, captures exactly 1320 x 2868: no crop needed.
+#                   The build is optimised, SWIFT_OPTIMIZATION_LEVEL=-O, so the drill's live
+#                   explanation is ready within SETTLE_DRILL seconds; scenes 03/04 wait that long.)
 #   iphone-medium = the iphone shots scaled to 1206 x 2622 (same aspect within 0.1%), the
 #                   **required** "iPhone with Dynamic Island (medium display)" size (2026)
 #   ipad          = iPad Pro 13-inch (M5) simulator -> 2064 x 2752 portrait, "13-inch display"
@@ -29,11 +32,14 @@
 # 9:41 on Tue 13 Jan 2026, full battery and full bars. Everything is restored at the end
 # (language/region/multitasking take effect on the next boot). The scenes, in order:
 #   01-play      a mid-game Plakoto position vs the computer, your turn, dice rolled
-#   02-review    the post-game review on your worst move (yours amber vs best blue + graph)
-#   03-drill     the drill's solution on another mistake (your move amber vs best blue)
-#   04-handicap  the handicap builder sheet with a preset handicap
+#   02-review    the post-game review on your worst move (yours amber vs best blue + graph;
+#                the board frame shows point numbers)
+#   03-drill     a solved drill card: board with point numbers + highlighted points, the
+#                verdict and "Why this beats the move you played" in view (scrolled)
+#   04-explain   the same drill explanation with one tappable term's definition popover open
 #   05-dark      the game in dark appearance, a later position
 #   06-newgame   the new-game sheet (Plakoto · Standard · Portes · Fevga, levels)
+#   07-handicap  the handicap builder sheet with a preset handicap
 #
 # Needs the four Core ML models in ios/TavliApp/TavliApp/Resources (gitignored) and an
 # up-to-date TavliApp.xcodeproj (`xcodegen generate` in ios/TavliApp). PNGs are squeezed
@@ -45,11 +51,12 @@ OUTDIR="$ROOT/design/app-store/screenshots"
 LOCALES="en el de nl"
 DEVICES="iphone ipad"
 BUILD=1
-IPHONE_UDID="${IPHONE_UDID:-5065195B-B000-40D6-8E99-F14EDDFA0991}"
+IPHONE_UDID="${IPHONE_UDID:-23459217-2882-47FF-BFDB-543517A4A32C}"
 IPAD_UDID="${IPAD_UDID:-5DD9979A-94BA-4A1C-8E47-323E3E433441}"
 DERIVED_DATA="${DERIVED_DATA:-${TMPDIR:-/tmp}/tavtav-screenshots-dd}"
 BUNDLE_ID="com.plakoto.TavliApp"
 SETTLE="${SETTLE:-6}"   # seconds between launch and capture
+SETTLE_DRILL="${SETTLE_DRILL:-25}"   # 03/04: the drill explanation is computed live; wait for it
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,11 +74,12 @@ done
 # the drill's last card (another of your mistakes).
 SCENES=(
   "01-play|-screenshotGame -settings.appearance light"
-  "02-review|-screenshotReview -settings.appearance light"
-  "03-drill|-screenshotDrill -screenshotDrillSolution -settings.appearance light"
-  "04-handicap|-screenshotHandicap -settings.appearance light"
+  "02-review|-screenshotReview -screenshotReviewMoves -settings.appearance light"
+  "03-drill|-screenshotDrill -screenshotDrillSolved -screenshotScrollToWhy -settings.appearance light"
+  "04-explain|-screenshotDrill -screenshotDrillSolved -screenshotScrollToWhy -screenshotGlossaryTerm pin -settings.appearance light"
   "05-dark|-screenshotGame -settings.appearance dark"
   "06-newgame|-screenshotNewGame -settings.appearance light"
+  "07-handicap|-screenshotHandicap -settings.appearance light"
 )
 
 udid_for() { case "$1" in iphone) echo "$IPHONE_UDID" ;; ipad) echo "$IPAD_UDID" ;; *) echo "unknown device $1" >&2; exit 2 ;; esac; }
@@ -84,7 +92,8 @@ if [ "$BUILD" = 1 ]; then
   mkdir -p "$DERIVED_DATA"
   if ! xcodebuild -project "$ROOT/ios/TavliApp/TavliApp.xcodeproj" -scheme TavliApp \
       -configuration Debug -destination 'generic/platform=iOS Simulator' \
-      -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO build > "$DERIVED_DATA/build.log" 2>&1; then
+      -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO \
+      SWIFT_OPTIMIZATION_LEVEL=-O build > "$DERIVED_DATA/build.log" 2>&1; then
     grep -E "error:" "$DERIVED_DATA/build.log" | head -20 >&2
     echo "build failed (log: $DERIVED_DATA/build.log)" >&2
     exit 1
@@ -152,7 +161,7 @@ capture() {
   xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
   # shellcheck disable=SC2068
   xcrun simctl launch "$udid" "$BUNDLE_ID" $@ >/dev/null
-  sleep "$SETTLE"
+  sleep "${CAPTURE_SETTLE:-$SETTLE}"
   xcrun simctl io "$udid" screenshot --type=png "$out" >/dev/null 2>&1
   xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
 }
@@ -188,6 +197,7 @@ for device in $DEVICES; do
     for scene in "${SCENES[@]}"; do
       name="${scene%%|*}"
       args="${scene#*|}"
+      case "$name" in 03-*|04-*) CAPTURE_SETTLE="$SETTLE_DRILL" ;; *) CAPTURE_SETTLE="$SETTLE" ;; esac
       capture "$udid" "$dir/$name.png" $args -AppleLanguages "($locale)" -AppleLocale "$region"
       squeeze "$dir/$name.png"
       size="$(sips -g pixelWidth -g pixelHeight "$dir/$name.png" | awk '/pixel/{print $2}' | xargs | tr ' ' 'x')"

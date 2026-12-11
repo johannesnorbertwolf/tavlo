@@ -258,8 +258,19 @@ struct FitOrScroll<Content: View>: View {
         } else if enabled {
             ViewThatFits(in: .vertical) {
                 content
-                ScrollView(.vertical, showsIndicators: false) {
-                    content.frame(maxWidth: .infinity)
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        content.frame(maxWidth: .infinity)
+                    }
+                    #if DEBUG
+                    .task {
+                        // App Store scene (#351): bring the drill's "why" text into view.
+                        guard ScreenshotScenes.scrollToWhy else { return }
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        while !ScreenshotScenes.whyShown { try? await Task.sleep(nanoseconds: 300_000_000) }
+                        withAnimation(nil) { proxy.scrollTo("screenshotWhy", anchor: .bottom) }
+                    }
+                    #endif
                 }
             }
         } else {
