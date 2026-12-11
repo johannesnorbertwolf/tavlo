@@ -8,10 +8,22 @@ import Foundation
 enum ExplainPlay {
     static func isFevga(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.fevga.id }
     static func isStd(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.plakotoStandard.id }
+    static func isPortes(_ b: GameBoard) -> Bool { b.variant.id == GameVariants.portes.id }
+    /// The game is over and valued by the variant's terminal value (standard Plakoto, Portes).
+    static func terminal(_ b: GameBoard) -> Bool { (isStd(b) || isPortes(b)) && b.variant.isOver(on: b) }
+    /// One half move by the variant's own rules where they differ (Portes: hits, bar, off tray).
+    static func applyHalf(_ b: GameBoard, _ hm: HalfMove) {
+        if isPortes(b) { b.variant.applyHalfMove(hm, on: b) } else { b.applyHalfMove(hm) }
+    }
+    static func undoHalf(_ b: GameBoard, _ hm: HalfMove) {
+        if isPortes(b) { b.variant.undoHalfMove(hm, on: b) } else { b.undoHalfMove(hm) }
+    }
 
     /// The event grammar a board's variant uses.
-    enum Grammar { case plakoto, std, fevga }
-    static func grammar(_ b: GameBoard) -> Grammar { isFevga(b) ? .fevga : (isStd(b) ? .std : .plakoto) }
+    enum Grammar { case plakoto, std, fevga, portes }
+    static func grammar(_ b: GameBoard) -> Grammar {
+        isFevga(b) ? .fevga : isStd(b) ? .std : isPortes(b) ? .portes : .plakoto
+    }
 
     // MARK: Snapshots
 
@@ -22,6 +34,8 @@ enum ExplainPlay {
         var singles = 0, locked = 0, behindPrime = 0
         // standard Plakoto: this side's mother (its last start checker) is pinned
         var motherPinned = 0
+        // Portes: checkers on the bar; back checkers (in the opponent's home or on the bar)
+        var bar = 0, back = 0
     }
 
     /// Fevga board slot of side `c`'s path index k (1…24).
@@ -109,12 +123,26 @@ enum ExplainPlay {
         s.borne = b.points[c.isWhite ? 25 : 0].count
         s.rear = rear ?? 25
         if isStd(b) { s.motherPinned = b.points[si].isCaptured && b.points[si].topColor == c.opponent ? 1 : 0 }
+        if isPortes(b) {   // mirrors the Portes block of `snapshot` in explain/play.py
+            s.borne = PortesVariant.borneOffCount(c, on: b)
+            s.bar = PortesVariant.barCount(c, on: b)
+            s.pips += 25 * s.bar
+            if s.bar > 0 { s.rear = 0 }
+            s.back = s.bar
+            for k in 1...6 {
+                let pt = b.points[c.isWhite ? k : 25 - k]
+                if pt.topColor == c { s.back += pt.count }
+            }
+        }
         return s
     }
 
     /// No contact: every White checker is past every Black checker.
     static func isRace(_ b: GameBoard) -> Bool {
         if isFevga(b) { return fevgaIsRace(b) }
+        if isPortes(b) && (PortesVariant.barCount(.white, on: b) > 0 || PortesVariant.barCount(.black, on: b) > 0) {
+            return false
+        }
         var wRear = 25, bRear = 0
         for i in 1...24 {
             let pt = b.points[i]
@@ -178,6 +206,10 @@ enum ExplainPlay {
         /// Standard Plakoto: a mother win (2 points), or a draw (both mothers pinned).
         var winMother = false
         var draw = false
+        /// Portes: the mover's hits this ply (the other side's checkers newly on the bar),
+        /// and the mover's own bar before the ply.
+        var hitsMade = 0
+        var barBefore = 0
         let race: Bool
 
         func snap(_ c: Color) -> Snap { c == mover ? snapMover : snapOther }
@@ -217,6 +249,7 @@ enum ExplainPlay {
         let variant = b.variant
         let moves = variant.legalMoves(on: b, color: c, dice: dice)
         let before = snapshot(b, c)
+        let oppBarBefore = snapshot(b, c.opponent).bar
         var fb = false, fl = false
         if !moves.isEmpty {
             (fb, fl) = forcedFlags(b, c, moves, blotsBefore: before.blots)
@@ -235,6 +268,11 @@ enum ExplainPlay {
                        race: isRace(b))
         }
         let over = variant.hasWon(c, on: b)
+        if isPortes(b) {
+            return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
+                       pinsMade: 0, over: over, winByStartPin: false, winDouble: over && so.borne == 0,
+                       hitsMade: max(0, so.bar - oppBarBefore), barBefore: before.bar, race: isRace(b))
+        }
         if isFevga(b) {
             return Ply(mover: c, pass: moves.isEmpty, forcedBreak: fb, forcedBlot: fl, snapMover: sm, snapOther: so,
                        pinsMade: 0, over: over, winByStartPin: false, winDouble: over && so.borne == 0, race: isRace(b))
@@ -272,6 +310,14 @@ enum ExplainPlay {
         "bears_off_first_checker", "wins_by_mother_pin", "wins_2_points", "wins", "holds_a_pin_at_horizon",
     ]
 
+    /// Portes side events (`_portes_ev_defs` in `explain/play.py`).
+    static let portesSideEventNames = [
+        "passes", "forced_to_break_a_point", "forced_to_leave_a_blot", "hits_a_checker", "hits_2plus_in_one_turn",
+        "gets_hit", "dances_on_the_bar", "closes_out", "builds_4prime", "builds_5prime", "builds_6prime",
+        "has_3plus_blots", "makes_a_home_point", "escapes_back_checkers", "bears_off_first_checker", "wins_double",
+        "wins", "is_on_the_bar_at_horizon",
+    ]
+
     private static func names(_ side: [String], draw: Bool = false) -> [String] {
         horizons.flatMap { h in
             side.flatMap { ["you_\($0)@\(h)", "opp_\($0)@\(h)"] } + ["race_reached@\(h)"] + (draw ? ["draw_reached@\(h)"] : [])
@@ -282,11 +328,22 @@ enum ExplainPlay {
     static let eventNames: [String] = names(sideEventNames)
     static let fevgaEventNames: [String] = names(fevgaSideEventNames)
     static let stdEventNames: [String] = names(stdSideEventNames, draw: true)
+    static let portesEventNames: [String] = names(portesSideEventNames)
     static func eventNames(_ g: Grammar) -> [String] {
-        switch g { case .plakoto: return eventNames; case .std: return stdEventNames; case .fevga: return fevgaEventNames }
+        switch g {
+        case .plakoto: return eventNames
+        case .std: return stdEventNames
+        case .fevga: return fevgaEventNames
+        case .portes: return portesEventNames
+        }
     }
     static func sideEventNames(_ g: Grammar) -> [String] {
-        switch g { case .plakoto: return sideEventNames; case .std: return stdSideEventNames; case .fevga: return fevgaSideEventNames }
+        switch g {
+        case .plakoto: return sideEventNames
+        case .std: return stdSideEventNames
+        case .fevga: return fevgaSideEventNames
+        case .portes: return portesSideEventNames
+        }
     }
 
     private static func sideEvent(_ name: String, _ tr: ArraySlice<Ply>, _ s: Color, _ s0: [Color: Snap]) -> Bool {
@@ -321,6 +378,14 @@ enum ExplainPlay {
         case "pins_the_mother":
             return s0[s.opponent]!.motherPinned == 0 && tr.contains { $0.snap(s.opponent).motherPinned == 1 }
         case "wins_by_mother_pin": return tr.contains { $0.over && $0.mover == s && $0.winMother }
+        // Portes
+        case "hits_a_checker": return tr.contains { $0.mover == s && $0.hitsMade > 0 }
+        case "hits_2plus_in_one_turn": return tr.contains { $0.mover == s && $0.hitsMade >= 2 }
+        case "gets_hit": return tr.contains { $0.mover == s.opponent && $0.hitsMade > 0 }
+        case "dances_on_the_bar": return tr.contains { $0.mover == s && $0.pass && $0.barBefore > 0 }
+        case "closes_out": return tr.contains { $0.snap(s).homeHeld == 6 && $0.snap(s.opponent).bar > 0 }
+        case "escapes_back_checkers": return base.back > 0 && tr.contains { $0.snap(s).back == 0 }
+        case "is_on_the_bar_at_horizon": return (tr.last?.snap(s).bar ?? 0) > 0
         case "wins_2_points": return tr.contains { $0.over && $0.mover == s && ($0.winMother || $0.winDouble) }
         default: return false
         }

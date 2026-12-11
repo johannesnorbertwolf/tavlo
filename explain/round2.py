@@ -38,7 +38,7 @@ from explain import naming as NM
 MAX_ROUNDS = 6
 E0_TOP20 = [12, 106, 95, 25, 31, 84, 23, 53, 34, 102, 118, 124, 112, 116, 108, 27, 19, 85, 86, 20]
 E0_ACCEPTED = [12, 25, 31, 23, 34, 102, 108, 27]
-if V.FEVGA or V.STD:   # no earlier round: all 20 units are new (picked by attribution share)
+if V.FEVGA or V.STD or V.PORTES:   # no earlier round: all 20 units are new (picked by attribution share)
     E0_TOP20, E0_ACCEPTED = [], []
 RETRY = [u for u in E0_TOP20 if u not in E0_ACCEPTED]
 E0_SPLIT = 13488   # decisions before this gidx are E0's games (round 2 added the rest)
@@ -86,6 +86,33 @@ def _edit_fevga(row: np.ndarray, side: str, p: int, q: int):
     N[p] -= 1
     tags.append("makes a point" if N[q] == 0 else "stacks")
     N[q] += 1
+    return r.astype(np.int8), tags
+
+
+def _edit_portes(row: np.ndarray, side: str, p: int, q: int):
+    """Portes: move one checker of `side` from index p to q (0-based, YOUR coordinates); a
+    lone enemy checker on q is hit to its bar (row columns 98 = your bar, 99 = opp's)."""
+    r = row.astype(np.int16).copy()
+    n, on, obar = (slice(0, 24), slice(24, 48), 99) if side == "you" else (slice(24, 48), slice(0, 24), 98)
+    N, ON = r[n], r[on]
+    if N[p] <= 0 or ON[q] >= 2:
+        return None
+    tags = ["breaks a point, leaves a blot" if N[p] == 2 else "moves a blot" if N[p] == 1 else "takes a spare"]
+    N[p] -= 1
+    if ON[q] == 1:
+        ON[q] = 0
+        r[obar] += 1
+        N[q] += 1
+        tags.append("hits")
+    elif N[q] == 0:
+        N[q] = 1
+        tags.append("new blot")
+    elif N[q] == 1:
+        N[q] = 2
+        tags.append("makes a point")
+    else:
+        N[q] += 1
+        tags.append("stacks")
     return r.astype(np.int8), tags
 
 
@@ -152,7 +179,7 @@ def interventions(eng, data, idx, unit_list):
                     q = p + dq
                     if dq == 0 or q < 0 or q > 23:
                         continue
-                    res = (_edit_fevga if V.FEVGA else _edit)(row, side, int(p), int(q))
+                    res = (_edit_fevga if V.FEVGA else _edit_portes if V.PORTES else _edit)(row, side, int(p), int(q))
                     if res is None:
                         continue
                     nr, tags = res
@@ -385,7 +412,7 @@ def focus_text(ev: dict, framing: str) -> str:
     elif framing == "C":
         L.append(f"SINGLE-CHECKER INTERVENTIONS: {ev.get('iv_n_edits', 0)} edits of {ev.get('iv_n_positions', 0)} positions where "
                  "the unit fires strongly; each edit moves ONE checker (yours or the opponent's) up to 6 points, forward or "
-                 "BACK, with the normal " + ("rules (no landing on an enemy point)" if V.FEVGA else "pin rules") + ". Mean |activation change| per edit: "
+                 "BACK, with the normal " + ("rules (no landing on an enemy point)" if V.FEVGA else "hit rules (a lone enemy checker goes to the bar)" if V.PORTES else "pin rules") + ". Mean |activation change| per edit: "
                  f"{ev.get('iv_mean_abs_change', 0):.3f}.")
         L.append("Activation change by edit kind (sorted by size):")
         L += ["  " + t for t in ev.get("iv_table", [])]
@@ -849,7 +876,7 @@ def measure():
     eng = Engine()
     decisions, _ = load_all()
     A = load_analysis()
-    split = 0 if (V.FEVGA or V.STD) else E0_SPLIT   # no E0 sample: everything is "new"
+    split = 0 if (V.FEVGA or V.STD or V.PORTES) else E0_SPLIT   # no E0 sample: everything is "new"
     A_e0 = [a for a in A if a["gidx"] < split]
     res = {"n_analysed": len(A), "n_analysed_e0_sample": len(A_e0)}
     v_e0 = vocab_from(["e0_claude", "e0_deepseek"])

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A side-relative snapshot of a Plakoto (house or standard) or Fevga position for the explainer
+/// A side-relative snapshot of a Plakoto (house or standard), Fevga or Portes position for the explainer
 /// (mirrors `Pos` in `explain/core.py`, coordinates from `explain/variant.py`). "You" =
 /// the side that just moved; arrays are indexed by YOUR path point − 1: your checkers run
 /// 24 → 1 (home 1–6, start 24). Plakoto: the opponent starts on your 1 and runs 1 → 24.
@@ -11,6 +11,11 @@ public struct ExplainPosition: Equatable, Sendable {
     /// Standard Plakoto rules (#335): bear off with a larger die from the highest point;
     /// set from the board's variant.
     public var std: Bool = false
+    /// Portes rules (#334): hits to the bar, entering, no pins; set from the board's variant.
+    public var portes: Bool = false
+    /// Portes: your / the opponent's checkers on the bar.
+    public var meBar: Int = 0
+    public var opBar: Int = 0
     /// Your free (owning) checkers on each point.
     public var meN: [Int]
     /// The opponent's free checkers on each point.
@@ -42,6 +47,20 @@ public struct ExplainPosition: Equatable, Sendable {
         self.fevga = fevga
         self.std = board.variant.id == GameVariants.plakotoStandard.id
         meN = Array(repeating: 0, count: 24); opN = meN; meTrap = meN; opTrap = meN
+        if board.variant.id == GameVariants.portes.id {   // bars + off trays share slots 0 / 25
+            portes = true
+            for i in 1...24 {
+                let pt = board.points[i]
+                guard let top = pt.topColor, pt.count > 0 else { continue }
+                let p = Self.toYou(i, you: you) - 1
+                if top == you { meN[p] = pt.count } else { opN[p] = pt.count }
+            }
+            meOff = PortesVariant.borneOffCount(you, on: board)
+            opOff = PortesVariant.borneOffCount(you.opponent, on: board)
+            meBar = PortesVariant.barCount(you, on: board)
+            opBar = PortesVariant.barCount(you.opponent, on: board)
+            return
+        }
         for i in 1...24 {
             let pt = board.points[i]
             guard let top = pt.topColor else { continue }
@@ -66,6 +85,6 @@ public struct ExplainPosition: Equatable, Sendable {
         var me = 0, op = 0
         for k in 0..<24 { me += (meN[k] + meTrap[k]) * (k + 1) }
         for (j, p) in Self.oppPathPoints(fevga: fevga).enumerated() { op += (opN[p - 1] + opTrap[p - 1]) * (24 - j) }
-        return (me, op)
+        return (me + 25 * meBar, op + 25 * opBar)
     }
 }

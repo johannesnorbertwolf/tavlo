@@ -1,0 +1,515 @@
+{
+ "_note": "Portes vocabulary (#334): names by Claude Sonnet (naming loop); summaries, plain names and examples in 5 languages written by Claude Sonnet; en name = the accepted hypothesis name; de/nl/el/fa unreviewed by a native speaker.",
+ "6": {
+  "en": {
+   "name": "Closed home board vs bar",
+   "summary": "Counts the points you hold in your home board plus a sixth of the opponent's blocked rolls, minus the risk on your lone checkers in the home board (weighted by the rolls that hit them).",
+   "plain": "your home is closed and safe",
+   "example": "You hold four or five points in your home board with no lone checker there, so many of the opponent's rolls cannot enter."
+  },
+  "de": {
+   "name": "Geschlossenes Heimfeld gegen die Bar",
+   "summary": "Zählt die Felder, die du im Heimfeld hältst, plus ein Sechstel der blockierten Würfe des Gegners, minus das Risiko deiner einzelnen Steine im Heimfeld (gewichtet nach den Würfen, die sie schlagen).",
+   "plain": "dein Heimfeld ist geschlossen und sicher",
+   "example": "Du hältst vier oder fünf Felder in deinem Heimfeld, ohne dass dort ein einzelner Stein steht, sodass viele Würfe des Gegners nicht einsteigen können."
+  },
+  "nl": {
+   "name": "Gesloten thuisbord tegen de bar",
+   "summary": "Telt de punten die je in je thuisbord bezet houdt plus een zesde van de geblokkeerde worpen van de tegenstander, min het risico van je losse stenen in het thuisbord (gewogen naar de worpen die ze slaan).",
+   "plain": "je thuisbord is dicht en veilig",
+   "example": "Je bezet vier of vijf punten in je thuisbord zonder losse steen daar, waardoor veel worpen van de tegenstander niet kunnen inkomen."
+  },
+  "el": {
+   "name": "Κλειστό σπίτι απέναντι στο έξω",
+   "summary": "Μετράει τις πόρτες που κρατάς στο σπίτι σου συν το ένα έκτο των μπλοκαρισμένων ζαριών του αντιπάλου, μείον τον κίνδυνο για τα μοναχά πούλια σου στο σπίτι (με βάρος τα ζάρια που τα χτυπούν).",
+   "plain": "το σπίτι σου είναι κλειστό και ασφαλές",
+   "example": "Κρατάς τέσσερις ή πέντε πόρτες στο σπίτι σου χωρίς μοναχό πούλι εκεί, οπότε πολλά ζάρια του αντιπάλου δεν μπορούν να ξαναμπούν."
+  },
+  "fa": {
+   "name": "منطقهٔ خودیِ بسته در برابر بار",
+   "summary": "خانه‌هایی را که در منطقهٔ خودی نگه داشته‌ای به‌علاوهٔ یک‌ششم تاس‌های مسدودشدهٔ حریف می‌شمارد، منهای خطر مهره‌های تنهایت در منطقهٔ خودی (به وزن تاس‌هایی که آن‌ها را می‌زنند).",
+   "plain": "منطقهٔ خودی‌ات بسته و امن است",
+   "example": "چهار یا پنج خانه از منطقهٔ خودی‌ات را نگه داشته‌ای و مهرهٔ تنهایی آنجا نیست، پس بسیاری از تاس‌های حریف نمی‌توانند وارد شوند."
+  }
+ },
+ "15": {
+  "en": {
+   "name": "Closeout pressure",
+   "summary": "Multiplies the opponent's checkers on the bar by how many of the entry points you have closed, then adds the points you hold in your home board.",
+   "plain": "the opponent is stuck outside behind your points",
+   "example": "The opponent has a checker on the bar and you hold most of the points in your home board, so it can hardly enter."
+  },
+  "de": {
+   "name": "Druck durch geschlossenes Heimfeld",
+   "summary": "Multipliziert die Steine des Gegners auf der Bar mit der Zahl der Einstiegsfelder, die du geschlossen hast, und addiert die Felder, die du in deinem Heimfeld hältst.",
+   "plain": "der Gegner steckt hinter deinen Feldern draußen fest",
+   "example": "Der Gegner hat einen Stein auf der Bar und du hältst die meisten Felder deines Heimfelds, sodass er kaum einsteigen kann."
+  },
+  "nl": {
+   "name": "Druk door gesloten thuisbord",
+   "summary": "Vermenigvuldigt de stenen van de tegenstander op de bar met het aantal ingangspunten dat jij hebt gesloten, en telt daar de punten bij op die je in je thuisbord bezet houdt.",
+   "plain": "de tegenstander zit buiten vast achter je punten",
+   "example": "De tegenstander heeft een steen op de bar en jij bezet de meeste punten van je thuisbord, zodat hij nauwelijks kan inkomen."
+  },
+  "el": {
+   "name": "Πίεση με κλειστό σπίτι",
+   "summary": "Πολλαπλασιάζει τα πούλια του αντιπάλου που είναι έξω με το πόσες πόρτες εισόδου έχεις κλείσει, και προσθέτει τις πόρτες που κρατάς στο σπίτι σου.",
+   "plain": "ο αντίπαλος είναι έξω και μπλοκαρισμένος από τις πόρτες σου",
+   "example": "Ο αντίπαλος έχει ένα πούλι έξω και εσύ κρατάς τις περισσότερες πόρτες του σπιτιού σου, οπότε δύσκολα ξαναμπαίνει."
+  },
+  "fa": {
+   "name": "فشار با منطقهٔ خودیِ بسته",
+   "summary": "تعداد مهره‌های حریف روی بار را در تعداد خانه‌های ورودی که بسته‌ای ضرب می‌کند و خانه‌هایی را که در منطقهٔ خودی نگه داشته‌ای به آن اضافه می‌کند.",
+   "plain": "حریف پشت خانه‌های تو بیرون گیر کرده است",
+   "example": "حریف یک مهره روی بار دارد و تو بیشتر خانه‌های منطقهٔ خودی‌ات را نگه داشته‌ای، پس او به‌سختی می‌تواند وارد شود."
+  }
+ },
+ "23": {
+  "en": {
+   "name": "Back checkers still home, behind",
+   "summary": "Counts your checkers on points you hold in the opponent's home board, plus your checkers still on the start point and how far you trail in the race, minus a penalty for how far back your rearmost checker is.",
+   "plain": "you still keep checkers back while behind in the race",
+   "example": "Early in the game you are behind in the race and keep a made point in the opponent's home board with other checkers still on your start point."
+  },
+  "de": {
+   "name": "Hintere Steine noch zuhause, im Rückstand",
+   "summary": "Zählt deine Steine auf Feldern, die du im gegnerischen Heimfeld hältst, plus deine Steine, die noch auf dem Startfeld stehen, und deinen Rückstand im Rennen, minus einen Abzug dafür, wie weit hinten dein hinterster Stein steht.",
+   "plain": "du hast noch Steine hinten und liegst im Rennen zurück",
+   "example": "Früh im Spiel liegst du im Rennen zurück und hältst ein Feld im gegnerischen Heimfeld, während weitere Steine noch auf deinem Startfeld stehen."
+  },
+  "nl": {
+   "name": "Achterste stenen nog thuis, achter",
+   "summary": "Telt je stenen op punten die je bezet houdt in het thuisbord van de tegenstander, plus je stenen die nog op het startpunt staan en je achterstand in de race, min een aftrek voor hoe ver je achterste steen nog terug staat.",
+   "plain": "je houdt nog stenen achter en loopt achter in de race",
+   "example": "Vroeg in het spel loop je achter in de race en bezet je een punt in het thuisbord van de tegenstander, terwijl andere stenen nog op je startpunt staan."
+  },
+  "el": {
+   "name": "Πίσω πούλια ακόμα πίσω, με καθυστέρηση",
+   "summary": "Μετράει τα πούλια σου σε πόρτες που κρατάς στο σπίτι του αντιπάλου, συν τα πούλια που είναι ακόμα στην αρχική πόρτα και την καθυστέρησή σου στον αγώνα δρόμου, μείον μια ποινή για το πόσο πίσω είναι το πιο πίσω πούλι σου.",
+   "plain": "κρατάς ακόμα πούλια πίσω και χάνεις στον αγώνα δρόμου",
+   "example": "Νωρίς στο παιχνίδι χάνεις στον αγώνα δρόμου και κρατάς μια πόρτα στο σπίτι του αντιπάλου, ενώ άλλα πούλια είναι ακόμα στην αρχική σου πόρτα."
+  },
+  "fa": {
+   "name": "مهره‌های عقب هنوز سر جا، با عقب‌ماندگی",
+   "summary": "مهره‌هایت را روی خانه‌هایی که در منطقهٔ خودی حریف نگه داشته‌ای می‌شمارد، به‌علاوهٔ مهره‌هایی که هنوز روی خانهٔ شروع‌اند و عقب‌ماندگی‌ات در مسابقه، منهای جریمه‌ای برای اینکه عقب‌ترین مهره‌ات چقدر عقب است.",
+   "plain": "هنوز مهره‌هایی عقب داری و در مسابقه عقبی",
+   "example": "اوایل بازی در مسابقه عقبی و یک خانه در منطقهٔ خودی حریف نگه داشته‌ای، در حالی که مهره‌های دیگر هنوز روی خانهٔ شروعت‌اند."
+  }
+ },
+ "42": {
+  "en": {
+   "name": "Exposed blots, weak board",
+   "summary": "Adds the rolls that hit your lone checkers (divided by 12) and your pip count (divided by 40), then subtracts the points you hold in your home board.",
+   "plain": "your lone checkers can be hit and your home is weak",
+   "example": "You leave a lone checker within easy reach of the opponent while you hold only one or two points in your home board."
+  },
+  "de": {
+   "name": "Angreifbare einzelne Steine, schwaches Heimfeld",
+   "summary": "Addiert die Würfe, die deine einzelnen Steine schlagen (geteilt durch 12), und deine Pips (geteilt durch 40) und zieht davon die Felder ab, die du in deinem Heimfeld hältst.",
+   "plain": "deine einzelnen Steine können geschlagen werden und dein Heimfeld ist schwach",
+   "example": "Du lässt einen einzelnen Stein in Reichweite des Gegners stehen, während du nur ein oder zwei Felder im Heimfeld hältst."
+  },
+  "nl": {
+   "name": "Blootgestelde losse stenen, zwak thuisbord",
+   "summary": "Telt de worpen die je losse stenen slaan (gedeeld door 12) en je pips (gedeeld door 40) bij elkaar op en trekt daar de punten van af die je in je thuisbord bezet houdt.",
+   "plain": "je losse stenen kunnen geslagen worden en je thuisbord is zwak",
+   "example": "Je laat een losse steen binnen bereik van de tegenstander staan terwijl je maar één of twee punten in je thuisbord bezet."
+  },
+  "el": {
+   "name": "Εκτεθειμένα μοναχά πούλια, αδύναμο σπίτι",
+   "summary": "Προσθέτει τα ζάρια που χτυπούν τα μοναχά πούλια σου (διά 12) και τους πόντους απόστασης σου (διά 40) και αφαιρεί τις πόρτες που κρατάς στο σπίτι σου.",
+   "plain": "τα μοναχά πούλια σου μπορούν να χτυπηθούν και το σπίτι σου είναι αδύναμο",
+   "example": "Αφήνεις ένα μοναχό πούλι εύκολα προσβάσιμο στον αντίπαλο, ενώ κρατάς μόνο μία ή δύο πόρτες στο σπίτι σου."
+  },
+  "fa": {
+   "name": "مهره‌های تنهای در معرض خطر، منطقهٔ خودیِ ضعیف",
+   "summary": "تاس‌هایی را که مهره‌های تنهایت را می‌زنند (تقسیم بر ۱۲) با شمارش پیپ‌هایت (تقسیم بر ۴۰) جمع می‌کند و خانه‌هایی را که در منطقهٔ خودی نگه داشته‌ای از آن کم می‌کند.",
+   "plain": "مهره‌های تنهایت را می‌شود زد و منطقهٔ خودی‌ات ضعیف است",
+   "example": "یک مهرهٔ تنها را در دسترس حریف رها می‌کنی در حالی که فقط یکی دو خانه از منطقهٔ خودی‌ات را داری."
+  }
+ },
+ "43": {
+  "en": {
+   "name": "Hit risk with back checkers deep",
+   "summary": "A quarter of the rolls that hit your lone checkers, minus a quarter of how far back your rearmost checker is, plus the number of points the opponent holds.",
+   "plain": "your lone checkers can be hit by an opponent with strong points",
+   "example": "You leave a lone checker in front of an opponent who has made several points, while a checker of yours is still far back."
+  },
+  "de": {
+   "name": "Schlagrisiko mit tief stehenden hinteren Steinen",
+   "summary": "Ein Viertel der Würfe, die deine einzelnen Steine schlagen, minus ein Viertel davon, wie weit hinten dein hinterster Stein steht, plus die Zahl der Felder, die der Gegner hält.",
+   "plain": "deine einzelnen Steine können von einem Gegner mit starken Feldern geschlagen werden",
+   "example": "Du lässt einen einzelnen Stein vor einem Gegner stehen, der mehrere Felder gemacht hat, während ein Stein von dir noch weit hinten steht."
+  },
+  "nl": {
+   "name": "Slaanrisico met diepe achterste stenen",
+   "summary": "Een kwart van de worpen die je losse stenen slaan, min een kwart van hoe ver je achterste steen nog terug staat, plus het aantal punten dat de tegenstander bezet.",
+   "plain": "je losse stenen kunnen geslagen worden door een tegenstander met sterke punten",
+   "example": "Je laat een losse steen staan voor een tegenstander die meerdere punten heeft gemaakt, terwijl een steen van jou nog ver terug staat."
+  },
+  "el": {
+   "name": "Κίνδυνος χτυπήματος με πίσω πούλια βαθιά",
+   "summary": "Το ένα τέταρτο των ζαριών που χτυπούν τα μοναχά πούλια σου, μείον το ένα τέταρτο του πόσο πίσω είναι το πιο πίσω πούλι σου, συν τον αριθμό των πορτών που κρατά ο αντίπαλος.",
+   "plain": "τα μοναχά πούλια σου μπορούν να χτυπηθούν από αντίπαλο με γερές πόρτες",
+   "example": "Αφήνεις ένα μοναχό πούλι μπροστά σε αντίπαλο που έχει φτιάξει αρκετές πόρτες, ενώ ένα πούλι σου είναι ακόμα πολύ πίσω."
+  },
+  "fa": {
+   "name": "خطر زده شدن با مهره‌های عمیقِ عقب",
+   "summary": "یک‌چهارم تاس‌هایی که مهره‌های تنهایت را می‌زنند، منهای یک‌چهارم فاصلهٔ عقب‌ترین مهره‌ات از جلو، به‌علاوهٔ تعداد خانه‌هایی که حریف نگه داشته است.",
+   "plain": "حریفی با خانه‌های محکم می‌تواند مهره‌های تنهایت را بزند",
+   "example": "یک مهرهٔ تنها را جلوی حریفی رها می‌کنی که چند خانه ساخته است، در حالی که یکی از مهره‌هایت هنوز خیلی عقب است."
+  }
+ },
+ "47": {
+  "en": {
+   "name": "Pure race lead near end",
+   "summary": "Your race lead divided by 30 plus a third of your checkers borne off, minus a sixth of the rolls that hit your lone checkers and half the number of your lone checkers.",
+   "plain": "you are winning the race and not leaving anything to hit",
+   "example": "Late in the game you are ahead in the race, have started bearing off, and have no lone checker the opponent could hit."
+  },
+  "de": {
+   "name": "Reiner Rennvorsprung kurz vor dem Ende",
+   "summary": "Dein Rennvorsprung geteilt durch 30 plus ein Drittel deiner abgewürfelten Steine, minus ein Sechstel der Würfe, die deine einzelnen Steine schlagen, und die Hälfte deiner einzelnen Steine.",
+   "plain": "du gewinnst das Rennen und lässt nichts zum Schlagen stehen",
+   "example": "Spät im Spiel liegst du im Rennen vorn, hast mit dem Abwürfeln begonnen und hast keinen einzelnen Stein, den der Gegner schlagen könnte."
+  },
+  "nl": {
+   "name": "Pure racevoorsprong tegen het einde",
+   "summary": "Je voorsprong in de race gedeeld door 30 plus een derde van je uitgespeelde stenen, min een zesde van de worpen die je losse stenen slaan en de helft van het aantal losse stenen.",
+   "plain": "je wint de race en laat niets achter om te slaan",
+   "example": "Laat in het spel loop je voor in de race, ben je begonnen met uitspelen en heb je geen losse steen die de tegenstander kan slaan."
+  },
+  "el": {
+   "name": "Καθαρό προβάδισμα στον αγώνα δρόμου προς το τέλος",
+   "summary": "Το προβάδισμά σου στον αγώνα δρόμου διά 30 συν το ένα τρίτο των πουλιών που έχεις μαζέψει, μείον το ένα έκτο των ζαριών που χτυπούν τα μοναχά πούλια σου και το μισό του αριθμού των μοναχών πουλιών σου.",
+   "plain": "κερδίζεις τον αγώνα δρόμου και δεν αφήνεις τίποτα να χτυπηθεί",
+   "example": "Αργά στο παιχνίδι προηγείσαι στον αγώνα δρόμου, έχεις αρχίσει να μαζεύεις και δεν έχεις μοναχό πούλι που να μπορεί να χτυπήσει ο αντίπαλος."
+  },
+  "fa": {
+   "name": "پیشتازی خالص در مسابقه نزدیک پایان",
+   "summary": "پیشتازی‌ات در مسابقه تقسیم بر ۳۰ به‌علاوهٔ یک‌سوم مهره‌های بیرون‌برده‌ات، منهای یک‌ششم تاس‌هایی که مهره‌های تنهایت را می‌زنند و نصف تعداد مهره‌های تنهایت.",
+   "plain": "در مسابقه جلویی و چیزی برای زدن باقی نگذاشته‌ای",
+   "example": "اواخر بازی در مسابقه جلویی، شروع به بیرون بردن مهره‌ها کرده‌ای و مهرهٔ تنهایی نداری که حریف بتواند بزند."
+  }
+ },
+ "69": {
+  "en": {
+   "name": "Behind in race, blots exposed",
+   "summary": "Your pip deficit divided by 10 plus your lone checkers weighted by the rolls that hit them, divided by 15.",
+   "plain": "you are behind in the race and have lone checkers to lose",
+   "example": "You trail in the pip count and the move leaves a lone checker the opponent hits with many rolls."
+  },
+  "de": {
+   "name": "Im Rennen zurück, einzelne Steine angreifbar",
+   "summary": "Dein Pip-Rückstand geteilt durch 10 plus deine einzelnen Steine, gewichtet nach den Würfen, die sie schlagen, geteilt durch 15.",
+   "plain": "du liegst im Rennen zurück und hast einzelne Steine, die du verlieren kannst",
+   "example": "Du liegst bei den Pips zurück und der Zug lässt einen einzelnen Stein stehen, den der Gegner mit vielen Würfen schlägt."
+  },
+  "nl": {
+   "name": "Achter in de race, losse stenen kwetsbaar",
+   "summary": "Je pip-achterstand gedeeld door 10 plus je losse stenen, gewogen naar de worpen die ze slaan, gedeeld door 15.",
+   "plain": "je loopt achter in de race en hebt losse stenen die je kunt verliezen",
+   "example": "Je staat achter in de pips en de zet laat een losse steen staan die de tegenstander met veel worpen slaat."
+  },
+  "el": {
+   "name": "Πίσω στον αγώνα δρόμου, εκτεθειμένα μοναχά πούλια",
+   "summary": "Η καθυστέρησή σου σε πόντους απόστασης διά 10 συν τα μοναχά πούλια σου με βάρος τα ζάρια που τα χτυπούν, διά 15.",
+   "plain": "χάνεις στον αγώνα δρόμου και έχεις μοναχά πούλια που κινδυνεύουν",
+   "example": "Έχεις καθυστέρηση στον αγώνα δρόμου και η κίνηση αφήνει ένα μοναχό πούλι που ο αντίπαλος χτυπά με πολλά ζάρια."
+  },
+  "fa": {
+   "name": "عقب در مسابقه، مهره‌های تنهای در معرض خطر",
+   "summary": "عقب‌ماندگی پیپ‌هایت تقسیم بر ۱۰ به‌علاوهٔ مهره‌های تنهایت به وزن تاس‌هایی که آن‌ها را می‌زنند، تقسیم بر ۱۵.",
+   "plain": "در مسابقه عقبی و مهره‌های تنهایی داری که ممکن است از دست بروند",
+   "example": "در شمارش پیپ عقبی و حرکت مهرهٔ تنهایی را جا می‌گذارد که حریف با تاس‌های زیادی می‌زندش."
+  }
+ },
+ "76": {
+  "en": {
+   "name": "Race lead with safe home board",
+   "summary": "Your race lead divided by 20, plus the points you hold in your home board, minus one and a half for each lone checker.",
+   "plain": "you lead the race with a solid home and nothing alone",
+   "example": "Late in the game you are well ahead in pips, hold several points in your home board and have no lone checker."
+  },
+  "de": {
+   "name": "Rennvorsprung mit sicherem Heimfeld",
+   "summary": "Dein Rennvorsprung geteilt durch 20, plus die Felder, die du im Heimfeld hältst, minus anderthalb für jeden einzelnen Stein.",
+   "plain": "du führst im Rennen mit festem Heimfeld und ohne einzelne Steine",
+   "example": "Spät im Spiel liegst du bei den Pips weit vorn, hältst mehrere Felder im Heimfeld und hast keinen einzelnen Stein."
+  },
+  "nl": {
+   "name": "Raceovertrek met veilig thuisbord",
+   "summary": "Je voorsprong in de race gedeeld door 20, plus de punten die je in je thuisbord bezet houdt, min anderhalf voor elke losse steen.",
+   "plain": "je loopt voor in de race met een stevig thuisbord en geen losse stenen",
+   "example": "Laat in het spel sta je ver voor in de pips, bezet je meerdere punten in je thuisbord en heb je geen losse steen."
+  },
+  "el": {
+   "name": "Προβάδισμα στον αγώνα δρόμου με ασφαλές σπίτι",
+   "summary": "Το προβάδισμά σου στον αγώνα δρόμου διά 20, συν τις πόρτες που κρατάς στο σπίτι σου, μείον ενάμισι για κάθε μοναχό πούλι.",
+   "plain": "προηγείσαι στον αγώνα δρόμου με γερό σπίτι και χωρίς μοναχά πούλια",
+   "example": "Αργά στο παιχνίδι προηγείσαι πολύ σε πόντους απόστασης, κρατάς αρκετές πόρτες στο σπίτι σου και δεν έχεις μοναχό πούλι."
+  },
+  "fa": {
+   "name": "پیشتازی در مسابقه با منطقهٔ خودیِ امن",
+   "summary": "پیشتازی‌ات در مسابقه تقسیم بر ۲۰، به‌علاوهٔ خانه‌هایی که در منطقهٔ خودی نگه داشته‌ای، منهای یک و نیم برای هر مهرهٔ تنها.",
+   "plain": "در مسابقه جلویی، منطقهٔ خودی‌ات محکم است و مهرهٔ تنهایی نداری",
+   "example": "اواخر بازی در پیپ‌ها خیلی جلویی، چند خانه از منطقهٔ خودی‌ات را نگه داشته‌ای و مهرهٔ تنهایی نداری."
+  }
+ },
+ "81": {
+  "en": {
+   "name": "Race lead with safety",
+   "summary": "Your race lead divided by 10, minus a quarter of the rolls that hit your lone checkers.",
+   "plain": "you lead the race and play it safe",
+   "example": "You are ahead in the race and choose the move that leaves no lone checker for the opponent to hit."
+  },
+  "de": {
+   "name": "Rennvorsprung mit Sicherheit",
+   "summary": "Dein Rennvorsprung geteilt durch 10, minus ein Viertel der Würfe, die deine einzelnen Steine schlagen.",
+   "plain": "du führst im Rennen und spielst sicher",
+   "example": "Du liegst im Rennen vorn und wählst den Zug, der keinen einzelnen Stein zum Schlagen übrig lässt."
+  },
+  "nl": {
+   "name": "Raceovertrek met veiligheid",
+   "summary": "Je voorsprong in de race gedeeld door 10, min een kwart van de worpen die je losse stenen slaan.",
+   "plain": "je loopt voor in de race en speelt veilig",
+   "example": "Je loopt voor in de race en kiest de zet die geen losse steen achterlaat die de tegenstander kan slaan."
+  },
+  "el": {
+   "name": "Προβάδισμα στον αγώνα δρόμου με ασφάλεια",
+   "summary": "Το προβάδισμά σου στον αγώνα δρόμου διά 10, μείον το ένα τέταρτο των ζαριών που χτυπούν τα μοναχά πούλια σου.",
+   "plain": "προηγείσαι στον αγώνα δρόμου και παίζεις ασφαλή",
+   "example": "Προηγείσαι στον αγώνα δρόμου και διαλέγεις την κίνηση που δεν αφήνει μοναχό πούλι για να χτυπήσει ο αντίπαλος."
+  },
+  "fa": {
+   "name": "پیشتازی در مسابقه با امنیت",
+   "summary": "پیشتازی‌ات در مسابقه تقسیم بر ۱۰، منهای یک‌چهارم تاس‌هایی که مهره‌های تنهایت را می‌زنند.",
+   "plain": "در مسابقه جلویی و امن بازی می‌کنی",
+   "example": "در مسابقه جلویی و حرکتی را انتخاب می‌کنی که مهرهٔ تنهایی برای زدن حریف باقی نمی‌گذارد."
+  }
+ },
+ "98": {
+  "en": {
+   "name": "Hit sends opponent to bar",
+   "summary": "Five times the opponent's checkers on the bar, plus your lone checkers in your home board weighted by the rolls that hit them (divided by 20).",
+   "plain": "you just hit and the opponent is out",
+   "example": "You hit a lone opponent checker so it sits on the bar, though a lone checker of yours in your home board could be hit back."
+  },
+  "de": {
+   "name": "Schlagen schickt den Gegner auf die Bar",
+   "summary": "Fünf mal die Steine des Gegners auf der Bar, plus deine einzelnen Steine im Heimfeld, gewichtet nach den Würfen, die sie schlagen (geteilt durch 20).",
+   "plain": "du hast gerade geschlagen und der Gegner ist draußen",
+   "example": "Du schlägst einen einzelnen gegnerischen Stein, sodass er auf der Bar liegt, doch ein einzelner Stein von dir im Heimfeld könnte zurückgeschlagen werden."
+  },
+  "nl": {
+   "name": "Slaan stuurt de tegenstander naar de bar",
+   "summary": "Vijf keer de stenen van de tegenstander op de bar, plus je losse stenen in je thuisbord, gewogen naar de worpen die ze slaan (gedeeld door 20).",
+   "plain": "je hebt net geslagen en de tegenstander staat buiten",
+   "example": "Je slaat een losse steen van de tegenstander zodat hij op de bar staat, al kan een losse steen van jou in je thuisbord teruggeslagen worden."
+  },
+  "el": {
+   "name": "Το χτύπημα στέλνει τον αντίπαλο έξω",
+   "summary": "Πέντε φορές τα πούλια του αντιπάλου που είναι έξω, συν τα μοναχά πούλια σου στο σπίτι σου με βάρος τα ζάρια που τα χτυπούν (διά 20).",
+   "plain": "μόλις χτύπησες και ο αντίπαλος είναι έξω",
+   "example": "Χτυπάς ένα μοναχό πούλι του αντιπάλου και μένει έξω, αλλά ένα μοναχό πούλι σου στο σπίτι σου θα μπορούσε να χτυπηθεί πίσω."
+  },
+  "fa": {
+   "name": "زدن، حریف را به بار می‌فرستد",
+   "summary": "پنج برابر مهره‌های حریف روی بار، به‌علاوهٔ مهره‌های تنهایت در منطقهٔ خودی به وزن تاس‌هایی که آن‌ها را می‌زنند (تقسیم بر ۲۰).",
+   "plain": "همین الان زدی و حریف بیرون است",
+   "example": "یک مهرهٔ تنهای حریف را می‌زنی و روی بار می‌نشیند، هرچند مهرهٔ تنهایی از تو در منطقهٔ خودی‌ات ممکن است متقابلاً زده شود."
+  }
+ },
+ "107": {
+  "en": {
+   "name": "Opponent bearing off, I am tidy",
+   "summary": "The opponent's rearmost checker position plus the checkers it has borne off, minus penalties for your lone checkers (extra outside your home board) and for your checkers still outside your home board.",
+   "plain": "the opponent is running home and your checkers are tidy",
+   "example": "The opponent has started bearing off while you have your checkers packed in your home board with no lone checker outside it."
+  },
+  "de": {
+   "name": "Gegner würfelt ab, ich stehe ordentlich",
+   "summary": "Die Position des hintersten Steins des Gegners plus seine abgewürfelten Steine, minus Abzüge für deine einzelnen Steine (zusätzlich außerhalb deines Heimfelds) und für deine Steine, die noch außerhalb deines Heimfelds stehen.",
+   "plain": "der Gegner läuft nach Hause und deine Steine stehen ordentlich",
+   "example": "Der Gegner hat mit dem Abwürfeln begonnen, während deine Steine dicht in deinem Heimfeld stehen und außerhalb kein einzelner Stein ist."
+  },
+  "nl": {
+   "name": "Tegenstander speelt uit, ik sta netjes",
+   "summary": "De positie van de achterste steen van de tegenstander plus zijn uitgespeelde stenen, min aftrek voor je losse stenen (extra buiten je thuisbord) en voor je stenen die nog buiten je thuisbord staan.",
+   "plain": "de tegenstander loopt naar huis en je stenen staan netjes",
+   "example": "De tegenstander is begonnen met uitspelen terwijl je stenen dicht bij elkaar in je thuisbord staan en er buiten geen losse steen staat."
+  },
+  "el": {
+   "name": "Ο αντίπαλος μαζεύει, εγώ είμαι τακτοποιημένος",
+   "summary": "Η θέση του πιο πίσω πουλιού του αντιπάλου συν τα πούλια που έχει μαζέψει, μείον ποινές για τα μοναχά πούλια σου (διπλές έξω από το σπίτι σου) και για τα πούλια σου που είναι ακόμα έξω από το σπίτι σου.",
+   "plain": "ο αντίπαλος τρέχει προς το σπίτι και τα πούλια σου είναι τακτοποιημένα",
+   "example": "Ο αντίπαλος έχει αρχίσει να μαζεύει, ενώ τα πούλια σου είναι στοιβαγμένα στο σπίτι σου χωρίς μοναχό πούλι έξω από αυτό."
+  },
+  "fa": {
+   "name": "حریف مهره بیرون می‌برد، من مرتبم",
+   "summary": "موقعیت عقب‌ترین مهرهٔ حریف به‌علاوهٔ مهره‌هایی که بیرون برده است، منهای جریمه برای مهره‌های تنهایت (بیشتر بیرون از منطقهٔ خودی) و برای مهره‌هایت که هنوز بیرون از منطقهٔ خودی‌اند.",
+   "plain": "حریف دارد به خانه می‌رسد و مهره‌های تو مرتب‌اند",
+   "example": "حریف شروع به بیرون بردن مهره‌ها کرده و مهره‌های تو فشرده در منطقهٔ خودی‌ات‌اند و بیرون از آن مهرهٔ تنهایی نیست."
+  }
+ },
+ "112": {
+  "en": {
+   "name": "Opponent shut out, race lead",
+   "summary": "Four times the opponent's checkers on the bar, plus a third of its blocked rolls and your race lead divided by 20, minus three times your checkers in points 13-24 and your pips divided by 40.",
+   "plain": "the opponent is shut out and you are far ahead",
+   "example": "The opponent is on the bar facing a closed board, and you are far ahead with all your checkers already brought home."
+  },
+  "de": {
+   "name": "Gegner ausgesperrt, Rennvorsprung",
+   "summary": "Vier mal die Steine des Gegners auf der Bar, plus ein Drittel seiner blockierten Würfe und dein Rennvorsprung geteilt durch 20, minus drei mal deine Steine auf den Feldern 13-24 und deine Pips geteilt durch 40.",
+   "plain": "der Gegner ist ausgesperrt und du liegst weit vorn",
+   "example": "Der Gegner steht auf der Bar vor einem geschlossenen Heimfeld, und du liegst weit vorn, weil alle deine Steine schon zuhause sind."
+  },
+  "nl": {
+   "name": "Tegenstander buitengesloten, raceovertrek",
+   "summary": "Vier keer de stenen van de tegenstander op de bar, plus een derde van zijn geblokkeerde worpen en je voorsprong in de race gedeeld door 20, min drie keer je stenen op de punten 13-24 en je pips gedeeld door 40.",
+   "plain": "de tegenstander is buitengesloten en jij loopt ver voor",
+   "example": "De tegenstander staat op de bar tegenover een gesloten bord en jij loopt ver voor omdat al je stenen al thuis zijn."
+  },
+  "el": {
+   "name": "Ο αντίπαλος κλειδωμένος έξω, προβάδισμα",
+   "summary": "Τέσσερις φορές τα πούλια του αντιπάλου που είναι έξω, συν το ένα τρίτο των μπλοκαρισμένων ζαριών του και το προβάδισμά σου διά 20, μείον τρεις φορές τα πούλια σου στις πόρτες 13-24 και τους πόντους απόστασής σου διά 40.",
+   "plain": "ο αντίπαλος είναι κλειδωμένος έξω και εσύ προηγείσαι πολύ",
+   "example": "Ο αντίπαλος είναι έξω μπροστά σε κλειστό σπίτι και εσύ προηγείσαι πολύ, γιατί όλα σου τα πούλια έχουν ήδη φτάσει σπίτι."
+  },
+  "fa": {
+   "name": "حریف بیرون مانده، پیشتازی در مسابقه",
+   "summary": "چهار برابر مهره‌های حریف روی بار، به‌علاوهٔ یک‌سوم تاس‌های مسدودشدهٔ او و پیشتازی‌ات در مسابقه تقسیم بر ۲۰، منهای سه برابر مهره‌هایت روی خانه‌های ۱۳ تا ۲۴ و پیپ‌هایت تقسیم بر ۴۰.",
+   "plain": "حریف بیرون مانده و تو خیلی جلویی",
+   "example": "حریف روی بار است و با منطقهٔ بستهٔ تو روبه‌رو می‌شود و تو خیلی جلویی چون همهٔ مهره‌هایت قبلاً به خانه رسیده‌اند."
+  }
+ },
+ "116": {
+  "en": {
+   "name": "Low pips, safe stack",
+   "summary": "How far your pip count is below 130 (never less than zero), minus half of your lone checkers weighted by the rolls that hit them.",
+   "plain": "you are nearly home and nothing is exposed",
+   "example": "Late in the game your pip count is low, your checkers are packed in your home board and none is alone within reach."
+  },
+  "de": {
+   "name": "Wenige Pips, sicherer Stapel",
+   "summary": "Wie weit deine Pips unter 130 liegen (nie unter null), minus die Hälfte deiner einzelnen Steine, gewichtet nach den Würfen, die sie schlagen.",
+   "plain": "du bist fast zuhause und nichts steht angreifbar",
+   "example": "Spät im Spiel sind deine Pips niedrig, deine Steine stehen dicht im Heimfeld und keiner steht einzeln in Reichweite."
+  },
+  "nl": {
+   "name": "Weinig pips, veilige stapel",
+   "summary": "Hoeveel je pips onder de 130 liggen (nooit minder dan nul), min de helft van je losse stenen, gewogen naar de worpen die ze slaan.",
+   "plain": "je bent bijna thuis en niets staat bloot",
+   "example": "Laat in het spel zijn je pips laag, staan je stenen dicht bij elkaar in je thuisbord en staat er geen enkele alleen binnen bereik."
+  },
+  "el": {
+   "name": "Λίγοι πόντοι απόστασης, ασφαλής στοίβα",
+   "summary": "Πόσο κάτω από το 130 είναι οι πόντοι απόστασής σου (ποτέ κάτω από το μηδέν), μείον το μισό των μοναχών πουλιών σου με βάρος τα ζάρια που τα χτυπούν.",
+   "plain": "είσαι σχεδόν σπίτι και τίποτα δεν κινδυνεύει",
+   "example": "Αργά στο παιχνίδι οι πόντοι απόστασής σου είναι λίγοι, τα πούλια σου είναι στοιβαγμένα στο σπίτι σου και κανένα δεν είναι μόνο του σε απόσταση χτυπήματος."
+  },
+  "fa": {
+   "name": "پیپ کم، توده‌ای امن",
+   "summary": "اینکه پیپ‌هایت چقدر زیر ۱۳۰ است (هرگز کمتر از صفر)، منهای نصف مهره‌های تنهایت به وزن تاس‌هایی که آن‌ها را می‌زنند.",
+   "plain": "تقریباً به خانه رسیده‌ای و چیزی در معرض خطر نیست",
+   "example": "اواخر بازی پیپ‌هایت کم است، مهره‌هایت فشرده در منطقهٔ خودی‌اند و هیچ‌کدام تنها در تیررس نیست."
+  }
+ },
+ "117": {
+  "en": {
+   "name": "Opp points held plus my shots",
+   "summary": "The number of points the opponent holds, plus 0.15 for each roll that hits one of your lone checkers.",
+   "plain": "the opponent has strong points and can hit your lone checkers",
+   "example": "The opponent has built several points and you leave a lone checker that some of its rolls can hit."
+  },
+  "de": {
+   "name": "Gegnerische Felder plus meine Schlagwürfe",
+   "summary": "Die Zahl der Felder, die der Gegner hält, plus 0,15 für jeden Wurf, der einen deiner einzelnen Steine schlägt.",
+   "plain": "der Gegner hat starke Felder und kann deine einzelnen Steine schlagen",
+   "example": "Der Gegner hat mehrere Felder gebaut und du lässt einen einzelnen Stein stehen, den einige seiner Würfe schlagen können."
+  },
+  "nl": {
+   "name": "Punten van de tegenstander plus mijn kwetsbare worpen",
+   "summary": "Het aantal punten dat de tegenstander bezet, plus 0,15 voor elke worp die een van je losse stenen slaat.",
+   "plain": "de tegenstander heeft sterke punten en kan je losse stenen slaan",
+   "example": "De tegenstander heeft meerdere punten gebouwd en jij laat een losse steen staan die sommige van zijn worpen kunnen slaan."
+  },
+  "el": {
+   "name": "Πόρτες αντιπάλου συν τα ζάρια που με χτυπούν",
+   "summary": "Ο αριθμός των πορτών που κρατά ο αντίπαλος, συν 0,15 για κάθε ζάρι που χτυπά ένα από τα μοναχά πούλια σου.",
+   "plain": "ο αντίπαλος έχει γερές πόρτες και μπορεί να χτυπήσει τα μοναχά πούλια σου",
+   "example": "Ο αντίπαλος έχει φτιάξει αρκετές πόρτες και εσύ αφήνεις ένα μοναχό πούλι που κάποια από τα ζάρια του μπορούν να χτυπήσουν."
+  },
+  "fa": {
+   "name": "خانه‌های حریف به‌علاوهٔ تاس‌های زنندهٔ مهره‌ام",
+   "summary": "تعداد خانه‌هایی که حریف نگه داشته است، به‌علاوهٔ ۰٫۱۵ برای هر تاسی که یکی از مهره‌های تنهایت را می‌زند.",
+   "plain": "حریف خانه‌های محکم دارد و می‌تواند مهره‌های تنهایت را بزند",
+   "example": "حریف چند خانه ساخته است و تو مهرهٔ تنهایی را جا می‌گذاری که بعضی از تاس‌هایش می‌توانند بزنند."
+  }
+ },
+ "118": {
+  "en": {
+   "name": "Held points, few blots, contact",
+   "summary": "The opponent's pip count multiplied by 10 plus your held points minus your lone checkers, so it is larger while the opponent is still far from home.",
+   "plain": "you hold many points, have few lone checkers and the opponent is still far back",
+   "example": "Early in the game you make a new point with your spare checkers while the opponent is still far from home."
+  },
+  "de": {
+   "name": "Gehaltene Felder, wenige einzelne Steine, Kontakt",
+   "summary": "Die Pips des Gegners mal 10 plus deine gehaltenen Felder minus deine einzelnen Steine, also größer, solange der Gegner noch weit vom Heim entfernt ist.",
+   "plain": "du hältst viele Felder, hast wenige einzelne Steine und der Gegner ist noch weit hinten",
+   "example": "Früh im Spiel baust du mit deinen freien Steinen ein neues Feld, während der Gegner noch weit vom Heimfeld entfernt ist."
+  },
+  "nl": {
+   "name": "Bezette punten, weinig losse stenen, contact",
+   "summary": "De pips van de tegenstander maal 10 plus je bezette punten min je losse stenen, dus groter zolang de tegenstander nog ver van huis is.",
+   "plain": "je bezet veel punten, hebt weinig losse stenen en de tegenstander zit nog ver achter",
+   "example": "Vroeg in het spel maak je met je vrije stenen een nieuw punt terwijl de tegenstander nog ver van huis is."
+  },
+  "el": {
+   "name": "Πόρτες που κρατάς, λίγα μοναχά πούλια, επαφή",
+   "summary": "Οι πόντοι απόστασης του αντιπάλου επί 10 συν τις πόρτες που κρατάς μείον τα μοναχά πούλια σου, άρα είναι μεγαλύτερο όσο ο αντίπαλος είναι ακόμα μακριά από το σπίτι.",
+   "plain": "κρατάς πολλές πόρτες, έχεις λίγα μοναχά πούλια και ο αντίπαλος είναι ακόμα πίσω",
+   "example": "Νωρίς στο παιχνίδι φτιάχνεις μια νέα πόρτα με τα ελεύθερα πούλια σου, ενώ ο αντίπαλος είναι ακόμα μακριά από το σπίτι."
+  },
+  "fa": {
+   "name": "خانه‌های نگه‌داشته، مهرهٔ تنهای کم، تماس",
+   "summary": "پیپ‌های حریف ضرب‌در ۱۰ به‌علاوهٔ خانه‌های نگه‌داشته‌ات منهای مهره‌های تنهایت، پس تا وقتی حریف هنوز از خانه دور است بزرگ‌تر است.",
+   "plain": "خانه‌های زیادی داری، مهرهٔ تنهای کمی داری و حریف هنوز عقب است",
+   "example": "اوایل بازی با مهره‌های آزادت یک خانهٔ تازه می‌سازی، در حالی که حریف هنوز از خانه دور است."
+  }
+ },
+ "124": {
+  "en": {
+   "name": "Trailing, blot shots and lost points",
+   "summary": "Your pip deficit, plus 6 for each checker the opponent has borne off and your lone checkers weighted by the rolls that hit them, minus 2 for each point you hold and a bonus of 15 while the armies are still in contact.",
+   "plain": "you are behind, your lone checkers can be hit and you hold few points",
+   "example": "The opponent leads the race and has started bearing off, while you hold few points and a lone checker of yours can be hit."
+  },
+  "de": {
+   "name": "Im Rückstand, Schlagchancen und verlorene Felder",
+   "summary": "Dein Pip-Rückstand, plus 6 für jeden abgewürfelten Stein des Gegners und deine einzelnen Steine, gewichtet nach den Würfen, die sie schlagen, minus 2 für jedes Feld, das du hältst, und ein Bonus von 15, solange die Steine noch in Kontakt sind.",
+   "plain": "du liegst zurück, deine einzelnen Steine können geschlagen werden und du hältst wenige Felder",
+   "example": "Der Gegner führt im Rennen und hat mit dem Abwürfeln begonnen, während du wenige Felder hältst und ein einzelner Stein von dir geschlagen werden kann."
+  },
+  "nl": {
+   "name": "Achter, slaanrisico en verloren punten",
+   "summary": "Je pip-achterstand, plus 6 voor elke uitgespeelde steen van de tegenstander en je losse stenen gewogen naar de worpen die ze slaan, min 2 voor elk punt dat je bezet en een bonus van 15 zolang de stenen elkaar nog kunnen raken.",
+   "plain": "je loopt achter, je losse stenen kunnen geslagen worden en je bezet weinig punten",
+   "example": "De tegenstander loopt voor in de race en is begonnen met uitspelen, terwijl jij weinig punten bezet en een losse steen van jou geslagen kan worden."
+  },
+  "el": {
+   "name": "Πίσω, μοναχά πούλια που χτυπιούνται και χαμένες πόρτες",
+   "summary": "Η καθυστέρησή σου σε πόντους απόστασης, συν 6 για κάθε πούλι που έχει μαζέψει ο αντίπαλος και τα μοναχά πούλια σου με βάρος τα ζάρια που τα χτυπούν, μείον 2 για κάθε πόρτα που κρατάς και ένα μπόνους 15 όσο τα πούλια είναι ακόμα σε επαφή.",
+   "plain": "χάνεις, τα μοναχά πούλια σου μπορούν να χτυπηθούν και κρατάς λίγες πόρτες",
+   "example": "Ο αντίπαλος προηγείται στον αγώνα δρόμου και έχει αρχίσει να μαζεύει, ενώ εσύ κρατάς λίγες πόρτες και ένα μοναχό πούλι σου μπορεί να χτυπηθεί."
+  },
+  "fa": {
+   "name": "عقب‌افتاده، مهره‌های زدنی و خانه‌های ازدست‌رفته",
+   "summary": "عقب‌ماندگی پیپ‌هایت، به‌علاوهٔ ۶ برای هر مهره‌ای که حریف بیرون برده و مهره‌های تنهایت به وزن تاس‌هایی که آن‌ها را می‌زنند، منهای ۲ برای هر خانه‌ای که نگه داشته‌ای و یک امتیاز ۱۵ تا وقتی مهره‌ها هنوز با هم تماس دارند.",
+   "plain": "عقبی، مهره‌های تنهایت را می‌شود زد و خانه‌های کمی داری",
+   "example": "حریف در مسابقه جلو است و شروع به بیرون بردن مهره‌ها کرده، در حالی که تو خانه‌های کمی داری و یکی از مهره‌های تنهایت قابل زدن است."
+  }
+ }
+}

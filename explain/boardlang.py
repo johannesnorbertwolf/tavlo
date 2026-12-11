@@ -148,12 +148,51 @@ Values are SCALAR""")
              """mother_pinned{side} (1 if side's last start checker, its mother, is pinned; same as
                   start_trapped{side}. The pinner wins 2 points once its own start is empty)"""))
 
+GRAMMAR_PORTES = (GRAMMAR
+    .replace("""Values are SCALAR""", """Game: PORTES (backgammon, no cube). A single checker (a blot) that the other side lands on
+is HIT: it goes to its owner's BAR and must re-enter in the other side's home (you enter on
+your 24..19 with die 1..6, opp on your 1..6) before any other checker of that side moves.
+Nothing is ever pinned. A win is 2 points (a double game) if the loser has borne off none.
+Values are SCALAR""")
+    .replace("""  held{side}      1 if side holds the point (2+ checkers, or 1 sitting on a pinned enemy)
+  blot{side}      1 if side has exactly one checker there that can be pinned
+  pinning{side}   1 if side is pinning an enemy checker there
+  trapped{side}   1 if a checker of side is pinned (trapped) there
+""", """  held{side}      1 if side holds the point (2+ checkers; the other side cannot land there)
+  blot{side}      1 if side has exactly one checker there (it can be hit)
+""")
+    .replace("""directly (one die, both dice via an open stop, doubles up to 4 steps)""",
+             """directly (one die, both dice via an open stop, doubles up to 4 steps; a side
+                  with checkers on the bar must enter first, from its bar)""")
+    .replace("""move (to an open point, or bear off with the exact number once all of
+                  side's checkers are home)""", """move (to an open point, or bear off once all of side's checkers are home: the
+                  exact number, or a larger one from side's highest point); 0 everywhere
+                  while side has checkers on the bar""")
+    .replace("""  start_trapped{side} (1 if side's start checker is pinned: that side has lost)
+""", """  bar{side} (side's checkers on the bar)
+  entry_open{side} (how many of the 6 points where side enters from the bar are open for it:
+                  0 = side is shut out while on the bar)
+""")
+    .replace("""blocked_rolls{side} rolls out of 36 on which side cannot move at all (neither die can be
+                  played by any free checker) -- a pass if side were on roll""",
+             """blocked_rolls{side} rolls out of 36 on which side cannot move at all (on the bar:
+                  neither die enters; else neither die can be played) -- a pass if on roll""")
+    .replace("""Example: blots of yours that the opponent can pin, weighted by their shots, outside home:""",
+             """Example: blots of yours that the opponent can hit, weighted by their shots, outside home:""")
+    .replace("""Example: opponent checkers (free or pinned) that still have to get past your pins:
+ {"op":"sum","args":[{"op":"mul","args":[{"op":"pinning","side":"you"},
+   {"op":"behind","side":"opp","args":[{"op":"add","args":[{"op":"checkers","side":"opp"},{"op":"trapped","side":"opp"}]}]}]}]}
+Example: rolls on which the opponent pins any blot of yours:""",
+             """Example: opponent on the bar against your home board (fewer open entry points = worse for it):
+ {"op":"mul","args":[{"op":"bar","side":"opp"},{"op":"sub","args":[6,{"op":"entry_open","side":"opp"}]}]}
+Example: rolls on which the opponent hits any blot of yours:"""))
+
 ZONES_FEVGA = {"your_home": (1, 6), "opp_start_table": (7, 12), "opp_home": (13, 18),
                "your_start_table": (19, 24), "all": (1, 24)}
 
 
 def grammar() -> str:
-    return GRAMMAR_FEVGA if V.FEVGA else (GRAMMAR_STD if V.STD else GRAMMAR)
+    return GRAMMAR_FEVGA if V.FEVGA else GRAMMAR_STD if V.STD else GRAMMAR_PORTES if V.PORTES else GRAMMAR
 
 
 def zones() -> dict:
@@ -178,6 +217,10 @@ class Ctx:
         self.op_trap = r[:, 72:96].astype(np.float32)   # opp checker trapped under you
         self.me_off = r[:, 96].astype(np.float32)
         self.op_off = r[:, 97].astype(np.float32)
+        # Portes rows carry the bars (columns 98, 99); zero elsewhere
+        bars = r[:, 98:100].astype(np.float32) if r.shape[1] > 98 else np.zeros((self.N, 2), np.float32)
+        self.me_bar, self.op_bar = bars[:, 0].copy(), bars[:, 1].copy()
+        self.portes = V.PORTES
         self._cache: Dict[str, np.ndarray] = {}
         self.fevga = V.FEVGA
         self.std = V.STD     # standard Plakoto: larger-die bear-off from the highest point
@@ -187,6 +230,13 @@ class Ctx:
 
     def _sk(self, s):
         return "you" if s in ("you", "me") else "opp"
+
+    def bar(self, s):
+        return self.me_bar if self._sk(s) == "you" else self.op_bar
+
+    def entry_open(self, s):
+        """[N, 6] bool: side s can enter from the bar with die 1..6 (its path points 1..6)."""
+        return self.to_path(self.open_for(s) > 0, s)[:, :6]
 
     def to_path(self, f, s):
         """[N, 24] field in points -> in side s's path order (index 0 = its start)."""
@@ -233,7 +283,7 @@ class Ctx:
         if self.fevga:
             return self.to_path(n + tr, s)[:, :18].sum(1) == 0
         outside = (n + tr)[:, 6:] if d < 0 else (n + tr)[:, :18]
-        return (outside.sum(1) == 0)
+        return (outside.sum(1) == 0) & (self.bar(s) == 0)
 
     def mobile(self, s):
         """[N, 24]: number of die values 1..6 a free checker of side s on p can play."""
@@ -256,6 +306,8 @@ class Ctx:
                 tgt[:, die:] = op[:, :-die]
             out += (tgt | (self.bear_off(s, die) & home)).astype(np.float32)
         out *= (n > 0)
+        if self.portes:     # nothing else moves while side has checkers on the bar
+            out *= (self.bar(s) == 0)[:, None]
         self._cache[key] = out
         return out
 
@@ -267,7 +319,7 @@ class Ctx:
         n, tr, _p, d = self.side(s)
         dist = (24 - idx) if d > 0 else (idx + 1)          # pips to bear off from p
         off = np.broadcast_to((dist == die)[None, :], (self.N, 24))
-        if self.std:
+        if self.std or self.portes:
             occ = (n + tr) > 0
             far = np.where(occ, dist[None, :], 0).max(1)    # the highest point's distance
             off = off | ((dist[None, :] == far[:, None]) & (far[:, None] > 0) & (die > dist[None, :]))
@@ -278,6 +330,10 @@ class Ctx:
         key = "reach_" + attacker
         if key in self._cache:
             return self._cache[key]
+        if self.portes:
+            res = self._reach_portes(attacker)
+            self._cache[key] = res
+            return res
         n, _tr, _pin, direction = self.side(attacker)
         src = n > 0
         op = self.open_for(attacker) > 0
@@ -309,6 +365,56 @@ class Ctx:
             res = res[:, :, np.argsort(self.path[self._sk(attacker)])]
         self._cache[key] = res
         return res
+
+    def _reach_portes(self, attacker):
+        """Portes reach with the bar: [36, N, 24]. Worked in the attacker's path order, where
+        its bar sits just before path point 1 (entering with die d lands on path point d).
+        One checker on the bar: it enters with one die, then any checker may use the other;
+        two or more: both dice enter. Doubles: up to 4 entries, the remaining steps free."""
+        src = self.to_path(self.side(attacker)[0] > 0, attacker)
+        op = self.to_path(self.open_for(attacker) > 0, attacker)
+        bar = self.bar(attacker)
+
+        def step(mask, d):
+            out = np.zeros_like(mask)
+            out[:, d:] = mask[:, :-d]
+            return out & op
+
+        def enter(d):
+            out = np.zeros_like(src)
+            out[:, d - 1] = op[:, d - 1]
+            return out
+
+        none, one, many = bar == 0, bar == 1, bar >= 2
+        res = np.zeros((36, self.N, 24), bool)
+        single = {d: step(src, d) for d in range(1, 7)}
+        for k, (a, b) in enumerate(_ROLLS):
+            if a == b:
+                cur, free = src, np.zeros_like(src)
+                for _ in range(4):
+                    cur = step(cur, a)
+                    free |= cur
+                e = enter(a)
+                has_e = e.any(1)
+                barred = np.zeros_like(src)
+                for m in range(1, 5):          # m = checkers to enter (bar count, capped at 4)
+                    rows = (np.minimum(bar, 4) == m) & has_e
+                    if not rows.any():
+                        continue
+                    acc, ce, cs = e.copy(), e.copy(), src.copy()
+                    for _ in range(4 - m):     # the remaining dice: any checker, chained
+                        ce, cs = step(ce, a), step(cs, a)
+                        acc |= ce | cs
+                    barred[rows] = acc[rows]
+                res[k] = np.where(none[:, None], free, barred)
+            else:
+                ea, eb = enter(a), enter(b)
+                base = single[a] | single[b] | step(single[a], b) | step(single[b], a)
+                r1 = (ea | eb | step(ea, b) | step(eb, a)
+                      | (ea.any(1)[:, None] & single[b]) | (eb.any(1)[:, None] & single[a]))
+                rm = ea | eb
+                res[k] = np.where(none[:, None], base, np.where(one[:, None], r1, rm))
+        return res[:, :, np.argsort(self.path[self._sk(attacker)])]
 
     def _path_moves(self, s, op, home):
         """Fevga: [6, N, 24] bool in side s's PATH order: the checker at path k can play die d
@@ -537,7 +643,11 @@ def evaluate(prog, ctx: Ctx):
     if op == "pips":
         n, tr, _p, d = ctx.side(side)
         dist = np.arange(1, 25, dtype=np.float32) if d < 0 else (25 - np.arange(1, 25, dtype=np.float32))
-        return ((n + tr) * dist).sum(1)
+        return ((n + tr) * dist).sum(1) + 25 * ctx.bar(side)
+    if op == "bar" and ctx.portes:
+        return ctx.bar(side).copy()
+    if op == "entry_open" and ctx.portes:
+        return ctx.entry_open(side).sum(1).astype(np.float32)
     if op == "borne_off":
         return (ctx.me_off if side in ("you", "me") else ctx.op_off).copy()
     if op == "on_start":
@@ -560,6 +670,26 @@ def evaluate(prog, ctx: Ctx):
         mask = F(0) > 0
         r = ctx.reach(_other(side))
         return (r & mask[None]).any(2).sum(0).astype(np.float32)
+    if op == "blocked_rolls" and ctx.portes:
+        n, _tr, _p, d = ctx.side(side)
+        op_ = ctx.open_for(side) > 0
+        home = ctx.all_home(side)[:, None]
+        ent = ctx.entry_open(side)                      # [N, 6]
+        on_bar = ctx.bar(side) > 0
+        can = []
+        for die in range(1, 7):
+            tgt = np.zeros_like(op_)
+            if d > 0:
+                tgt[:, :-die] = op_[:, die:]
+            else:
+                tgt[:, die:] = op_[:, :-die]
+            free = ((tgt | (ctx.bear_off(side, die) & home)) & (n > 0)).any(1)
+            can.append(np.where(on_bar, ent[:, die - 1], free))
+        can = np.stack(can, 0)
+        blocked = np.zeros(ctx.N, np.float32)
+        for a, b in _ROLLS:
+            blocked += (~can[a - 1] & ~can[b - 1]).astype(np.float32)
+        return blocked
     if op == "blocked_rolls":
         n, _tr, _p, d = ctx.side(side)
         op_ = ctx.open_for(side) > 0
@@ -583,7 +713,7 @@ def evaluate(prog, ctx: Ctx):
         pts = np.arange(1, 25)
         my_rear = np.where(me, pts, 0).max(1)
         opp_rear = np.where(opp, pts, 99).min(1)
-        return (my_rear > opp_rear).astype(np.float32)
+        return ((my_rear > opp_rear) | (ctx.me_bar > 0) | (ctx.op_bar > 0)).astype(np.float32)
     if op == "rear":
         n, tr, _p, d = ctx.side(side)
         occ = (n + tr) > 0
@@ -592,6 +722,7 @@ def evaluate(prog, ctx: Ctx):
             v = np.where(occ, 25 - pts, 99).min(1)
         else:
             v = np.where(occ, pts, 99).min(1)
+        v = np.where(ctx.bar(side) > 0, 0, v)       # Portes: a checker on the bar is behind the start
         return np.where(v == 99, 25, v).astype(np.float32)
     # ---- arithmetic / logic
     if op in ("add", "mul", "and", "or"):
@@ -783,9 +914,53 @@ def feature_bank_std() -> List[Tuple[str, dict]]:
     return bank
 
 
+def feature_bank_portes() -> List[Tuple[str, dict]]:
+    """Portes: fields x side x zone (no pins) + hitting, the bar and entering."""
+    bank = []
+    zones_ = [(z, {"name": z}) for z in ("your_home", "your_outer", "opp_outer", "opp_home")]
+    blocks = [(f"pts{a}-{a + 2}", {"from": a, "to": a + 2}) for a in range(1, 25, 3)]
+    for s in ("you", "opp"):
+        o = _other(s)
+        fields = [("checkers", _P("checkers", side=s)), ("held", _P("held", side=s)),
+                  ("blots", _P("blot", side=s)),
+                  ("blot_shots", _P("mul", args=[_P("blot", side=s), _P("shots", side=s)]))]
+        for fn, f in fields:
+            bank.append((f"{s}.{fn}", _P("sum", args=[f])))
+            for zn, z in zones_ + blocks:
+                bank.append((f"{s}.{fn}@{zn}", _P("sum", args=[_P("mul", args=[f, _P("zone", **z)])])))
+        home = {"name": "your_home"} if s == "you" else {"name": "opp_home"}
+        entry = {"name": "opp_home"} if s == "you" else {"name": "your_home"}
+        bank += [
+            (f"{s}.pips", _P("pips", side=s)), (f"{s}.borne_off", _P("borne_off", side=s)),
+            (f"{s}.on_start", _P("on_start", side=s)), (f"{s}.max_prime", _P("max_prime", side=s)),
+            (f"{s}.rear", _P("rear", side=s)),
+            (f"{s}.bar", _P("bar", side=s)), (f"{s}.entry_open", _P("entry_open", side=s)),
+            (f"{s}.on_bar_x_closed", _P("mul", args=[_P("bar", side=s), _P("sub", args=[6, _P("entry_open", side=s)])])),
+            (f"{s}.rolls_hitting_blots", _P("rolls_hitting", side=s, args=[_P("blot", side=s)])),
+            (f"{s}.stacks3plus", _P("count", args=[_P("ge", args=[_P("checkers", side=s), 3])])),
+            (f"{s}.spare_checkers", _P("sum", args=[_P("max2", args=[_P("sub", args=[_P("checkers", side=s), 2]), 0])])),
+            (f"{s}.blocked_rolls", _P("blocked_rolls", side=s)),
+            (f"{s}.mobility", _P("sum", args=[_P("mul", args=[_P("mobile", side=s), _P("checkers", side=s)])])),
+            (f"{s}.home_points", _P("sum", args=[_P("mul", args=[_P("held", side=s), _P("zone", **home)])])),
+            # back checkers: still in the other side's home, or on the bar
+            (f"{s}.back_checkers", _P("add", args=[_P("bar", side=s), _P("sum", args=[_P("mul", args=[
+                _P("checkers", side=s), _P("zone", **entry)])])])),
+            (f"{s}.anchors", _P("sum", args=[_P("mul", args=[_P("held", side=s), _P("zone", **entry)])])),
+            # each blot x the enemy checkers that can still reach it (behind it on their path, or on the bar)
+            (f"{s}.blots_facing_enemy", _P("sum", args=[_P("mul", args=[_P("blot", side=s), _P("add", args=[
+                _P("behind", side=o, args=[_P("checkers", side=o)]), _P("bar", side=o)])])])),
+            (f"{s}.points_in_front_of_enemy", _P("sum", args=[_P("mul", args=[_P("held", side=s), _P("gt", args=[
+                _P("behind", side=o, args=[_P("checkers", side=o)]), 0])])])),
+        ]
+    bank += [("contact", _P("contact")),
+             ("pip_diff", _P("sub", args=[_P("pips", side="opp"), _P("pips", side="you")]))]
+    return bank
+
+
 @lru_cache(maxsize=1)
 def bank_programs():
-    return feature_bank_fevga() if V.FEVGA else (feature_bank_std() if V.STD else feature_bank())
+    return (feature_bank_fevga() if V.FEVGA else feature_bank_std() if V.STD
+            else feature_bank_portes() if V.PORTES else feature_bank())
 
 
 def bank_matrix(ctx: Ctx) -> Tuple[List[str], np.ndarray]:

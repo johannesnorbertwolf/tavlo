@@ -1794,7 +1794,7 @@ the spec side's opponent. Combined with tier 1 additively in logit. Signs pinned
 A group of three levers without its exact cell sums singles even when a measured pair is in it
 (combos are super-additive, so such an estimate is conservative).
 
-## Move explainer (on-device, house and standard Plakoto, Fevga)
+## Move explainer (on-device, house and standard Plakoto, Fevga, Portes)
 
 **Fevga (#333).** The same pipeline runs for Fevga from its own resources
 (`ExplainerNet_fevga.bin` = fevga_gold_v4, `ExplainerVocabulary_fevga.json` with
@@ -1818,6 +1818,22 @@ events: `stdEventNames` (160) add `pins_the_mother`, `wins_by_mother_pin`, `wins
 variant's `terminalValue` on every ended board (mother win, draw, 2-point bear-off). Phrases for
 the new events in all five languages (`ExplanationText`, `ExplanationSimple` `prob_motherPinned` /
 `prob_missMother`, `ExplanationHints` polarity + nudges); `Glossary` lists its concepts in Help.
+
+**Portes (#334).** Resources `_portes` (portes_gold_v5, version `portes-v1`). `ExplainPosition`
+reads Portes boards (bars + off trays share slots 0 / 25: `points[0]` = [Black off…, White
+bar…], `points[25]` = [White off…, Black bar…]) into `portes`, `meBar`, `opBar`; pips count a bar
+checker as 25. `BoardProgram`: ops `bar`, `entry_open`; reach with the bar (`reachPortes`, the
+Python `_reach_portes`), `mobile` 0 and `blocked_rolls` = no entering die while on the bar,
+`allHome` needs an empty bar, larger-die bear-off, `contact`/`rear` see the bar. `ExplainPlay`:
+`Grammar.portes`, `portesEventNames` (148: hits, gets hit, dances on the bar, closes out, escapes
+back checkers, wins double, on the bar at the horizon…); a ply's `hitsMade` / `barBefore`.
+Half moves go through `ExplainPlay.applyHalf` (the variant's own apply: hits to the bar,
+borne-off checkers under the bar). Roll channel: group `hits_your_checker_on` → `RollFact`
+kinds `hit` / `hitOn`; a segment from the bar has `from` 25 ("bar/20"). Texts: amounts are
+points of equity (`pp / 50`, "is worth 0.16 points more", as the review's `reportsEquity`);
+hit / bar phrases in `ExplanationText`, `ExplanationHints`, `ExplanationSimple` (`prob_hit*`,
+`prob_getHit`, `prob_dance`, `prob_closedOut`, `prob_double`, `nudge_hit`, `nudge_runBack`,
+`why_saferHit`…). `Glossary` rule words `hit` and `bar`.
 
 Ports the E0 research pipeline (`explain/`, `docs/explainer-research-design.md`,
 `docs/explainer-e0-report.md`) to the engine, so every flagged mistake gets the computed

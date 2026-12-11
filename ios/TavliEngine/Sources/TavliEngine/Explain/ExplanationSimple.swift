@@ -27,6 +27,15 @@ public enum ExplanationSimple {
             return f(lang, moved ? "prob_pinOn_moved" : "prob_pinOn",
                      ["p": "\(point)", "rolls": rolls(r.played, lang)])
         }
+        // Portes: the opponent can hit a lone checker of yours (#334).
+        if let r = worse.first(where: { $0.kind == "hitOn" }), let point = r.point, r.played - r.best >= 2 {
+            let moved = p.segments.contains { $0.played && $0.to == point }
+            return f(lang, moved ? "prob_hitOn_moved" : "prob_hitOn",
+                     ["p": "\(point)", "rolls": rolls(r.played, lang)])
+        }
+        if let r = worse.first(where: { $0.kind == "hit" }), r.played - r.best >= 2 {
+            return f(lang, "prob_hit", ["rolls": rolls(r.played, lang)])
+        }
         if let r = worse.first(where: { $0.kind == "pin" }), r.played - r.best >= 2 {
             return f(lang, "prob_pin", ["rolls": rolls(r.played, lang)])
         }
@@ -87,12 +96,14 @@ public enum ExplanationSimple {
             }
             return nil
         }
-        var out = f(lang, "why_" + theme.dropFirst("nudge_".count))
-        // A concrete comparison for the most common case: how often you can be pinned.
+        let portes = p.vocabulary.hasPrefix("portes")
+        var out = f(lang, "why_" + theme.dropFirst("nudge_".count) + (portes && theme == "nudge_safer" ? "Hit" : ""))
+        // A concrete comparison for the most common case: how often you can be pinned (Portes: hit).
         if theme == "nudge_safer",
-           let r = p.rolls.filter({ ($0.kind == "pin" || $0.kind == "pinOn") && $0.played - $0.best >= 3 })
+           let r = p.rolls.filter({ ["pin", "pinOn", "hit", "hitOn"].contains($0.kind) && $0.played - $0.best >= 3 })
                .max(by: { $0.played - $0.best < $1.played - $1.best }) {
-            out += " " + f(lang, r.best == 0 ? "why_pinRolls_none" : "why_pinRolls",
+            let k = portes ? "why_hitRolls" : "why_pinRolls"
+            out += " " + f(lang, r.best == 0 ? k + "_none" : k,
                            ["a": rolls(r.played, lang), "b": rolls(r.best, lang)])
         }
         return out
@@ -137,6 +148,11 @@ public enum ExplanationSimple {
         "opp_escapes_a_prime": "prob_oppEscapes", "opp_unlocks_the_start": "prob_oppUnlocks",
         // standard Plakoto (#335)
         "opp_pins_the_mother": "prob_motherPinned", "opp_wins_by_mother_pin": "prob_motherPinned",
+        // Portes (#334)
+        "you_gets_hit": "prob_getHit", "opp_hits_a_checker": "prob_getHit", "opp_hits_2plus_in_one_turn": "prob_getHit",
+        "you_dances_on_the_bar": "prob_dance", "you_is_on_the_bar_at_horizon": "prob_dance",
+        "opp_closes_out": "prob_closedOut", "opp_wins_double": "prob_double",
+        "opp_escapes_back_checkers": "prob_oppEscapes",
     ]
     /// Events that are good for you when the explained move makes them less likely.
     static let eventMissed: [String: String] = [
@@ -151,6 +167,11 @@ public enum ExplanationSimple {
         "you_escapes_a_prime": "prob_missEscape", "you_unlocks_the_start": "prob_missUnlock",
         "opp_is_stuck_behind_a_prime": "prob_missTrap",
         "you_pins_the_mother": "prob_missMother", "you_wins_by_mother_pin": "prob_missMother",
+        // Portes (#334)
+        "you_hits_a_checker": "prob_missHit", "you_hits_2plus_in_one_turn": "prob_missHit", "opp_gets_hit": "prob_missHit",
+        "opp_is_on_the_bar_at_horizon": "prob_missHit",
+        "you_closes_out": "prob_missCloseOut", "opp_dances_on_the_bar": "prob_missCloseOut",
+        "you_escapes_back_checkers": "prob_missEscapeBack", "you_wins_double": "prob_missDouble",
     ]
 
     // MARK: Texts
@@ -213,6 +234,24 @@ public enum ExplanationSimple {
             "why_partPlayed": "The main difference is your {part}: it costs the most.",
             "why_partBest": "The main difference is {part} in the best move.",
             "why_concept": "The computer's key idea here: {name}.",
+            "prob_hitOn_moved": "The checker you moved to point {p} now stands alone. Your opponent can hit it with {rolls}.",
+            "prob_hitOn": "Your checker on point {p} stands alone. Your opponent can hit it with {rolls}.",
+            "prob_hit": "This move leaves a checker alone. Your opponent can hit it with {rolls}.",
+            "prob_getHit": "With this move your checkers get hit more often.",
+            "prob_dance": "With this move you are more often stuck on the bar, unable to come back in.",
+            "prob_closedOut": "With this move your opponent more often closes all six home points while you are on the bar.",
+            "prob_double": "With this move your opponent more often wins a double game — that costs 2 points.",
+            "prob_missHit": "This move gives up chances to hit your opponent's checkers.",
+            "prob_missCloseOut": "This move gives up chances to keep your opponent stuck on the bar.",
+            "prob_missEscapeBack": "This move makes it harder to bring your last checkers out of your opponent's home board.",
+            "prob_missDouble": "This move gives up chances to win a double game — that is worth 2 points.",
+            "nudge_hit": "Can you hit one of your opponent's lone checkers?",
+            "nudge_runBack": "Bring your last checkers out of your opponent's home board in time.",
+            "why_hit": "The best move gives you more chances to hit your opponent's checkers.",
+            "why_runBack": "The best move brings your last checkers out of your opponent's home board sooner.",
+            "why_saferHit": "The best move leaves fewer of your checkers where your opponent can hit them.",
+            "why_hitRolls": "After your move they can hit you with {a}, after the best move with {b}.",
+            "why_hitRolls_none": "After your move they can hit you with {a}, after the best move not at all.",
         ],
         "de": [
             "r_none": "keinem Wurf", "r_few": "wenigen Würfen", "r_some": "einigen Würfen",
@@ -271,6 +310,24 @@ public enum ExplanationSimple {
             "why_partPlayed": "Der Hauptunterschied ist dein {part}: Das kostet am meisten.",
             "why_partBest": "Der Hauptunterschied ist {part} im besten Zug.",
             "why_concept": "Die Kernidee des Computers hier: {name}.",
+            "prob_hitOn_moved": "Der Stein, den du auf Feld {p} gezogen hast, steht jetzt allein. Der Gegner kann ihn mit {rolls} schlagen.",
+            "prob_hitOn": "Dein Stein auf Feld {p} steht allein. Der Gegner kann ihn mit {rolls} schlagen.",
+            "prob_hit": "Dieser Zug lässt einen Stein allein stehen. Der Gegner kann ihn mit {rolls} schlagen.",
+            "prob_getHit": "Mit diesem Zug werden deine Steine öfter geschlagen.",
+            "prob_dance": "Mit diesem Zug hängst du öfter auf der Bar fest und kommst nicht wieder hinein.",
+            "prob_closedOut": "Mit diesem Zug besetzt der Gegner öfter alle sechs Felder seines Heimfelds, während du auf der Bar bist.",
+            "prob_double": "Mit diesem Zug gewinnt der Gegner öfter doppelt — das kostet 2 Punkte.",
+            "prob_missHit": "Dieser Zug verschenkt Chancen, Steine des Gegners zu schlagen.",
+            "prob_missCloseOut": "Dieser Zug verschenkt Chancen, den Gegner auf der Bar festzuhalten.",
+            "prob_missEscapeBack": "Mit diesem Zug bekommst du deine letzten Steine schwerer aus dem Heimfeld des Gegners.",
+            "prob_missDouble": "Dieser Zug verschenkt Chancen auf einen doppelten Sieg — der ist 2 Punkte wert.",
+            "nudge_hit": "Kannst du einen einzelnen Stein des Gegners schlagen?",
+            "nudge_runBack": "Hol deine letzten Steine rechtzeitig aus dem Heimfeld des Gegners.",
+            "why_hit": "Der beste Zug gibt dir mehr Chancen, Steine des Gegners zu schlagen.",
+            "why_runBack": "Der beste Zug holt deine letzten Steine früher aus dem Heimfeld des Gegners.",
+            "why_saferHit": "Der beste Zug lässt weniger deiner Steine dort stehen, wo der Gegner sie schlagen kann.",
+            "why_hitRolls": "Nach deinem Zug kann er dich mit {a} schlagen, nach dem besten Zug mit {b}.",
+            "why_hitRolls_none": "Nach deinem Zug kann er dich mit {a} schlagen, nach dem besten Zug gar nicht.",
         ],
         "nl": [
             "r_none": "geen enkele worp", "r_few": "een paar worpen", "r_some": "een aantal worpen",
@@ -329,6 +386,24 @@ public enum ExplanationSimple {
             "why_partPlayed": "Het grootste verschil is jouw {part}: dat kost het meest.",
             "why_partBest": "Het grootste verschil is {part} in de beste zet.",
             "why_concept": "Het hoofdidee van de computer hier: {name}.",
+            "prob_hitOn_moved": "De steen die je naar punt {p} hebt gezet, staat nu alleen. De tegenstander kan hem slaan met {rolls}.",
+            "prob_hitOn": "Je steen op punt {p} staat alleen. De tegenstander kan hem slaan met {rolls}.",
+            "prob_hit": "Deze zet laat een steen alleen staan. De tegenstander kan hem slaan met {rolls}.",
+            "prob_getHit": "Met deze zet worden je stenen vaker geslagen.",
+            "prob_dance": "Met deze zet sta je vaker vast op de bar en kom je niet meer in.",
+            "prob_closedOut": "Met deze zet bezet de tegenstander vaker alle zes punten van zijn thuisbord terwijl jij op de bar staat.",
+            "prob_double": "Met deze zet wint de tegenstander vaker dubbel — dat kost 2 punten.",
+            "prob_missHit": "Deze zet laat kansen liggen om stenen van de tegenstander te slaan.",
+            "prob_missCloseOut": "Deze zet laat kansen liggen om de tegenstander op de bar vast te houden.",
+            "prob_missEscapeBack": "Met deze zet krijg je je laatste stenen moeilijker uit het thuisbord van de tegenstander.",
+            "prob_missDouble": "Deze zet laat kansen liggen om dubbel te winnen — dat is 2 punten waard.",
+            "nudge_hit": "Kun je een losse steen van de tegenstander slaan?",
+            "nudge_runBack": "Haal je laatste stenen op tijd uit het thuisbord van de tegenstander.",
+            "why_hit": "De beste zet geeft je meer kansen om stenen van de tegenstander te slaan.",
+            "why_runBack": "De beste zet haalt je laatste stenen eerder uit het thuisbord van de tegenstander.",
+            "why_saferHit": "De beste zet laat minder van je stenen staan waar de tegenstander ze kan slaan.",
+            "why_hitRolls": "Na jouw zet kan hij je slaan met {a}, na de beste zet met {b}.",
+            "why_hitRolls_none": "Na jouw zet kan hij je slaan met {a}, na de beste zet helemaal niet.",
         ],
         "el": [
             "r_none": "καμία ζαριά", "r_few": "λίγες ζαριές", "r_some": "αρκετές ζαριές",
@@ -387,6 +462,24 @@ public enum ExplanationSimple {
             "why_partPlayed": "Η κύρια διαφορά είναι το δικό σου {part}: αυτό κοστίζει περισσότερο.",
             "why_partBest": "Η κύρια διαφορά είναι το {part} της καλύτερης κίνησης.",
             "why_concept": "Η βασική ιδέα του υπολογιστή εδώ: {name}.",
+            "prob_hitOn_moved": "Το πούλι που έπαιξες στη θέση {p} μένει τώρα μόνο του. Ο αντίπαλος μπορεί να το χτυπήσει με {rolls}.",
+            "prob_hitOn": "Το πούλι σου στη θέση {p} είναι μόνο του. Ο αντίπαλος μπορεί να το χτυπήσει με {rolls}.",
+            "prob_hit": "Αυτή η κίνηση αφήνει ένα πούλι μόνο του. Ο αντίπαλος μπορεί να το χτυπήσει με {rolls}.",
+            "prob_getHit": "Με αυτή την κίνηση τα πούλια σου χτυπιούνται πιο συχνά.",
+            "prob_dance": "Με αυτή την κίνηση μένεις πιο συχνά με πούλι έξω χωρίς να μπορείς να ξαναμπείς.",
+            "prob_closedOut": "Με αυτή την κίνηση ο αντίπαλος κλείνει πιο συχνά και τις έξι θέσεις του σπιτιού του ενώ έχεις πούλι έξω.",
+            "prob_double": "Με αυτή την κίνηση ο αντίπαλος κερδίζει πιο συχνά διπλά — αυτό κοστίζει 2 πόντους.",
+            "prob_missHit": "Αυτή η κίνηση χάνει ευκαιρίες να χτυπήσεις πούλια του αντιπάλου.",
+            "prob_missCloseOut": "Αυτή η κίνηση χάνει ευκαιρίες να κρατήσεις τον αντίπαλο έξω.",
+            "prob_missEscapeBack": "Με αυτή την κίνηση βγάζεις πιο δύσκολα τα τελευταία σου πούλια από το σπίτι του αντιπάλου.",
+            "prob_missDouble": "Αυτή η κίνηση χάνει ευκαιρίες για διπλή νίκη — αυτή αξίζει 2 πόντους.",
+            "nudge_hit": "Μπορείς να χτυπήσεις ένα μοναχό πούλι του αντιπάλου;",
+            "nudge_runBack": "Βγάλε έγκαιρα τα τελευταία σου πούλια από το σπίτι του αντιπάλου.",
+            "why_hit": "Η καλύτερη κίνηση σου δίνει περισσότερες ευκαιρίες να χτυπήσεις πούλια του αντιπάλου.",
+            "why_runBack": "Η καλύτερη κίνηση βγάζει νωρίτερα τα τελευταία σου πούλια από το σπίτι του αντιπάλου.",
+            "why_saferHit": "Η καλύτερη κίνηση αφήνει λιγότερα πούλια σου εκεί όπου ο αντίπαλος μπορεί να τα χτυπήσει.",
+            "why_hitRolls": "Μετά την κίνησή σου μπορεί να σε χτυπήσει με {a}, μετά την καλύτερη κίνηση με {b}.",
+            "why_hitRolls_none": "Μετά την κίνησή σου μπορεί να σε χτυπήσει με {a}, μετά την καλύτερη κίνηση καθόλου.",
         ],
         "fa": [
             "r_none": "هیچ تاسی", "r_few": "چند تاس", "r_some": "تعدادی از تاس‌ها",
@@ -445,6 +538,24 @@ public enum ExplanationSimple {
             "why_partPlayed": "تفاوت اصلی {part} توست: بیشترین هزینه را دارد.",
             "why_partBest": "تفاوت اصلی {part} در بهترین حرکت است.",
             "why_concept": "ایدهٔ اصلی کامپیوتر اینجا: {name}.",
+            "prob_hitOn_moved": "مهره‌ای که به خانهٔ {p} بردی حالا تنهاست. حریف با {rolls} می‌تواند آن را بزند.",
+            "prob_hitOn": "مهره‌ات در خانهٔ {p} تنهاست. حریف با {rolls} می‌تواند آن را بزند.",
+            "prob_hit": "این حرکت یک مهره را تنها می‌گذارد. حریف با {rolls} می‌تواند آن را بزند.",
+            "prob_getHit": "با این حرکت مهره‌هایت بیشتر زده می‌شوند.",
+            "prob_dance": "با این حرکت بیشتر روی بار گیر می‌افتی و نمی‌توانی وارد شوی.",
+            "prob_closedOut": "با این حرکت حریف بیشتر هر شش خانهٔ خانه‌اش را می‌بندد، وقتی تو روی بار هستی.",
+            "prob_double": "با این حرکت حریف بیشتر دوبل می‌برد — این ۲ امتیاز هزینه دارد.",
+            "prob_missHit": "این حرکت فرصت زدن مهره‌های حریف را از دست می‌دهد.",
+            "prob_missCloseOut": "این حرکت فرصت نگه داشتن حریف روی بار را از دست می‌دهد.",
+            "prob_missEscapeBack": "با این حرکت بیرون آوردن آخرین مهره‌هایت از خانهٔ حریف سخت‌تر می‌شود.",
+            "prob_missDouble": "این حرکت فرصت بردن دوبل را از دست می‌دهد — که ۲ امتیاز ارزش دارد.",
+            "nudge_hit": "می‌توانی یکی از مهره‌های تنهای حریف را بزنی؟",
+            "nudge_runBack": "آخرین مهره‌هایت را به‌موقع از خانهٔ حریف بیرون بیاور.",
+            "why_hit": "بهترین حرکت فرصت بیشتری برای زدن مهره‌های حریف به تو می‌دهد.",
+            "why_runBack": "بهترین حرکت آخرین مهره‌هایت را زودتر از خانهٔ حریف بیرون می‌آورد.",
+            "why_saferHit": "بهترین حرکت مهره‌های کمتری از تو را جایی می‌گذارد که حریف بتواند آن‌ها را بزند.",
+            "why_hitRolls": "پس از حرکت تو حریف با {a} می‌تواند تو را بزند، پس از بهترین حرکت با {b}.",
+            "why_hitRolls_none": "پس از حرکت تو حریف با {a} می‌تواند تو را بزند، پس از بهترین حرکت اصلاً نه.",
         ],
     ]
 }

@@ -132,9 +132,20 @@ class Pos:
     op_pinned: np.ndarray   # 1 if an OPPONENT checker is trapped under you on p
     me_off: int
     op_off: int
+    me_bar: int = 0         # Portes: your checkers on the bar (= your point 25)
+    op_bar: int = 0         # Portes: the opponent's checkers on the bar (= your point 0)
 
     @staticmethod
     def from_board(board: Board, you: int) -> "Pos":
+        if V.PORTES:
+            me_n, op_n = np.zeros(24, np.int8), np.zeros(24, np.int8)
+            z = np.zeros(24, np.int8)
+            for i in range(1, 25):
+                v = board.p[i] * you
+                if v:
+                    (me_n if v > 0 else op_n)[to_you(i, you) - 1] = abs(v)
+            return Pos(me_n, op_n, z, z.copy(), board.borne_off[you], board.borne_off[-you],
+                       board.bar(you), board.bar(-you))
         me_n = np.zeros(24, np.int8)
         op_n = np.zeros(24, np.int8)
         me_p = np.zeros(24, np.int8)
@@ -155,15 +166,28 @@ class Pos:
         return Pos(me_n, op_n, me_p, op_p, board.borne_off[you], board.borne_off[-you])
 
     def to_row(self) -> np.ndarray:
-        return np.concatenate([self.me_n, self.op_n, self.me_pinned, self.op_pinned,
-                               [self.me_off, self.op_off]]).astype(np.int8)
+        tail = [self.me_off, self.op_off] + ([self.me_bar, self.op_bar] if V.PORTES else [])
+        return np.concatenate([self.me_n, self.op_n, self.me_pinned, self.op_pinned, tail]).astype(np.int8)
 
     @staticmethod
     def from_row(r: np.ndarray) -> "Pos":
         r = np.asarray(r)
-        return Pos(r[0:24], r[24:48], r[48:72], r[72:96], int(r[96]), int(r[97]))
+        bars = (int(r[98]), int(r[99])) if len(r) > 98 else (0, 0)
+        return Pos(r[0:24], r[24:48], r[48:72], r[72:96], int(r[96]), int(r[97]), *bars)
 
     def to_board(self, you: int) -> Board:
+        if V.PORTES:
+            b = V.BoardClass()
+            for p in range(24):
+                i = from_you(p + 1, you)
+                if self.me_n[p]:
+                    b.set_point(i, you, int(self.me_n[p]))
+                elif self.op_n[p]:
+                    b.set_point(i, -you, int(self.op_n[p]))
+            for c, k in ((you, self.me_bar), (-you, self.op_bar)):
+                b.set_point(0 if c == WHITE else 25, c, int(k))
+            b.borne_off = {you: int(self.me_off), -you: int(self.op_off)}
+            return b
         b = V.BoardClass()
         for p in range(24):
             i = from_you(p + 1, you)
@@ -188,7 +212,7 @@ class Pos:
         for k, p in enumerate(V.opp_path_points()):
             dist[p - 1] = 24 - k
         op = int(((self.op_n + self.op_pinned) * dist).sum())
-        return me, op
+        return me + 25 * int(self.me_bar), op + 25 * int(self.op_bar)
 
     def render(self) -> str:
         """Compact list format for LLM prompts (never ask a model to count from it)."""
@@ -209,6 +233,14 @@ class Pos:
                 s += "  | pinned under opponent on " + ",".join(pins)
             return s
         me_pip, op_pip = self.pips()
+        if V.PORTES:
+            def pside(n):
+                return " ".join(f"{p}:{int(n[p - 1])}" + ("(blot)" if n[p - 1] == 1 else "")
+                                for p in range(24, 0, -1) if n[p - 1])
+            return (f"YOU (path 24->1, home 1-6, you enter on 24..19): {pside(self.me_n)}  bar={self.me_bar} "
+                    f"off={self.me_off} pips={me_pip}\n"
+                    f"OPP (path 1->24, home 19-24, enters on your 1..6): {pside(self.op_n)}  bar={self.op_bar} "
+                    f"off={self.op_off} pips={op_pip}")
         if V.FEVGA:
             def fside(n):
                 return " ".join(f"{p}:{int(n[p - 1])}" for p in range(24, 0, -1) if n[p - 1])
@@ -226,6 +258,15 @@ def move_notation(board_before: Board, move: Move, you: int) -> str:
     b = board_before.clone()
     toks = []
     for h in move.halves:
+        if V.PORTES:
+            src_s = "bar" if h.src in (0, 25) else str(to_you(h.src, you))
+            if h.dst <= 0 or h.dst >= 25:
+                toks.append(f"{src_s}/off")
+            else:
+                hit = b.p[h.dst] * you == -1
+                toks.append(f"{src_s}/{to_you(h.dst, you)}" + ("*" if hit else ""))
+            b.apply_half(h.src, h.dst, you)
+            continue
         src = to_you(h.src, you)
         if b.is_off_board(h.dst):
             dst_s = "off"
@@ -239,6 +280,11 @@ def move_notation(board_before: Board, move: Move, you: int) -> str:
 
 
 def board_from_state(state: list) -> Board:
+    if V.PORTES:     # ["portes", p, white_off, black_off]
+        b = V.BoardClass()
+        b.p = list(state[1])
+        b.borne_off = {WHITE: state[2], BLACK: state[3]}
+        return b
     b = V.BoardClass()
     b.n = list(state[0])
     b.color = list(state[1])
@@ -248,4 +294,6 @@ def board_from_state(state: list) -> Board:
 
 
 def board_state(b: Board) -> list:
+    if V.PORTES:
+        return ["portes", list(b.p), b.borne_off[WHITE], b.borne_off[BLACK]]
     return [list(b.n), list(b.color), [int(x) for x in b.pinned], b.borne_off[WHITE], b.borne_off[BLACK]]

@@ -56,7 +56,7 @@ def run_part(args):
     t0 = time.time()
     dec_id = 0
     for g in range(n_games):
-        b = eng.ruleset.initial_board(eng.config)
+        b = V.initial_board(eng)
         players = {}
         for c in (WHITE, BLACK):
             players[c] = (V.MODEL_TAG, None) if rng.random() < 0.5 else (lambda p: (os.path.basename(p)[:-4], older[p]))(rng.choice(OLDER))
@@ -121,6 +121,7 @@ def run_part(args):
                     "siblings": sib,
                 })
             fb, fl = forced_flags(b, c, moves, snapshot(b, c).get("blots", 0))
+            bars_before = (V.bar_count(b, c), V.bar_count(b, -c))
             b.apply(moves[played], c)
             rec = {"mover": c, "pass": False, "forced_break": fb, "forced_blot": fl, "n_moves": len(moves),
                    "snap": {c: snapshot(b, c), -c: snapshot(b, -c)}, "race": is_race(b)}
@@ -130,6 +131,9 @@ def run_part(args):
             else:
                 prev = game_recs[-1][4]["snap"][c]["pins_held"] if game_recs else 0
                 rec["pins_made"] = max(0, rec["snap"][c]["pins_held"] - prev)
+            if V.PORTES:   # as play_ply: hits = opponent checkers newly on the bar
+                rec["bar_before"] = bars_before[0]
+                rec["hits_made"] = max(0, rec["snap"][-c]["bar"] - bars_before[1])
             game_recs.append((did, c, Pos.from_board(b, c).to_row(), rec["snap"], rec))
             if rec["over"]:
                 break

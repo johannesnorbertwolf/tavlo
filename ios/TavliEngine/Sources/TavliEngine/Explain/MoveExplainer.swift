@@ -4,7 +4,7 @@ import Foundation
 /// facts behind "why is the best move better than the played one". Language-neutral and
 /// persisted with the game's analysis (`AnalysisEntry.explanation`); the text is rendered
 /// on demand by `ExplanationText`. Points are in the MOVER's path coordinates
-/// (24 → 1, 0 = borne off); pp = percentage points of the mover's win chance.
+/// (24 → 1, 0 = borne off; Portes: a segment from 25 = from the bar); pp = percentage points of the mover's win chance.
 public struct ExplanationPacket: Codable, Equatable, Sendable {
     public static let currentVersion = 1
 
@@ -30,6 +30,7 @@ public struct ExplanationPacket: Codable, Equatable, Sendable {
 
     public struct RollFact: Codable, Equatable, Sendable {
         /// "pin" (opponent pins one of your checkers), "pinOn" (… on `point`), "pass",
+        /// Portes: "hit" / "hitOn" (the opponent hits your blot),
         /// "point" (opponent makes a new point), "win"; Fevga: "block" (the opponent traps
         /// more of your checkers behind a block of 4+ points).
         public let kind: String
@@ -83,7 +84,8 @@ public struct ExplanationPacket: Codable, Equatable, Sendable {
 }
 
 /// Builds `ExplanationPacket`s on device for house Plakoto (gold_v11 + its vocabulary),
-/// standard Plakoto (plakoto_standard_gold_v7, #335) and Fevga (fevga_gold_v4); each has its
+/// standard Plakoto (plakoto_standard_gold_v7, #335), Fevga (fevga_gold_v4) and Portes
+/// (portes_gold_v5, #334); each has its
 /// own net and vocabulary, and the vocabulary's `variant` picks the rules.
 /// Mirrors `explain/narrate.py build_packets`; every channel is pinned to the Python
 /// research code by the parity tests. Synchronous and CPU-bound: run it off the main
@@ -107,18 +109,22 @@ public final class MoveExplainer: @unchecked Sendable {
     let encoder: any BoardEncoding
     /// Fevga rules and coordinates (from the vocabulary's variant).
     let fevga: Bool
+    /// Portes rules (#334): hits, the bar, entering.
+    let portes: Bool
 
     public init(net: ExplainerNet, vocabulary: ExplainerVocabulary, settings: Settings = Settings()) {
         self.net = net
         self.vocabulary = vocabulary
         self.settings = settings
         self.fevga = vocabulary.variant == GameVariants.fevga.id
+        self.portes = vocabulary.variant == GameVariants.portes.id
         self.config = GameConfig(variant: GameVariants.variant(forID: vocabulary.variant) ?? GameVariants.plakoto)
         self.encoder = config.variant.makeEncoder(config: config)
     }
 
     /// The variants the explainer has resources for.
-    public static let variantIDs = [GameVariants.plakoto.id, GameVariants.plakotoStandard.id, GameVariants.fevga.id]
+    public static let variantIDs = [GameVariants.plakoto.id, GameVariants.plakotoStandard.id, GameVariants.fevga.id,
+                                    GameVariants.portes.id]
 
     /// The bundled explainer for `variant` (house Plakoto by default), or `nil` if its
     /// resources are missing.
@@ -143,7 +149,7 @@ public final class MoveExplainer: @unchecked Sendable {
         MoveExplainer(net: net.throttled(by: checkpoint), vocabulary: vocabulary, settings: settings)
     }
 
-    /// Whether games under `config` can be explained (house or standard Plakoto, or Fevga; no handicap rules).
+    /// Whether games under `config` can be explained (house or standard Plakoto, Fevga or Portes; no handicap rules).
     public static func supports(_ config: GameConfig) -> Bool {
         variantIDs.contains(config.variant.id) && config.handicapRules == nil
     }
@@ -159,7 +165,7 @@ public final class MoveExplainer: @unchecked Sendable {
         let b0 = ExplainPlay.copy(before)
         func after(_ pairs: [[Int]]) -> GameBoard {
             let b = ExplainPlay.copy(b0)
-            for h in pairs { b.applyHalfMove(HalfMove(from: b.points[h[0]], to: b.points[h[1]], color: you)) }
+            for h in pairs { ExplainPlay.applyHalf(b, HalfMove(from: b.points[h[0]], to: b.points[h[1]], color: you)) }
             return b
         }
         let bA = after(played), bB = after(best)
@@ -190,14 +196,15 @@ public final class MoveExplainer: @unchecked Sendable {
         // move segments
         let segs = try ExplainAttribution.segments(net, encoder, before: b0, you: you, played: played, best: best)
         let segFacts = segs.sorted { abs($0.pp) > abs($1.pp) }.prefix(3).map {
-            ExplanationPacket.Segment(played: $0.played, from: Self.youPoint($0.from, you, fevga: fevga),
+            ExplanationPacket.Segment(played: $0.played, from: portes && ($0.from == 0 || $0.from == 25) ? 25
+                                                               : Self.youPoint($0.from, you, fevga: fevga),
                                       to: Self.youPoint($0.to, you, fevga: fevga), pp: Double($0.pp))
         }
 
         // opponent-roll channel
         let rb = try ExplainAttribution.rollBreakdown(net, encoder, played: bA, best: bB, you: you)
         var rolls: [ExplanationPacket.RollFact] = []
-        for (key, kind) in [("pins_your_checker_on", "pin"), ("opp_blocks_you", "block"), ("opp_passes", "pass"),
+        for (key, kind) in [("pins_your_checker_on", "pin"), ("hits_your_checker_on", "hit"), ("opp_blocks_you", "block"), ("opp_passes", "pass"),
                             ("opp_makes_point", "point"), ("opp_wins", "win")] {
             if let g = rb.groups[key], g.played != g.best {
                 rolls.append(.init(kind: kind, point: nil, played: g.played, best: g.best))
@@ -206,7 +213,7 @@ public final class MoveExplainer: @unchecked Sendable {
         for (p, g) in rb.pinsByPoint.sorted(by: { abs($0.value.played - $0.value.best) > abs($1.value.played - $1.value.best)
                                                    || (abs($0.value.played - $0.value.best) == abs($1.value.played - $1.value.best) && $0.key < $1.key) }).prefix(2)
             where g.played != g.best {
-            rolls.append(.init(kind: "pinOn", point: p, played: g.played, best: g.best))
+            rolls.append(.init(kind: portes ? "hitOn" : "pinOn", point: p, played: g.played, best: g.best))
         }
 
         // consequences: paired rollouts with common dice

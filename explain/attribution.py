@@ -27,8 +27,10 @@ from explain.play import snapshot
 from explain import variant as V
 
 # roll-channel groups (rolls of 36 per effect of the opponent's best reply)
+#: the per-point list key of a reply effect (pins in Plakoto, hits in Portes; none in Fevga)
+POINT_KEY = "hits_your_checker_on" if V.PORTES else "pins_your_checker_on"
 ROLL_GROUPS = (("opp_blocks_you", "opp_passes", "opp_makes_point", "opp_wins") if V.FEVGA
-               else ("pins_your_checker_on", "opp_passes", "opp_makes_point", "opp_wins"))
+               else (POINT_KEY, "opp_passes", "opp_makes_point", "opp_wins"))
 
 L2 = 2
 
@@ -45,7 +47,7 @@ def after(dec, idx: int) -> Board:
 
 def is_net_position(eng: Engine, b: Board, mover: int) -> bool:
     """True if the afterstate is valued by the net (not terminal, not an exact race)."""
-    if V.STD and b.is_over():
+    if V.terminal(b):
         return False
     if b.has_won(mover):
         return False
@@ -53,7 +55,7 @@ def is_net_position(eng: Engine, b: Board, mover: int) -> bool:
 
 
 def value_after(eng: Engine, b: Board, mover: int) -> float:
-    if V.STD and b.is_over():   # draws and 2-point wins: the ruleset's terminal value
+    if V.terminal(b):   # draws and 2-point wins: the ruleset's terminal value
         return eng.ruleset.terminal_value(b, mover)
     if b.has_won(mover):
         return 1.0
@@ -121,7 +123,7 @@ def _opp_reply(eng: Engine, b: Board, you: int, d1: int, d2: int):
     xs, slots = [], []
     for k, m in enumerate(moves):
         tok = b.apply(m, opp)
-        if V.STD and b.is_over():
+        if V.terminal(b):
             vals.append(eng.ruleset.terminal_value(b, you))
         elif b.has_won(opp):
             vals.append(0.0)
@@ -147,7 +149,7 @@ def _opp_reply(eng: Engine, b: Board, you: int, d1: int, d2: int):
 
 def value_on_roll(eng: Engine, b: Board, you: int) -> float:
     """YOUR value with you on roll (after an opponent pass)."""
-    if V.STD and b.is_over():
+    if V.terminal(b):
         return eng.ruleset.terminal_value(b, you)
     if b.has_won(you):
         return 1.0
@@ -172,8 +174,15 @@ def _reply_effect(b_before: Board, b_after: Board, you: int, move) -> Dict:
         return {"opp_passes": False, "opp_blocks_you": y1["behind_prime"] > y0["behind_prime"],
                 "opp_wins": b_after.has_won(opp), "opp_makes_point": s1["held"] > s0["held"]}
     if move is None:
-        return {"opp_passes": True, "pins_your_checker_on": [], "opp_wins": False, "opp_makes_point": False}
+        return {"opp_passes": True, POINT_KEY: [], "opp_wins": False, "opp_makes_point": False}
     s0, s1 = snapshot(b_before, opp), snapshot(b_after, opp)
+    if V.PORTES:
+        # your blots the reply hits (your points, from the slots that changed hands)
+        hit_pts = [to_you(i, you) for i in range(1, 25)
+                   if b_before.p[i] * you == 1 and b_after.p[i] * you <= 0
+                   and b_after.bar(you) > b_before.bar(you)]
+        return {"opp_passes": False, POINT_KEY: sorted(hit_pts), "opp_wins": b_after.has_won(opp),
+                "opp_makes_point": s1["held"] > s0["held"]}
     pinned_pts = []
     for i in range(1, 25):
         if b_after.pinned[i] and b_after.color[i] == opp and not (b_before.pinned[i] and b_before.color[i] == opp):
@@ -192,7 +201,7 @@ def roll_breakdown(eng: Engine, bA: Board, bB: Board, you: int) -> dict:
     gap2 = sum(r["w36"] / 36 * (r["vB"] - r["vA"]) for r in rows)
 
     def count(eff_key, which):
-        return sum(r["w36"] for r in rows if (bool(r[which][eff_key]) if eff_key != "pins_your_checker_on" else bool(r[which][eff_key])))
+        return sum(r["w36"] for r in rows if bool(r[which][eff_key]))
 
     groups = {}
     for key in ROLL_GROUPS:
@@ -201,7 +210,7 @@ def roll_breakdown(eng: Engine, bA: Board, bB: Board, you: int) -> dict:
     pin_pts = {}
     for r in rows:
         for side, k in (("played", "effA"), ("best", "effB")):
-            for p in r[k].get("pins_your_checker_on", []):
+            for p in r[k].get(POINT_KEY, []):
                 pin_pts.setdefault(p, {"played": 0, "best": 0})[side] += r["w36"]
     return {"rows": rows, "gap_2ply_recomputed": gap2, "groups": groups, "pins_by_point": pin_pts}
 
@@ -304,7 +313,8 @@ def segments(eng: Engine, dec, a_idx: int, b_idx: int) -> dict:
 
     def fmt(p):
         s, d = p
-        return f"{to_you(s, you)}/{'off' if d in (0, 25) else to_you(d, you)}"
+        src = "bar" if V.PORTES and s in (0, 25) else to_you(s, you)
+        return f"{src}/{'off' if d in (0, 25) else to_you(d, you)}"
     segs = [{"who": "played" if who == "A" else "best", "path": fmt(p),
              "pp": float(phi[k] * 100)} for k, (who, p) in enumerate(players)]
     return {"segments": segs, "shared": [fmt(p) for p in shared],

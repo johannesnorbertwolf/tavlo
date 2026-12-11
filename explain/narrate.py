@@ -83,6 +83,16 @@ EVENT_TEXT = {  # (you, opponent)
                           "the opponent's first checker passes your start, so more can leave its start"),
     "has_5plus_points": ("you hold five or more points", "the opponent holds five or more points"),
     "wins_double": ("you win a double game", "the opponent wins a double game"),
+    # Portes
+    "hits_a_checker": ("you hit a checker", "the opponent hits a checker"),
+    "hits_2plus_in_one_turn": ("you hit two checkers in one turn", "the opponent hits two checkers in one turn"),
+    "gets_hit": ("you get a checker hit", "the opponent gets a checker hit"),
+    "dances_on_the_bar": ("you cannot enter from the bar", "the opponent cannot enter from the bar"),
+    "closes_out": ("you close out a checker on the bar (all six home points held)",
+                   "the opponent closes out your checker on the bar (all six home points held)"),
+    "escapes_back_checkers": ("your last back checker escapes the opponent's home",
+                              "the opponent's last back checker escapes your home"),
+    "is_on_the_bar_at_horizon": ("you still have a checker on the bar", "the opponent still has a checker on the bar"),
     "holds_a_4prime_at_horizon": ("you still hold a 4-point prime", "the opponent still holds a 4-point prime"),
 }
 
@@ -167,6 +177,7 @@ def build_packets():
         rolls = []
         g = a["rolls"]["groups"]
         txt = {"pins_your_checker_on": "rolls on which the opponent pins one of your checkers",
+               "hits_your_checker_on": "rolls on which the opponent hits one of your checkers",
                "opp_blocks_you": "rolls on which the opponent traps more of your checkers behind a block of 4+ points",
                "opp_passes": "rolls on which the opponent cannot move",
                "opp_makes_point": "rolls on which the opponent makes a new point",
@@ -176,7 +187,7 @@ def build_packets():
                 rolls.append({"id": f"K{len(rolls) + 1}", "what": txt[key], "played_of_36": v["played"], "best_of_36": v["best"]})
         for p, v in sorted(a["rolls"].get("pins_by_point", {}).items(), key=lambda t: -abs(t[1]["played"] - t[1]["best"]))[:2]:
             if v["played"] != v["best"]:
-                rolls.append({"id": f"K{len(rolls) + 1}", "what": f"rolls on which the opponent pins your checker on your {p}-point",
+                rolls.append({"id": f"K{len(rolls) + 1}", "what": f"rolls on which the opponent {'hits' if V.PORTES else 'pins'} your checker on your {p}-point",
                               "played_of_36": v["played"], "best_of_36": v["best"]})
         pk["rolls"] = rolls
         # consequences
@@ -312,7 +323,10 @@ def check(narr: dict, pk: dict, glossary: List[str]) -> dict:
 
 # --------------------------------------------------------------------------- narrators
 
-NARR_GAME = ("Fevga (Greek long backgammon: both sides run the same way round; one checker holds a point "
+NARR_GAME = ("Portes (backgammon without the doubling cube: landing on a lone enemy checker, a blot, hits it to the "
+             "bar, and it must re-enter in the opponent's home before anything else moves; bearing off all 15 wins "
+             "1 point, 2 (a double game) if the opponent has borne off none; values are in points of equity)" if V.PORTES else
+             "Fevga (Greek long backgammon: both sides run the same way round; one checker holds a point "
              "and nothing is hit or pinned; blocking with primes and timing decide; bearing off all 15 wins, "
              "a double game if the opponent has borne off none)" if V.FEVGA else
              "standard Plakoto (a Greek backgammon variant: no hitting; landing on a lone enemy checker pins it; "
@@ -366,6 +380,18 @@ def trivial_explanation(pk, a, coef) -> str:
                  "their points within 6 in front of your last checker", "their points within 12 in front of your last checker",
                  "their checkers home", "your checkers home", "pure race"]
         scale = np.array([360, 360, 720, 15, 15, 1, 1, 15, 15, 6, 6, 6, 6, 6, 12, 6, 12, 15, 15, 1], np.float32)
+        dA, dB = a["smartA"], a["smartB"]
+        contrib = coef * (dB - dA)
+        parts = [f"{names[k]} changes by {round(float((dB[k] - dA[k]) * scale[k]), 1)} "
+                 f"({round(float(contrib[k]) * 100, 1)} points)" for k in np.argsort(-np.abs(contrib))[:3]]
+        return f"The best move {pk['best']} is better than {pk['played']} by {pk['gap']['pp']} points. Main differences: " + "; ".join(parts) + "."
+    if V.PORTES:   # portes_v1 smart block, from the side on roll (= the opponent): own/opp pairs
+        names = ["their pips", "your pips", "your pips minus theirs", "their blots", "your blots",
+                 "their made points", "your made points", "their longest prime", "your longest prime",
+                 "their home-board points", "your home-board points", "their back checkers", "your back checkers",
+                 "their checkers on the bar", "your checkers on the bar", "no contact left",
+                 "their directly exposed blots", "your directly exposed blots"]
+        scale = np.array([375, 375, 750, 15, 15, 7, 7, 7, 7, 6, 6, 15, 15, 15, 15, 1, 15, 15], np.float32)
         dA, dB = a["smartA"], a["smartB"]
         contrib = coef * (dB - dA)
         parts = [f"{names[k]} changes by {round(float((dB[k] - dA[k]) * scale[k]), 1)} "
@@ -453,7 +479,7 @@ def narrate(backend: str, workers: int = 1, tag: str = ""):
 
 # --------------------------------------------------------------------------- A5 judge
 
-_JUDGE_GAME = "Fevga" if V.FEVGA else ("standard Plakoto" if V.STD else "Plakoto")
+_JUDGE_GAME = "Portes" if V.PORTES else "Fevga" if V.FEVGA else ("standard Plakoto" if V.STD else "Plakoto")
 JUDGE_SYSTEM = """You are a careful """ + _JUDGE_GAME + """ expert acting as a judge. You are given an explanation of a """ + _JUDGE_GAME + """ move decision (the moves themselves are hidden as
 [MOVE]) and five candidate decisions (position before the move, roll, the move played and the
 best move). Which candidate does the explanation describe? Answer JSON only: {"choice": "A".."E"}"""

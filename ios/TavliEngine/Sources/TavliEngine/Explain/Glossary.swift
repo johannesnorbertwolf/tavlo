@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Two kinds of terms:
 /// - **rule words** (pin, point, lone checker, wall, start point, start lock, mars, home
-///   board, bearing off): short hand-written definitions in the five app languages, with the
+///   board, bearing off; Portes: hit, bar): short hand-written definitions in the five app languages, with the
 ///   surface forms the explanation texts really use (verb forms, compounds, the way Greek and
 ///   Persian say them);
 /// - **concepts** the computer names (`ExplainerVocabulary`, both variants): the concept's own
@@ -75,7 +75,7 @@ public enum Glossary {
 
     /// Every concept of every bundled variant, for the Help glossary page.
     public static func conceptTermsOfAllVariants(language: String) -> [GlossaryTerm] {
-        ["plakoto", "plakoto_standard", "fevga"].compactMap { ExplainerVocabulary.bundled(variant: $0) }
+        ["plakoto", "plakoto_standard", "fevga", "portes"].compactMap { ExplainerVocabulary.bundled(variant: $0) }
             .flatMap { conceptTerms($0, language: language) }
     }
 
@@ -291,6 +291,40 @@ public enum Glossary {
                 "nl": ["uitspelen", "speelt(?= een eerste steen uit)"],
                 "el": ["μαζεύ(?:εις|ει)(?= το πρώτο πούλι)"],
                 "fa": ["بیرون می\\u200cبر" + w],
+            ]),
+        Rule(
+            id: "hit",
+            titles: ["en": "Hit", "de": "Schlagen", "nl": "Slaan", "el": "Χτύπημα", "fa": "زدن"],
+            definitions: [
+                "en": "In Portes you hit a lone enemy checker by landing on it: it goes to the bar and must come back in at the start of its path before that side may move anything else.",
+                "de": "Im Portes schlägst du einen einzelnen Stein des Gegners, indem du auf ihn ziehst: Er kommt auf die Bar und muss am Anfang seines Wegs wieder einsteigen, bevor diese Seite etwas anderes ziehen darf.",
+                "nl": "In Portes sla je een losse steen van de tegenstander door erop te landen: hij gaat naar de bar en moet aan het begin van zijn route weer inkomen voordat die kant iets anders mag zetten.",
+                "el": "Στις Πόρτες, όταν πέσεις πάνω σε ένα μοναχό πούλι του αντιπάλου, το χτυπάς: βγαίνει έξω και πρέπει να ξαναμπεί στην αρχή της διαδρομής του πριν κινηθεί οτιδήποτε άλλο.",
+                "fa": "در پورتس اگر روی مهرهٔ تنهای حریف بنشینی، آن را می‌زنی: به بار می‌رود و باید پیش از هر حرکت دیگری از ابتدای مسیرش دوباره وارد شود.",
+            ],
+            patterns: [
+                "en": ["hit(?:s|ting)?"],
+                "de": ["schl(?:a|ä)g(?:t|st|en)", "geschlagen"],
+                "nl": ["sla(?:at|an)?", "geslagen"],
+                "el": ["χτυπ\\p{L}*"],
+                "fa": ["(?:می\\u200c|ب)زن" + w, "زده می\\u200cشو" + w],
+            ]),
+        Rule(
+            id: "bar",
+            titles: ["en": "Bar", "de": "Die Bar", "nl": "De bar", "el": "Έξω (μπάρα)", "fa": "بار"],
+            definitions: [
+                "en": "Where a hit checker waits in Portes. It must come back in first, on a point of the opponent's home board that is not blocked; if all six are blocked, you cannot move at all.",
+                "de": "Dort wartet im Portes ein geschlagener Stein. Er muss zuerst wieder einsteigen, auf einem nicht gesperrten Feld im Heimfeld des Gegners; sind alle sechs gesperrt, kannst du gar nicht ziehen.",
+                "nl": "Daar wacht in Portes een geslagen steen. Hij moet eerst weer inkomen, op een punt in het thuisbord van de tegenstander dat niet geblokkeerd is; zijn alle zes geblokkeerd, dan kun je helemaal niet zetten.",
+                "el": "Εκεί περιμένει στις Πόρτες ένα χτυπημένο πούλι. Πρέπει πρώτα να ξαναμπεί, σε μια ελεύθερη πόρτα στο σπίτι του αντιπάλου· αν είναι πιασμένες και οι έξι, δεν μπορείς να παίξεις καθόλου.",
+                "fa": "جایی که در پورتس مهرهٔ زده‌شده منتظر می‌ماند. باید اول دوباره وارد شود، روی خانه‌ای در منطقهٔ خودی حریف که بسته نیست؛ اگر هر شش خانه بسته باشند، اصلاً نمی‌توانی حرکت کنی.",
+            ],
+            patterns: [
+                "en": ["(?:on|from|to) the bar"],
+                "de": ["(?:auf|von) der Bar", "einsteigen"],
+                "nl": ["(?:op|vanaf|naar) de bar", "inkomen"],
+                "el": ["(?:πούλι )?έξω", "ξαναμπ\\p{L}*"],
+                "fa": ["(?:روی|از) بار"],
             ]),
     ]
 }

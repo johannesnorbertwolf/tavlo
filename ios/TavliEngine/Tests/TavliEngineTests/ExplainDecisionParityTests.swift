@@ -33,13 +33,14 @@ final class ExplainDecisionParityTests: XCTestCase {
 
     func after(_ stacks: [[String]], _ move: [[Int]], _ c: Color, _ variant: String) -> GameBoard {
         let b = ExplainParityTests.board(stacks, variant)
-        for h in move { b.applyHalfMove(HalfMove(from: b.points[h[0]], to: b.points[h[1]], color: c)) }
+        for h in move { ExplainPlay.applyHalf(b, HalfMove(from: b.points[h[0]], to: b.points[h[1]], color: c)) }
         return b
     }
 
     func testDecisions() throws { try decisions("plakoto") }
     func testFevgaDecisions() throws { try decisions("fevga") }
     func testStdDecisions() throws { try decisions("plakoto_standard") }
+    func testPortesDecisions() throws { try decisions("portes") }
 
     func decisions(_ variant: String) throws {
         let fevga = variant == "fevga"
@@ -106,7 +107,7 @@ final class ExplainDecisionParityTests: XCTestCase {
             }
         }
         XCTAssertEqual(ExplainPlay.eventNames(ExplainPlay.grammar(ExplainParityTests.board([], variant))).count,
-                       ["fevga": 124, "plakoto_standard": 160][variant] ?? 140)
+                       ["fevga": 124, "plakoto_standard": 160, "portes": 148][variant] ?? 140)
         // float32 ties between near-equal moves may rarely pick another move; allow ≤ 1 in 36
         XCTAssertLessThanOrEqual(eventMismatch, 1, "rollout event mismatches \(eventMismatch)/\(eventTotal)")
     }

@@ -1,5 +1,13 @@
-"""Which game the explainer studies (house Plakoto, standard Plakoto or Fevga), chosen once
-per process with `$EXPLAIN_VARIANT` ("plakoto", the default, "plakoto_standard" or "fevga").
+"""Which game the explainer studies (house Plakoto, standard Plakoto, Fevga or Portes), chosen
+once per process with `$EXPLAIN_VARIANT` ("plakoto", the default, "plakoto_standard", "fevga" or
+"portes").
+
+Portes (#334) is backgammon without the cube: a blot that is landed on is hit to its owner's
+bar and must re-enter in the opponent's home before anything else moves; a gammon (the loser
+has borne off none) is 2 points. Its coordinates are Plakoto's (White runs slot 1 -> 24). The
+domain board (`PortesBoard`, a signed slot array with the bars on slots 0 / 25) is wrapped in
+`ExplainPortesBoard`, which adds the `n` / `color` / `pinned` arrays the shared code reads
+(no pins ever; the bars show as slot 0 = White's, slot 25 = Black's).
 
 Standard Plakoto (#335) shares house Plakoto's board, coordinates and pins; it differs in
 the end of the game (mother pin: a 2-point win once the pinner's own start is empty; both
@@ -25,12 +33,16 @@ from typing import Dict, List
 from domain.constants import WHITE
 
 NAME = os.environ.get("EXPLAIN_VARIANT", "plakoto").lower()
-if NAME not in ("plakoto", "plakoto_standard", "fevga"):
-    raise SystemExit(f"EXPLAIN_VARIANT must be plakoto, plakoto_standard or fevga, not {NAME!r}")
+if NAME not in ("plakoto", "plakoto_standard", "fevga", "portes"):
+    raise SystemExit(f"EXPLAIN_VARIANT must be plakoto, plakoto_standard, fevga or portes, not {NAME!r}")
 FEVGA = NAME == "fevga"
 STD = NAME == "plakoto_standard"
+PORTES = NAME == "portes"
 #: games scored 1 or 2 points (the net's value is 0.5 + points / 4)
-TWO_POINT = FEVGA or STD
+TWO_POINT = FEVGA or STD or PORTES
+#: ended games are valued by the ruleset's terminal value (0.5 + points / 4; draw 0.5), as
+#: the agent does. (Fevga's explainer predates this and values every win 1.0.)
+TERMINAL_VALUE = STD or PORTES
 #: file suffix of the variant's outputs (vocabulary, resources, fixtures, results)
 SUFFIX = "" if NAME == "plakoto" else "_" + NAME     # = the app's ExplainResources.name rule
 
@@ -68,7 +80,71 @@ if FEVGA:
     def set_point(b, i, color, n, pinned=False):
         b.set_point(i, color, n)
 else:
-    if STD:
+    if PORTES:
+        from domain.portes_board import PortesBoard as _PortesBoard
+
+        class ExplainPortesBoard(_PortesBoard):
+            """PortesBoard + the `n` / `color` / `pinned` arrays (slots 0..25) of the shared
+            explain code, rebuilt lazily after every change. Bars: slot 0 = White's, 25 =
+            Black's; borne-off checkers are only in `borne_off`. Nothing is ever pinned."""
+            __slots__ = ("_nc",)
+
+            def __init__(self) -> None:
+                super().__init__()
+                self._nc = None
+
+            def _arrays(self):
+                if self._nc is None:
+                    p = self.p
+                    self._nc = ([abs(v) for v in p], [(1 if v > 0 else -1) if v else 0 for v in p])
+                return self._nc
+
+            @property
+            def n(self):
+                return self._arrays()[0]
+
+            @property
+            def color(self):
+                return self._arrays()[1]
+
+            @property
+            def pinned(self):
+                return [False] * 26
+
+            def clone(self):
+                b = ExplainPortesBoard.__new__(ExplainPortesBoard)
+                b.p = self.p[:]
+                b.borne_off = dict(self.borne_off)
+                b._nc = None
+                return b
+
+            def apply_half(self, src, dst, c):
+                self._nc = None
+                return super().apply_half(src, dst, c)
+
+            def undo_half(self, entry):
+                self._nc = None
+                super().undo_half(entry)
+
+            def set_point(self, i, color, n, pinned=False):
+                self._nc = None
+                self.p[i] = color * n
+
+            def is_off_board(self, i):
+                return i <= 0 or i >= 25
+
+            def is_over(self):
+                return self.has_won(1) or self.has_won(-1)
+
+        BoardClass = ExplainPortesBoard
+        CONFIG = "config/config-portes.yml"
+        MODEL = "models/portes_gold_v5.pth"
+        MODEL_TAG = "portes_gold_v5"
+        OLDER = ["models/portes_gold_v1.pth", "models/portes_gold_v2.pth",
+                 "models/portes_gold_v3.pth", "models/portes_gold_v4.pth"]
+        SMART_N = 18          # portes_v1 smart block (from the side on roll)
+        OUT_DEFAULT = "training_runs/explain_portes"
+    elif STD:
         from domain.plakoto_standard_board import StandardPlakotoBoard as BoardClass
 
         CONFIG = "config/config-plakoto-standard.yml"
@@ -155,3 +231,22 @@ def fevga_is_race(b) -> bool:
             elif b.n[s] and b.color[s] == -c and seen_mine:
                 return False
     return True
+
+
+# ----------------------------------------------------------------------------- Portes
+
+def initial_board(eng):
+    """The starting board of a game (Portes: the explain wrapper class)."""
+    if PORTES:
+        return BoardClass.initial()
+    return eng.ruleset.initial_board(eng.config)
+
+
+def bar_count(b, c: int) -> int:
+    """Portes: c's checkers on the bar (0 elsewhere)."""
+    return b.bar(c) if PORTES else 0
+
+
+def terminal(b) -> bool:
+    """The game is over and its value is the ruleset's terminal value (standard Plakoto, Portes)."""
+    return TERMINAL_VALUE and b.is_over()
